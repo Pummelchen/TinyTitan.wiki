@@ -11,7 +11,7 @@ The Mac app and CLI expose these generation controls:
 | Control | Mac values | CLI flag | Default | Effect |
 | --- | --- | --- | --- | --- |
 | Maximum response | Automatic | `--max-new` | App: remaining context; CLI: 1,024 tokens | The app can use the context space left after formatting the prompt. The CLI uses its explicit or default `--max-new` limit. |
-| Maximum context | 4K, 8K, 16K, 32K, 64K, 128K | `--max-context` | 4K | Sets prompt plus response capacity. The app shows the Qwen FP16 KV-memory delta. |
+| Maximum context | 4K, 8K, 16K, 32K, 64K, 128K, 256K | `--max-context` | 4K | Sets prompt plus response capacity, up to 262,144 tokens. The app shows the Qwen FP16 KV-memory delta. |
 | Temperature | 0...2 in 0.05 steps | `--temperature` | 0.2 | `0` is greedy; positive values sample. |
 | Top-K | Off or 1...256 | `--top-k` | 64 | Keeps at most K candidates. CLI `0` turns it off. |
 | Top-P | Off or 0.01...1 | `--top-p` | 0.95 | Applies nucleus truncation before Top-K and is effective only while Top-K is enabled. |
@@ -21,6 +21,11 @@ and `256`. To disable both truncation controls, pass `--top-k 0 --top-p 1`.
 Generation controls apply to the next request and do not require a model
 reload. They are interactive product settings, not the fixed community
 benchmark protocol.
+
+The 256K choice reserves about 5 GiB for Qwen's FP16 KV state and appears in
+the app as `256K, +4.92 GB` relative to the 4K default. Use it only when the
+prompt requires it and memory pressure permits; selecting the maximum does not
+make shorter requests faster.
 
 ## Runtime settings
 

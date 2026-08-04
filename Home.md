@@ -33,7 +33,8 @@ guides and engineering references.
 - Apple Swift 6.3.3 or a newer compatible toolchain
 - Qwen 3.6 35B-A3B in 4-bit, 6-bit, or 8-bit quantization
 - Text and function-tool-call generation; no image or audio input
-- Context choices from 4K through 128K using FP16 KV state
+- Context choices from 4K through Qwen's full 262,144-token window using FP16
+  KV state
 
 The server binds to `127.0.0.1` and intentionally has no authentication or
 TLS. Never expose it through a proxy or tunnel.

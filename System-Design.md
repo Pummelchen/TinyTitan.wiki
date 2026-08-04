@@ -456,8 +456,10 @@ needs about 19.6 GB of disk against Gemma's 14.3 GB. Acceptance evidence covers
 4K context. See [Qwen 3.6 performance notes](Qwen-3.6-Performance) and
 [Benchmarks](Benchmarks#qwen-36-35b-a3b-measured-decode).
 
-The Mac app offers 4K, 8K, 16K, 32K, and 64K context lengths. Published app
-and CLI acceptance evidence covers up to 4K. Vision input, training,
+The Mac app and server offer 4K, 8K, 16K, 32K, 64K, 128K, and 256K context
+lengths. The maximum is Qwen's full 262,144-token window and reserves about
+5 GiB of FP16 KV state. Published generation benchmarks use 4K; the larger
+choices are capacity options, not performance claims. Vision input, training,
 fine-tuning, server batching, remote serving, and general model support are
 outside the current scope. The runtime supports the two architectures above by
 explicit enumeration — each with its own pinned checkpoint, compile-time

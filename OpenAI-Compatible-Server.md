@@ -21,7 +21,7 @@ swift build -c release --product TurboFieldfareServer
   --model scratch/qwen36-8bit.gturbo \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
-  --max-context 131072
+  --max-context 262144
 ```
 
 The server loads the model before opening the port. Wait for
@@ -37,7 +37,7 @@ to the SSD tier explicitly:
   --model scratch/qwen36-6bit.gturbo \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
-  --max-context 131072 \
+  --max-context 262144 \
   --prompt-cache-disk "$HOME/Library/Caches/NVMAI/prompt-cache" \
   --prompt-cache-disk-mib 8192
 ```
@@ -59,8 +59,10 @@ curl --silent --show-error http://127.0.0.1:8080/v1/chat/completions \
 
 By default, the server runs one generation and queues up to four requests. Use
 `--queue-limit` to change the queue size. Press Control-C to stop the server.
-The 128K setting allocates about 2.5 GB more Qwen FP16 KV capacity than 16K;
-check `memory_pressure -Q` before using it on a memory-constrained Mac.
+The 256K setting reserves about 5 GiB of Qwen FP16 KV capacity, roughly
+4.69 GiB more than 16K. It is an opt-in ceiling, not the default. Check
+`memory_pressure -Q` first and choose a smaller window when the Mac must keep
+substantial memory available for other workloads.
 
 ## Connect a client
 
@@ -99,7 +101,11 @@ OpenCode:
       },
       "models": {
         "qwen3.6-35b-a3b": {
-          "name": "Qwen 3.6 35B-A3B"
+          "name": "Qwen 3.6 35B-A3B",
+          "limit": {
+            "context": 262144,
+            "output": 4096
+          }
         }
       }
     }
@@ -223,6 +229,7 @@ The server supports one model and one choice. It does not support the Responses
 API, legacy Completions, embeddings, multimodal input, structured output,
 batching, log probabilities, or remote model switching.
 
-Context length can be 4K, 8K, 16K, 32K, 64K, or 128K. The default is 16K.
+Context length can be 4K, 8K, 16K, 32K, 64K, 128K, or 256K. The default is
+16K, and 256K is exactly 262,144 prompt-plus-response tokens.
 Larger FP16 KV contexts use more memory. On an 8 GB Mac, run one model process
 at a time and watch memory pressure.
