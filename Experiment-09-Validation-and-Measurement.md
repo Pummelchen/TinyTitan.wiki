@@ -180,8 +180,10 @@ from representative holdouts.
   no failed ANE performance candidate exists.
 - Requantizing weights below INT4 was cancelled by the quality floor; no 3-bit
   or 2-bit weight runtime was built.
-- Draft-model speculative decoding and n-gram verification stopped at limited
-  scope analysis; they were not complete runtime candidates.
+- The original optimization audit stopped draft-model speculative decoding and
+  n-gram verification at limited scope analysis. NVMAI later implemented
+  Qwen's native one-layer MTP as a separate, memory-bounded follow-on; it is not
+  evidence that the earlier generic candidates were completed.
 - Cache-conditional routing remains a quality-changing hypothesis. Production
   routing was never cache-conditional.
 - APFS preallocation remains unexecuted.

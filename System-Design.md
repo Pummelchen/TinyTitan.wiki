@@ -472,6 +472,43 @@ persists exact compatible prefixes across restarts; the legacy single-prefix
 and cache-off modes remain available. See the
 [local server guide](OpenAI-Compatible-Server).
 
+## Streaming-aware native MTP
+
+Qwen3.6's native MTP checkpoint is repacked as a separate one-layer `.gturbo`
+sidecar. Only `fc`, its two input norms, one decoder layer, and the final norm
+are resident. The 256 routed experts remain in a packed SSD stream and the
+draft cache holds exactly eight expert slots. Embedding and LM-head `TensorView`
+objects are shared from the loaded 4-, 6-, or 8-bit target without copying.
+
+Prompt alignment is streamed in 32-row blocks: normalized target hidden state
+and the following token embedding are concatenated, projected by `fc`, and sent
+through the existing batched prefill path. Decode proposes one draft token,
+then verifies `[confirmed, draft]` through one batched target traversal. The
+target produces both logits and both pre-final-norm hidden rows.
+
+Rollback is deliberately asymmetric. Full-attention KV is append-only, so a
+rejection moves the logical cursor to immediately after the confirmed row;
+stale speculative rows become unreachable and a later pass overwrites them.
+Gated-DeltaNet state and convolution tails update in place, so GPU checkpoints
+capture their fixed roughly 62 MiB payload immediately after the confirmed row
+and restore it without a backbone replay. No prompt-length target KV is copied
+per proposal.
+
+The draft context is currently bounded to 65,536 tokens, making its single
+layer of FP16 KV 128 MiB. A strict 256-512 MiB planner rejects configurations
+that exceed the selected budget; 384 MiB is the default. This implementation
+uses target-verified greedy decoding. Stochastic and longer-context requests
+stay on standard decode, and prompt caching is forced off while MTP is loaded
+until target and draft snapshots can be committed together.
+
+The path is intentionally opt-in. The 1.25-1.6x roadmap objective remains a
+measurement target rather than a claimed result. The compact pinned sidecar is
+fully 4-bit, including its adapter projection and router; the
+[MLX reference implementation discussion](https://github.com/ml-explore/mlx-lm/issues/872)
+reports its highest acceptance with those accuracy-sensitive tensors left
+unquantized. NVMAI therefore records acceptance and target-pass efficiency on
+every request and requires clean paired evidence before enabling MTP by default.
+
 TurboFieldfare is a research system. The Mac app exposes a small set of typed
 runtime controls. The production path uses FP16 KV, exact split-K/V
 attention, a 16-slot LFU expert cache, chunked prefill, staged affine MPP

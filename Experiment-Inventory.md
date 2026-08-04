@@ -218,7 +218,9 @@ These boundaries are not failed performance work:
 
 - ANE/Core ML offload was excluded by architecture and platform scope.
 - Weights below INT4 were cancelled by the quality floor.
-- Draft-model speculative decoding did not reach a complete runtime candidate.
+- Generic draft-model speculative decoding did not reach a complete runtime
+  candidate in this experiment series. NVMAI's later native Qwen MTP work is a
+  separate, memory-bounded follow-on.
 - Production routing was never cache-conditional.
 - Fresh APFS preallocation remains unexecuted.
 - The iPhone port is deferred; these are Mac measurements.

@@ -55,6 +55,18 @@ swift run -c release TurboFieldfareRepack \
   --output scratch/qwen36-8bit.gturbo
 ```
 
+Optional native MTP acceleration uses one reusable tensor-only sidecar for all
+three target quantizations:
+
+```bash
+swift run -c release TurboFieldfareRepack \
+  --model qwen36-mtp \
+  --output scratch/qwen36-mtp.gturbo
+```
+
+The sidecar is about 475 MB at the source. It does not duplicate the target's
+embedding, LM head, or tokenizer.
+
 If an install is interrupted, repeat its command with `--resume`. Set
 `HF_TOKEN` only when Hugging Face explicitly requires authentication.
 
@@ -111,4 +123,3 @@ Valid Qwen values are `qwen36`, `qwen36-6bit`, and `qwen36-8bit`.
 | API client stays in “Thinking” | Use the explicit NVMAI OpenCode profile and inspect server request/prefill diagnostics. |
 | First token is slow | Long prompts require prefill; use exact prompt-state reuse for repeated prefixes. |
 | Higher-bit model is unexpectedly slow | 6-bit and 8-bit read more expert data from SSD per generated token. |
-

@@ -28,9 +28,46 @@ The server loads the model before opening the port. Wait for
 `TurboFieldfareServer ready`, then keep the process running while clients use
 it.
 
-Multi-prefix RAM caching is enabled by default with four entries and a 256 MiB
-snapshot budget. To retain compatible prefixes across server restarts, opt in
-to the SSD tier explicitly:
+## Native MTP acceleration
+
+For target-verified greedy generation, add the pinned one-layer MTP sidecar.
+Keep the API model ID unchanged, so OpenCode needs no model-name change:
+
+```bash
+.build/release/TurboFieldfareServer \
+  --model scratch/qwen36-8bit.gturbo \
+  --mtp-model scratch/qwen36-mtp.gturbo \
+  --mtp-memory-mib 384 \
+  --model-id qwen3.6-35b-a3b \
+  --max-context 65536 \
+  --port 8080
+```
+
+MTP is active only when `temperature` is `0` and repetition penalty is `1`.
+Sampling requests and requests beyond the 65,536-token draft window fall back
+to the standard target decoder. The draft is always checked by the target, so
+no draft-only token can reach the client.
+
+The default 384 MiB incremental budget includes the one-layer resident adapter,
+eight streamed expert slots, 128 MiB of draft KV, target Gated-DeltaNet rollback,
+and fixed scratch. Accepted proposals verify two tokens in one batched target
+prefill traversal. Rejected proposals keep the confirmed target KV row and
+restore the recurrent-state checkpoint captured after that row; no backbone
+replay is required. The server forces prompt caching off while MTP is loaded
+because target and draft state must eventually be persisted atomically.
+
+MTP remains opt-in. The roadmap's 1.25-1.6x goal is not a published NVMAI
+result yet. The compact pinned sidecar quantizes its adapter projection and
+router to 4-bit; the
+[MLX reference discussion](https://github.com/ml-explore/mlx-lm/issues/872)
+reports its best acceptance after leaving those tensors unquantized. Clean
+paired measurements must demonstrate a net gain before MTP becomes a default.
+Each MTP request logs acceptance, target passes, decode tokens per second, and
+planned incremental memory.
+
+Without MTP, multi-prefix RAM caching is enabled by default with four entries
+and a 256 MiB snapshot budget. To retain compatible prefixes across server
+restarts, opt in to the SSD tier explicitly:
 
 ```bash
 .build/release/TurboFieldfareServer \
