@@ -84,16 +84,21 @@ print(response.choices[0].message.content)
 
 OpenCode:
 
+The repository includes a ready-to-use `opencode.jsonc`. Open the NVMAI
+repository in OpenCode and it automatically selects the `NVMAI` provider with
+the existing `qwen3.6-35b-a3b` model ID. Its effective configuration is:
+
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "nvmai/qwen3.6-35b-a3b",
+  "small_model": "nvmai/qwen3.6-35b-a3b",
   "provider": {
-    "turbofieldfare": {
+    "nvmai": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "TurboFieldfare",
+      "name": "NVMAI",
       "options": {
         "baseURL": "http://127.0.0.1:8080/v1",
-        "apiKey": "local",
         "headers": {
           "X-NVMAI-Client": "opencode",
           "X-NVMAI-Profile": "coding-lean"
@@ -101,7 +106,7 @@ OpenCode:
       },
       "models": {
         "qwen3.6-35b-a3b": {
-          "name": "Qwen 3.6 35B-A3B",
+          "name": "qwen3.6-35b-a3b",
           "limit": {
             "context": 262144,
             "output": 4096
@@ -113,7 +118,7 @@ OpenCode:
 }
 ```
 
-Select `turbofieldfare/qwen3.6-35b-a3b` in OpenCode. Qwen 3.6 server requests
+Select `nvmai/qwen3.6-35b-a3b` in OpenCode. Qwen 3.6 server requests
 use a 1,024-token chunked-prefill ceiling by default. `--prefill-chunk` accepts
 32 through 4,096 in powers of two; larger chunks reduce repeated expert-file
 sweeps for long prompts while using more temporary GPU memory. The advertised
