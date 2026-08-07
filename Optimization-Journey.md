@@ -662,3 +662,18 @@ every number as a measurement, not a ceiling.
   runtime, CLI, Mac app) and the resident pin is default-on; the allowed
   slot list now accepts 96/128 for hosts that can absorb them. Reproduce:
   benchmark/nvmai_slots_ab.py (interleaved slot-count A/B with pin toggle).
+- **Routed MoE phase-1 kernel rewrite (kept, routedCB -36%):** NVMAIBench
+  gained moe_phase1/moe_phase2/moe modes (synthetic 8-expert blobs at the
+  real 4-bit shapes, F=512 D=2048): the phase-1 gate/up kernel ran at 38% of
+  peak bandwidth vs phase-2's 72%. The access-pattern fix: 16 rows per
+  threadgroup (was 8) with the shared activation staged in threadgroup
+  memory once per threadgroup instead of re-loaded from L2 by every row —
+  measured ~56% of peak (moe_phase1_xsh16, the stable winner across runs vs
+  the 30-50% swings of the 8-row baseline; r4 and single-uint-load variants
+  were worse/neutral). The decode dispatch becomes (topK*f)/16 groups of 512
+  threads (both the 4-bit u16load and affine 6/8-bit phase-1 kernels). A
+  naive cooperative staging loop was wrong (decode degraded to a repetition
+  loop); the redundant per-simdgroup staging is the kept form. Correctness:
+  96-token greedy output byte-identical to the old kernel (sha256 5eea66b2
+  both ways), and the decode routedCB span dropped 14.4 -> 9.24 ms/token on
+  the warm 512-token essay. Reproduce: NVMAIBench moe_phase1[_xsh16].
