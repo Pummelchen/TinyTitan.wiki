@@ -75,8 +75,11 @@ directions, so treat chunk size as workload-dependent:
 - A 4-bit measurement (August 2026) on a 1,280-token prompt found larger
   chunks monotonically faster: 128 (43.3 s), 256 (23.0 s), 512 (19.8 s),
   1,024 (16.7 s), and a single 2,048/4,096 chunk (13.6 s) - about 3.2x
-  faster than 128-token chunks. Larger chunks amortize the per-chunk route
-  readbacks and fetch each distinct expert once per layer instead of
+  faster than 128-token chunks. The same 1,280-token comparison confirmed
+  the direction on 6-bit (28.9 s at 1,024 vs 25.8 s at 2,048/4,096) and
+  8-bit (26.7 s vs 20.3 s, about 24% faster), resolving an earlier single-run
+  8-bit outlier that suggested 1,024. Larger chunks amortize the per-chunk
+  route readbacks and fetch each distinct expert once per layer instead of
   re-fetching across chunks.
 
 Short prompts (up to the chunk size) are a single chunk either way, so the
