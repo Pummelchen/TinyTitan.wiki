@@ -405,6 +405,35 @@ every number as a measurement, not a ceiling.
   no-MTP 8.42-9.61 tok/s on the same prompt — about 34% slower. At 64.9%
   acceptance the draft decode plus two-token target verification does not
   overcome the 40-layer MoE cost, confirming the earlier 2x2 finding. The
-  no-MTP baseline matches the ~9-10 tok/s seen in every prior experiment;
-  the comparison used each server's own decode footer because the server
-  buffers its SSE response (client-side TTFT reads arrive at completion).
+  no-MTP baseline matches the ~9-10 tok/s seen in every prior experiment.
+  (The SSE buffering that forced footer-based measurement is fixed later in
+  this section; the essay-prompt numbers above predate that fix and used the
+  server's own decode footer.)
+- **2x2 regeneration on the fixed harness (measurement):** the corrected
+  harness (footer decode rates, per-cell temperature, answer verification,
+  cache-warm sends plus a continuation probe) ran on the 4-bit M3, 12
+  prompts per cell, all cells 12/12 answers verified:
+  - cache off x MTP off (temp 0.2): 6.45 tok/s footer decode.
+  - cache on x MTP off (temp 0.2): 6.66 tok/s; identical-prompt warm sends
+    never hit the multi-prefix cache (0/12), but a two-turn continuation
+    probe hit (38 KV tokens restored, tier=live, turn wall ~3.4 s vs ~6 s
+    cold). The cache saves prefill/TTFT, not per-token decode, and its KV
+    prefix runs through the generated assistant turn, so same-prompt replay
+    cannot match by design.
+  - cache off x MTP on (temp 0): 4.47 tok/s with 81.0% acceptance and 1.872
+    emitted per target pass — MTP is ~31% slower than baseline even at this
+    acceptance, the strongest confirmation that speculative decoding does
+    not pay for the 40-layer MoE on this host.
+- **SSE streaming fix (kept):** the HTTP server was not actually streaming.
+  Two bugs held every SSE frame in a burst until generation completed and
+  duplicated frames: StreamingStopMatcher.utf8Boundary returned the start of
+  the pending buffer when nothing needed retaining, so text accumulated in
+  the matcher and only emerged in one full-text tail event; and SSEOutbox.push
+  handed a frame to the awaiting drainer without removing it from the queue,
+  so that frame was written twice. Both are fixed (boundary now emits the
+  whole pending buffer; push delivers each frame once). Verified: a 64-token
+  generation now produces 64 incremental deltas with no duplication, the
+  first content byte arrives after prefill instead of at wall time (client
+  TTFT/decode measurement works again), and the prompt-cache continuation
+  probe hits. Every earlier client-side TTFT number in this session predates
+  this fix and is not comparable; server-footered decode rates are.
