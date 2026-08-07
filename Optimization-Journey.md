@@ -643,3 +643,22 @@ every number as a measurement, not a ceiling.
   spans), benchmark/nvmai_gap_bisect.py (length sweep closing the wall
   accounting), benchmark/nvmai_rdadvise_ab.py (NVMAI_RDADVISE_POLICY env
   override for the server, added to enable this A/B).
+- **Expert-cache slots 32 -> 64 + resident pin (kept, +10% decode):** the
+  corrected accounting showed the pread window is ~28 ms/token of GPU-idle
+  (NOT hidden behind overlap, as the older slot-cache entries assumed), so
+  the miss volume is on the critical path. An 8 GB RAM budget was tested as
+  a bigger slot cache: (1) 64 slots/layer (~4 GB) alone: io_ms -30% but the
+  decode gained only ~1.4% — the bigger cache's page-cache pressure evicts
+  the file-backed resident attention weights and the GPU faults them back
+  from disk (wait grows). (2) Pinning the resident mmap with mlock
+  (NVMAI_NO_PIN=1 opt-out, default now on; ~+0.6 s load) is neutral at 32
+  slots but removes the eviction penalty at 64: interleaved 256-token
+  rounds, 64+pin 11.70/11.77 vs 32+pin 10.82/10.52 tok/s (+10% both rounds,
+  memory pressure ~78% free). (3) 128 slots/layer (~8 GB, the full budget)
+  even pinned is net -6% (10.07/11.65 vs 32+pin 11.26/11.73): the 8 GB
+  allocation's pressure persists — wait +20 ms/token vs 32 even with the
+  resident pinned, so the 24 GB host cannot absorb the full budget; 64 is
+  the sweet spot. Defaults flipped: expert-cache slots 32 -> 64 (core
+  runtime, CLI, Mac app) and the resident pin is default-on; the allowed
+  slot list now accepts 96/128 for hosts that can absorb them. Reproduce:
+  benchmark/nvmai_slots_ab.py (interleaved slot-count A/B with pin toggle).
