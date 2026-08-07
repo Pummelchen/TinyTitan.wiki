@@ -585,7 +585,8 @@ every number as a measurement, not a ceiling.
   measurement artifact: the A/B script hashed the raw SSE bytes (including
   the per-request chatcmpl id and created timestamp) instead of the content.
   Lesson: cross-process output comparisons must compare content, not raw
-  streams.
+  streams. Reproduce: benchmark/nvmai_determinism_ab.py (content-delta
+  comparison across two fresh servers; reports first_diff_index per prompt).
 - **QKV GEMV bandwidth micro-benchmark (instrument kept, no decode win):**
   added NVMAIBench, a standalone tool that measures the fused QKV GEMV's
   achieved bandwidth in isolation, plus metal variants (bandwidth probe,
