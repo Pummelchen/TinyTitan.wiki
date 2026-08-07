@@ -578,10 +578,14 @@ every number as a measurement, not a ceiling.
   aligned uint load measured performance-neutral (A/B: essay ~9.7 tok/s on
   both, digits ~12.0 vs ~11.7 — within noise), so the ~42%-of-peak bandwidth
   gap is not caused by alignment or load width; it is a deeper
-  memory-latency/access-pattern question. Bonus finding: greedy output is
-  NOT bit-deterministic across fresh server processes (same build produced
-  different output hashes and lengths) — uninitialized-state influence,
-  pre-existing and separate from this work.
+  memory-latency/access-pattern question. Non-determinism check (corrected):
+  greedy output IS bit-deterministic across fresh server processes — two
+  fresh processes produced 512 identical tokens token-by-token for both the
+  essay and digit-cycle prompts. An earlier apparent non-determinism was a
+  measurement artifact: the A/B script hashed the raw SSE bytes (including
+  the per-request chatcmpl id and created timestamp) instead of the content.
+  Lesson: cross-process output comparisons must compare content, not raw
+  streams.
 - **QKV GEMV bandwidth micro-benchmark (instrument kept, no decode win):**
   added NVMAIBench, a standalone tool that measures the fused QKV GEMV's
   achieved bandwidth in isolation, plus metal variants (bandwidth probe,
