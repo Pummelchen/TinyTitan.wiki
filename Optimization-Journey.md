@@ -677,3 +677,23 @@ every number as a measurement, not a ceiling.
   96-token greedy output byte-identical to the old kernel (sha256 5eea66b2
   both ways), and the decode routedCB span dropped 14.4 -> 9.24 ms/token on
   the warm 512-token essay. Reproduce: NVMAIBench moe_phase1[_xsh16].
+- **Attention decomposition and GDN in_proj (measured, no win):** the layer
+  trace splits the attn_norm_qkv span by layer type: the 30 gated-DeltaNet
+  layers average 378 us/layer (11.3 ms/token) vs the 10 full-attention
+  layers' 325 us (3.25 ms/token) — the GDN linear block is 77% of the
+  ~14.6 ms/token attention cost. Its fused in_proj GEMV reads ~12.7
+  MB/layer (qkvDim 8192 + valueDim 4096 + a/b at 4-bit) at ~40% of peak.
+  Applying the phase-1-style fix (16 rows/threadgroup + threadgroup-staged
+  x) REGRESSED the GDN block ~2x (attn 13-19 -> 27-29 ms/token): the GDN
+  dispatches 3x the threadgroups of the MoE phase-1 (12,352 vs 4,096 rows),
+  so the per-threadgroup tgmem allocation lowers occupancy enough to lose.
+  Reverted. The GDN in_proj at ~40% of peak stays a deferred kernel target
+  with no known cheap fix.
+- **Shared-expert-on-CPU (bounded, no win — not implemented):** the
+  candidate was moving the dense INT8 shared MLP (1.7-3.1 ms/token GPU)
+  onto the idle CPU cores during the pread. The accounting kills it: the
+  sharedCB is committed before the pread and its GPU time already sits
+  inside the 18-20 ms/token pread window, so relocating it to the CPU
+  changes nothing on the decode wall (the pread window is the bound, not
+  the shared work). The CPU path would also need a custom INT8 dequant
+  GEMV and would not be byte-identical. Not worth the engineering.
