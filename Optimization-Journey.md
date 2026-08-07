@@ -381,3 +381,10 @@ every number as a measurement, not a ceiling.
   (the token-union of routed experts per layer); route readback plus GPU is
   ~13-17%, and the tail is under 1%. Prefill cost per token is ~35-45 ms,
   lower than decode's ~90-140 ms because chunked kernels batch.
+- **RDADVISE default (kept):** flipping the default policy from off to
+  F_RDADVISE measured about 10.6% faster decode on the 4-bit M3 (10.02 vs
+  9.06 tok/s over 5 interleaved 128-token rounds; `default` beat `off` in
+  every round). The 18 GB expert pool does not fit the page cache, so the
+  targeted read-ahead genuinely overlaps the GPU. An earlier M5/8-bit run
+  found it neutral — the effect is host- and workload-dependent, and the
+  production default now matches the deployment host's measurement.

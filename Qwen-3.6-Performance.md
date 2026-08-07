@@ -101,7 +101,9 @@ Each of these was measured before being ruled out.
 up to 64, with 32 as the default.
 - **RDADVISE read-ahead.** `--rdadvise default` cut the I/O await from 3474 to
   2931 ms, but the synchronous advice calls cost what the reads saved; total
-  decode was unchanged (19.3 vs 19.3 tok/s). It stays off by default.
+  decode was unchanged (19.3 vs 19.3 tok/s). A later 4-bit M3 measurement found `default` about 10% faster than off
+  (see the Optimization Journey), so the effect is host-dependent and
+  `default` is now the production default.
 
 ## Why Qwen 3.6 decodes slower than Gemma 4 here
 
