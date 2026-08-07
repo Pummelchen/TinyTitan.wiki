@@ -517,3 +517,20 @@ every number as a measurement, not a ceiling.
   is read-dominated (the weight rows must be read either way), so kernel
   work there targets the read path, not the logits write. Reproduce:
   NVMAI_KERNEL_STATS=1 with the server; see the request footer.
+- **Attention+router decomposition and QKV occupancy sweep (measured,
+  no win):** the decode attention+router command buffer was split into
+  measured sub-command-buffers (attn block vs softmax vs tail+router;
+  measurement-only, decode unchanged). On the warm 4-bit M3 the attention
+  block is ~16.0 ms/token and the router+tail ~3.2 ms/token — the router is
+  not the cost. A dispatch sweep on the dominant QKV GEMV (rows_per_tg
+  4/8/16, the kernel maps one SIMD group per row) confirmed 8 is optimal:
+  16 and 4 are both ~8% slower. The block is bandwidth-bound: the gated QKV
+  reads ~690 MB/token of 4-bit weights at ~42% of the M3's peak bandwidth,
+  so the remaining headroom is inner-loop vectorization (the kernel's
+  2x-ushort misalignment workaround; a 4-byte-aligned weight layout would
+  allow single uint loads) and dequant ALU — the deep path, requiring a
+  repack/layout change. GPU counter sampling is unavailable on this M3
+  (supportsCounterSampling false at every boundary), which is why the
+  decomposition uses the sub-command-buffer split instead. Net: no quick
+  kernel win on this host; the tooling (NVMAI_KERNEL_STATS per-block split)
+  now measures any future attempt precisely.
