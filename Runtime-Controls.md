@@ -104,3 +104,16 @@ During chunked prefill, the phase label reports exact progress, for example
 they occur. RDADVISE is on by default (policy `default`) because it measured about
 10% faster than off on the 4-bit M3; a measured result is a data point,
 not a performance ceiling.
+
+
+## Server environment knobs
+
+These env-gated knobs affect the OpenAI-compatible server process. They are
+diagnostics or measurement hooks; none change the production defaults.
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `NVMAI_PARALLEL_IO` | `1` (parallel) | Expert-cache miss fills run concurrently across the idle CPU cores (`0` restores the serial fills). The decode fetch is single-flight, so the fills are safe to parallelize; measured +28% decode on the 4-bit M3 (9.98 -> 12.80 tok/s on 512-token generations). The prefill uses a separate tile fetch and is unaffected. |
+| `NVMAI_RUNNER_STATS` | off | Logs a per-request stage split in the server footer: cb1 / IO / cb2 / head / rdadvise milliseconds per token. |
+| `NVMAI_KERNEL_STATS` | off | Logs each decode command buffer's GPU span by role (attention block, softmax, tail+router, head, MoE, embed) plus the GPU share of decode wall, using MTLCommandBuffer gpuStartTime/gpuEndTime. |
+| `NVMAI_CACHE_STATS` | off | Logs per-layer expert-cache routing statistics (planned, hits, distinct experts) — the measurement hook used for the per-layer slot-budget experiments. |
