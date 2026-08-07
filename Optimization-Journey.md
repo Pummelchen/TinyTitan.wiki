@@ -558,3 +558,11 @@ every number as a measurement, not a ceiling.
   within noise) — the advice is async (returns before the reads complete)
   and was already overlapping. Both reverted; the shared-fd parallel fills
   remain the only kept change.
+- **Throughput envelope across quants (characterization):** 512-token greedy
+  decode as a function of expert-cache locality, all three quantizations
+  (warm cache, server footer): 4-bit 15.9/13.4/11.2/8.0, 6-bit 6.0/5.9/5.8/4.7,
+  8-bit 5.4/5.2/4.4/3.8 tok/s for digit-cycles / counting / essay / coding
+  prompts. The 4-bit envelope is wide (repetitive routing nearly eliminates
+  the expert preads — the ~16 tok/s peak); at 6/8-bit the weight-read cost
+  dominates and the envelope flattens. Reproduce:
+  benchmark/nvmai_maxthroughput.py.
