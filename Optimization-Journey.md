@@ -600,3 +600,45 @@ every number as a measurement, not a ceiling.
   largely a cold-cache artifact (first-request attention block ~21 ms warms
   to ~12.7 ms). NVMAIBench remains the Stage-B instrument for future kernel
   work; reproduce with .build/release/NVMAIBench.
+- **NVMAI_KERNEL_STATS undersampling fix (kept, measurement):** the per-role
+  GPU spans for the MoE command buffers (shared_expert, moe_phase1_hit,
+  moe_phase1_2_routed) were only recorded in the end-of-generation drain
+  (waitIfNeeded path), so they covered the final layer of each token, not all
+  40. The routed MoE reported 0.33 ms/token and the shared expert 0.075
+  ms/token — 40x undercounts. The fix records them per layer at the
+  per-layer drain point (the routed CBs are guaranteed complete by the next
+  layer's tailCB wait, so the spans are valid). Corrected totals on the warm
+  4-bit M3 (512-token essay, NVMAI_RUNNER_STATS + NVMAI_KERNEL_STATS): GPU is
+  ~50.5 ms/token and 49.7% of decode wall — matching the ~46% GPU share
+  measured before the MoE-under-measurement. The bucket ranking:
+  attn_norm_qkv 22.2, routed MoE phase-1/2 14.4, head_logits 6.3,
+  attn_tail_router 4.5, shared_expert 3.1 ms/token. The routed MoE is a
+  first-class GPU cost, not negligible.
+- **GPU/IO overlap analysis (verdict: exhausted, no variant worth
+  measuring):** the per-layer wall closes cleanly now that the MoE spans are
+  right — body = cb1-encode + tailCB-wait + readback/plan + rdadvise + pread
+  + cb2-encode, and wait = routed(L-1)+attn(L)+tail(L) GPU + ~0.3 ms/layer
+  pipeline gap. The pread window (~31 ms/token, 780 us/layer) overlaps only
+  the shared-expert MLP plus the phase-1 hit subset (~3.1 ms/token total) —
+  the only GPU work that can legally run before the routed MoE. The routed
+  MoE (14.4 ms/token) cannot overlap the pread (it consumes the pread's
+  data), and the next layer's attention (22.2 ms/token) cannot overlap the
+  MoE (residual dependency). The chain attention -> router -> pread -> MoE
+  -> attention is strictly serial per layer; within a token there is no
+  independent GPU work to fill the pread window. This bounds the two prior
+  overlap attempts for good: the blob gate/up-vs-down split (shelved, <=3%)
+  because the phase-1 window is ~0-50 us/layer against a ~780 us/layer
+  pread, and next-layer expert prefetch (rejected, -36%) because
+  adjacent-layer routing overlap is too low. The theoretical ceiling if the
+  IO were fully hidden is ~1.38x (101.6 -> ~74 ms/token at the measured
+  stage split), not the 2x the earlier GPU 33 + IO 31 serialization estimate
+  suggested — and it is structurally unreachable. New from the corrected
+  accounting: the routed MoE phase-1/2 kernels run at only ~34% of the M3's
+  peak bandwidth (14.4 ms/token reading ~496 MiB/token of expert weights) —
+  the same memory-efficiency family as the attention block's ~42%; with the
+  attention at 22.2 ms/token and the MoE at 14.4, kernel-level
+  bandwidth/occupancy work now has a second, previously hidden target.
+  Reproduce: benchmark/nvmai_overlap_measure.py (stage splits + per-role GPU
+  spans), benchmark/nvmai_gap_bisect.py (length sweep closing the wall
+  accounting), benchmark/nvmai_rdadvise_ab.py (NVMAI_RDADVISE_POLICY env
+  override for the server, added to enable this A/B).
