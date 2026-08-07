@@ -468,3 +468,23 @@ every number as a measurement, not a ceiling.
   (~1.3-1.8 s both ways). The resident region is only 1.3 GiB of the ~14 GiB
   file; if cache pressure ever evicts it, re-warming would matter, but it does
   not on this host.
+- **Per-layer asymmetric expert-cache slots (rejected):** characterized
+  routing diversity at uniform 32 slots (2x128-token greedy generations):
+  overall hit rate 72.4%, with the early layers L0-L4 the high-diversity ones
+  (~190-220 of 256 distinct experts routed, 34-60% hit rates vs ~31% misses
+  later). A miss-weighted profile (1280 slots total, per-layer clamped
+  8...64, giving L0-L2 the 64-slot max) was A/B'd against uniform 32
+  (interleaved, server-footer rates): decode 9.31 vs 9.73 tok/s (~4% slower)
+  and the aggregate miss rate did not move (27.8% vs 27.6%). With a fixed
+  total, shifting slots only moves misses between layers; every layer's
+  per-token top-k working set is large (~200/256 experts), so no layer has
+  enough locality for 64 slots to pay. Consistent with the earlier
+  64-slot-neutral finding — cache misses stay hidden behind the pread/GPU
+  overlap on a warm cache. Uniform 32 remains the default.
+- **Expert-pread IO dispatch QoS (no effect):** A/B of the pread offload's
+  dispatch QoS (.userInitiated vs .utility vs .default, interleaved fresh
+  servers, server-footer rates). Two runs disagreed (default +6% in a
+  fixed-order run that later proved to be cache-warming bias; userInitiated
+  +2% in a rotated-order run), so the differences are within run-to-run
+  variance — the pread thread is mostly kernel-blocked on I/O, so CPU QoS
+  scheduling barely touches decode on this host. .userInitiated stays.
