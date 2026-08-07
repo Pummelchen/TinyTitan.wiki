@@ -1,5 +1,10 @@
 # System Design
 
+> **NVMAI runs Qwen 3.6 only.** The Gemma 4 paragraphs below describe the
+> inherited engine from the upstream fork and are kept as design history.
+> Qwen's architecture differs: 40 layers (30 gated-DeltaNet + 10 full
+> attention), 256 routed experts, a gated shared expert, and an untied LM
+> head. Use the Qwen-labelled values everywhere.
 This page documents the inherited bounded-memory engine and NVMAI's Qwen 3.6
 extensions. Architecture-specific values are labelled; do not apply Gemma
 dimensions or benchmark numbers to Qwen.
@@ -129,12 +134,14 @@ may load. It records the architecture, file sizes, and SHA-256 hashes. Without
 it, the runtime treats the installation as partial. `verified-install.json`
 records which manifest, directory, and files were verified.
 
-By default, TurboFieldfare hashes `manifest.json`, `model_weights.bin`, and
-`packed_experts/layout.json` at load, then hashes each routed-expert layer file
-on first use. The trusted-receipt policy is an explicit alternative. It still
-hashes the same three common files. For large layer files, it checks the
-receipt binding, manifest metadata, layout, and current file size instead of
-hashing the complete file again.
+At load, NVMAI verifies `manifest.json` and `packed_experts/layout.json` and
+re-hashes `model_weights.bin` unless a `verified-install.json` receipt is
+present. With the receipt (the default for installer-created models), the
+weights file is size-checked against the manifest and the resident range is
+warmed with `F_RDADVISE` instead of re-hashed, which is what makes CLI and
+server startup about 8-10x faster. Routed-expert layer files are hashed on
+first use under full verification, and size-checked (with the receipt binding
+and layout) under the trusted-receipt policy.
 
 In both modes, the runtime rejects unknown format flags, incompatible
 architecture values, missing layer files, invalid alignment, and failed
@@ -386,40 +393,40 @@ operations. Single-token decode stays on custom GEMV kernels.
 These files are the main entry points for the design described above. Their
 references lead to the supporting code and tests.
 
-- **Model contract and runtime path.** [`ArchConfig`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/ModelIO/ModelTypes.swift)
-  defines the fixed Gemma 4 shape; [`RuntimeConfiguration`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Configuration/RuntimeConfiguration.swift)
+- **Model contract and runtime path.** [`ArchConfig`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/ModelIO/ModelTypes.swift)
+  defines the fixed Gemma 4 shape; [`RuntimeConfiguration`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Configuration/RuntimeConfiguration.swift)
   defines the production configuration.
 - **Remote install and `.gturbo` layout.** Start with
-  [`SupportedModelSource`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfareRepack/Core/Remote/SupportedModelSource.swift),
-  [`RemoteStreamingRepacker`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfareRepack/Core/Remote/RemoteStreamingRepacker.swift),
-  and [`RepackPlanner`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfareRepack/Core/Planning/RepackPlanner.swift)
+  [`SupportedModelSource`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAIRepack/Core/Remote/SupportedModelSource.swift),
+  [`RemoteStreamingRepacker`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAIRepack/Core/Remote/RemoteStreamingRepacker.swift),
+  and [`RepackPlanner`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAIRepack/Core/Planning/RepackPlanner.swift)
   for the pinned source, bounded range repack, and resident/per-layer file plan.
-- **Integrity and model load.** [`ManifestReader`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/ModelIO/ManifestReader.swift),
-  [`VerifiedInstallReceipt`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/ModelIO/VerifiedInstallReceipt.swift),
-  and [`Model.load`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Inference/Model.swift) cover
+- **Integrity and model load.** [`ManifestReader`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/ModelIO/ManifestReader.swift),
+  [`VerifiedInstallReceipt`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/ModelIO/VerifiedInstallReceipt.swift),
+  and [`Model.load`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Inference/Model.swift) cover
   validation, resident mapping, and lazy layer verification.
-- **Resident and streamed weights.** [`ResidentBuffer`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/ModelIO/ResidentBuffer.swift),
-  [`ModelExpertIO`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Inference/ModelExpertIO.swift),
-  and [`PreadExpertStreamer`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/Streaming/PreadExpertStreamer.swift)
+- **Resident and streamed weights.** [`ResidentBuffer`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/ModelIO/ResidentBuffer.swift),
+  [`ModelExpertIO`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Inference/ModelExpertIO.swift),
+  and [`PreadExpertStreamer`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/Streaming/PreadExpertStreamer.swift)
   own common weights, expert-cache planning, slots, and parallel bounded reads.
-- **KV cache and attention.** [`KVCacheManager`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/KVCache/KVCacheManager.swift)
+- **KV cache and attention.** [`KVCacheManager`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/KVCache/KVCacheManager.swift)
   owns bounded circular SWA storage and linear full-attention storage.
-  [`Attention`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Kernels/Attention/Attention.swift) and
-  [`PrefillAttention`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Kernels/Attention/PrefillAttention.swift)
+  [`Attention`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Kernels/Attention/Attention.swift) and
+  [`PrefillAttention`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Kernels/Attention/PrefillAttention.swift)
   consume distinct FP16 K/V ranges.
-- **Prompt and decode orchestration.** [`runRawCompletion`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Generation/RawCompletion.swift)
-  owns the outer generation loop; [`RealForwardRunner`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Inference/RealForwardRunner.swift)
+- **Prompt and decode orchestration.** [`runRawCompletion`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Generation/RawCompletion.swift)
+  owns the outer generation loop; [`RealForwardRunner`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Inference/RealForwardRunner.swift)
   owns the per-layer prefill and decode graph.
-- **Prefill memory and scheduling.** [`PrefillChunkScratch`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Runtime/Prefill/PrefillChunkScratch.swift),
-  [`PrefillRoutedTileScheduler`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Kernels/Prefill/MoE/PrefillRoutedTileScheduler.swift),
-  and [`MPPPrefillInt4QMM`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Kernels/TensorCore/MPPPrefillInt4QMM.swift)
+- **Prefill memory and scheduling.** [`PrefillChunkScratch`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Runtime/Prefill/PrefillChunkScratch.swift),
+  [`PrefillRoutedTileScheduler`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Kernels/Prefill/MoE/PrefillRoutedTileScheduler.swift),
+  and [`MPPPrefillInt4QMM`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Kernels/TensorCore/MPPPrefillInt4QMM.swift)
   show bounded scratch, slot-safe expert tiles, and staged affine MPP projections.
-- **Router and routed MoE.** [`MoE`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Kernels/MoE/MoE.swift)
-  and [`moe.metal`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Metal/MoE/moe.metal) implement
+- **Router and routed MoE.** [`MoE`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Kernels/MoE/MoE.swift)
+  and [`moe.metal`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Metal/MoE/moe.metal) implement
   top-8 selection, cached-hit work, affine GeGLU, and weighted down reduction.
-- **Metal library and fusions.** [`MetalContext`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Infrastructure/Metal/MetalContext.swift),
-  [`tensorops.metal`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Metal/TensorCore/tensorops.metal),
-  and [`fused.metal`](https://github.com/Pummelchen/NVMAI/blob/main/Sources/TurboFieldfare/Metal/Fusions/fused.metal) show
+- **Metal library and fusions.** [`MetalContext`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Infrastructure/Metal/MetalContext.swift),
+  [`tensorops.metal`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Metal/TensorCore/tensorops.metal),
+  and [`fused.metal`](https://github.com/Pummelchen/NVMAI/blob/main/sources/NVMAI/Metal/Fusions/fused.metal) show
   runtime compilation, the MPP tensor-ops kernel, and production decode fusions.
 
 ## Correctness and safety invariants

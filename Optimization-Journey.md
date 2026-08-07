@@ -346,3 +346,38 @@ often lost in the full runtime. That pattern mattered more than any single win.
 
 For the current runtime, see [System design](System-Design).
 [Benchmarks](Benchmarks) has the latest result and reproduction command.
+
+
+## NVMAI 2026-08: Qwen acceleration measurements
+
+Measured on the base M3 24 GB with the 4-bit checkpoint unless noted. Treat
+every number as a measurement, not a ceiling.
+
+- **Prefill chunk size (kept):** default Qwen chunk moved from 1,024 to 4,096.
+  On a 1,280-token prompt, prefill was about 3.2x faster at a single large
+  chunk (13.6 s) than at 128-token chunks (43.3 s), and ~13% faster than the
+  1,024 default (16.7 s). Larger chunks amortize per-chunk route readbacks and
+  fetch each distinct expert once per layer instead of re-fetching across
+  chunks.
+- **Trusted-install load (kept):** when verified-install.json is present,
+  loads skip re-hashing the 1.4 GB weights file and warm the resident range
+  with F_RDADVISE instead: CLI/server startup dropped from about 9 s to about
+  1 s (8-10x).
+- **Expert-cache slots (kept, neutral):** default moved 16 -> 32, and 64 is
+  now accepted. Interleaved measurements found no decode-rate change on a
+  warm page cache.
+- **Next-layer expert prefetch (rejected):** warming layer L+1's cache with
+  layer L's top-8 measured -36% decode. Adjacent-layer routing overlap is too
+  low; the speculative reads wasted I/O and polluted the cache.
+- **Zero-copy expert mmap (rejected):** GPU access to file-backed mmap pages
+  faults per page; measured about 0.03 tok/s versus the ~8 baseline (-99.6%).
+  The pread-into-anonymous-slot design is the correct one on Apple Silicon.
+- **Blob gate/up vs down split (shelved):** the phase-1 overlap window
+  (~40-100 us of GPU) is far smaller than the down projection read (~1.5-2
+  ms); expected gain <= 3% at best.
+- **MTLDevice resource mapping (rejected):** the referenced
+  residentDeviceLimit API does not exist in the macOS 26.5 SDK.
+- **Prefill phase profile:** prefill is about 85% expert-fetch/tile bound
+  (the token-union of routed experts per layer); route readback plus GPU is
+  ~13-17%, and the tail is under 1%. Prefill cost per token is ~35-45 ms,
+  lower than decode's ~90-140 ms because chunked kernels batch.

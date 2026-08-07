@@ -1,23 +1,23 @@
 # Local OpenAI-compatible server
 
-`TurboFieldfareServer` exposes a local Chat Completions API for one loaded
+`NVMAIServer` exposes a local Chat Completions API for one loaded
 model. It binds to `127.0.0.1` without authentication or TLS. Do not expose it
 through a proxy or tunnel.
 
 ## Start the server
 
-First, install the model with the Mac app or `TurboFieldfareRepack`. Then check
-that no other TurboFieldfare model process is running:
+First, install the model with the Mac app or `NVMAIRepack`. Then check
+that no other NVMAI model process is running:
 
 ```bash
-pgrep -fl 'TurboFieldfareServer|TurboFieldfareMac|TurboFieldfareDecodeService|TurboFieldfareCLI|TurboFieldfarePackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 If the command prints a match, do not start the server.
 
 ```bash
-swift build -c release --product TurboFieldfareServer
-.build/release/TurboFieldfareServer \
+swift build -c release --product NVMAIServer
+.build/release/NVMAIServer \
   --model scratch/qwen36-8bit.gturbo \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
@@ -25,7 +25,7 @@ swift build -c release --product TurboFieldfareServer
 ```
 
 The server loads the model before opening the port. Wait for
-`TurboFieldfareServer ready`, then keep the process running while clients use
+`NVMAIServer ready`, then keep the process running while clients use
 it.
 
 ## Native MTP acceleration
@@ -34,7 +34,7 @@ For target-verified greedy generation, add the pinned one-layer MTP sidecar.
 Keep the API model ID unchanged, so OpenCode needs no model-name change:
 
 ```bash
-.build/release/TurboFieldfareServer \
+.build/release/NVMAIServer \
   --model scratch/qwen36-8bit.gturbo \
   --mtp-model scratch/qwen36-mtp.gturbo \
   --mtp-memory-mib 384 \
@@ -70,7 +70,7 @@ and a 256 MiB snapshot budget. To retain compatible prefixes across server
 restarts, opt in to the SSD tier explicitly:
 
 ```bash
-.build/release/TurboFieldfareServer \
+.build/release/NVMAIServer \
   --model scratch/qwen36-6bit.gturbo \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \

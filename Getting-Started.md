@@ -16,11 +16,11 @@ compatible toolchain, and enough free SSD space for the selected installation.
 | 8-bit | about 37.8 GB | 5.31 tok/s | Highest fidelity; slowest measured |
 
 Before loading a model, confirm that memory pressure is acceptable and that no
-other NVMAI, TurboFieldfare, MLX, or local-model process is active.
+other NVMAI, TurboFieldfare (upstream), MLX, or local-model process is active.
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'TurboFieldfareServer|TurboFieldfareMac|TurboFieldfareDecodeService|TurboFieldfareCLI|mlx_lm|mlx-lm'
+pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|mlx_lm|mlx-lm'
 ```
 
 Do not start a second model process. Stop only a process that you launched.
@@ -40,17 +40,17 @@ stage a second complete checkpoint. Pick one command:
 
 ```bash
 # 4-bit
-swift run -c release TurboFieldfareRepack \
+swift run -c release NVMAIRepack \
   --model qwen36 \
   --output scratch/qwen36.gturbo
 
 # 6-bit
-swift run -c release TurboFieldfareRepack \
+swift run -c release NVMAIRepack \
   --model qwen36-6bit \
   --output scratch/qwen36-6bit.gturbo
 
 # 8-bit
-swift run -c release TurboFieldfareRepack \
+swift run -c release NVMAIRepack \
   --model qwen36-8bit \
   --output scratch/qwen36-8bit.gturbo
 ```
@@ -59,7 +59,7 @@ Optional native MTP acceleration uses one reusable tensor-only sidecar for all
 three target quantizations:
 
 ```bash
-swift run -c release TurboFieldfareRepack \
+swift run -c release NVMAIRepack \
   --model qwen36-mtp \
   --output scratch/qwen36-mtp.gturbo
 ```
@@ -73,7 +73,7 @@ If an install is interrupted, repeat its command with `--resume`. Set
 Verify the completed installation without loading it:
 
 ```bash
-swift run -c release TurboFieldfareRepack \
+swift run -c release NVMAIRepack \
   --verify-install \
   --input-gturbo scratch/qwen36.gturbo
 ```
@@ -83,7 +83,7 @@ Use the path matching your selected quantization.
 ## 4. Run a CLI smoke test
 
 ```bash
-.build/release/TurboFieldfareCLI \
+.build/release/NVMAICLI \
   --model scratch/qwen36.gturbo \
   --prompt "The capital of France is" \
   --max-new 32 \
@@ -100,16 +100,16 @@ decode timing.
 - For OpenCode and API clients, continue with
   [OpenAI-Compatible Server](OpenAI-Compatible-Server).
 - For interactive local use, build the complete package and launch
-  `.build/release/TurboFieldfareMac`.
+  `.build/release/NVMAIMac`.
 - For scripts and controlled measurements, continue using
-  `TurboFieldfareCLI` and read [Runtime Controls](Runtime-Controls).
+  `NVMAICLI` and read [Runtime Controls](Runtime-Controls).
 
-The Mac app selects its model through the `TurboFieldfare` preference. For
+The Mac app selects its model through the `NVMAI` preference. For
 example, select 6-bit before launching it:
 
 ```bash
-defaults write TurboFieldfare model qwen36-6bit
-.build/release/TurboFieldfareMac
+defaults write NVMAI model qwen36-6bit
+.build/release/NVMAIMac
 ```
 
 Valid Qwen values are `qwen36`, `qwen36-6bit`, and `qwen36-8bit`.

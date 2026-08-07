@@ -31,15 +31,16 @@ make shorter requests faster.
 
 | Control | Values | CLI flag | Production default | Effect |
 | --- | --- | --- | --- | --- |
-| Expert-cache slots | 8, 16, 24, 32 | `--expert-cache-slots` | 16 | More slots can retain more routed experts and reduce later reads, but values above 16 use more RAM. |
+| Expert-cache slots | 8, 16, 24, 32, 64 | `--expert-cache-slots` | 32 | More slots can retain more routed experts and reduce later reads, at the cost of RAM (about 1.7 MiB per slot per layer). Interleaved measurements on the base M3 found no decode-rate change between 16, 32, and 64 slots on a warm page cache; 32 is the default. |
 | Prompt prefill | On, off | — | On | On processes known prompt tokens through the chunked prefill path. Off disables that path. |
-| Prefill chunk | 32, 64, 128, 256, 512, 1024, 2048, 4096 | `--prefill-chunk` | App: 1024; CLI: model default | Larger chunks can reduce repeated routed-expert file sweeps for long prompts at the cost of temporary GPU memory. The CLI also accepts `auto`, which chooses the smallest supported chunk covering the prompt. |
+| Prefill chunk | 32, 64, 128, 256, 512, 1024, 2048, 4096 | `--prefill-chunk` | 4096 (Qwen default) | Larger chunks reduce repeated routed-expert file sweeps and per-chunk route readbacks for long prompts at the cost of temporary GPU memory. The CLI also accepts `auto`, which chooses the smallest supported chunk covering the prompt. |
 | RDADVISE | Off, Default, Bounded, Adaptive | `--rdadvise` | Off | Applies experimental read advice. Its effect depends on the workload; it may help a short decode and slow a long one. |
 
 The CLI applies these settings when it loads the model, so each run uses the
 values passed on its command line. Setting `TURBO_FIELDFARE_PHASES=1` makes the
 CLI print the decode phase split (`cb1`, expert I/O await, `cb2`, and GPU
-waits) after the timing footer; it is a diagnostic and does not change
+waits) and the prefill phase split (route readback, expert fetch and tiles,
+tail) after the timing footer; it is a diagnostic and does not change
 behavior.
 
 Changing context length, expert-cache slots, or RDADVISE requires a reload.
@@ -50,7 +51,7 @@ checking memory pressure on the target Mac.
 
 ## Run an experiment
 
-1. Start from 4K context, 16 expert-cache slots, prefill on, and RDADVISE off.
+1. Start from 4K context, 32 expert-cache slots, prefill on, and RDADVISE off.
 2. Keep the prompt and generation controls fixed.
 3. Record a baseline after a warmup.
 4. Change one runtime control and reload the model.
@@ -62,22 +63,26 @@ Use the [community benchmark protocol](Benchmarking-Guide) for a standard
 production result. A run with changed runtime controls is experimental and must
 name the changed setting.
 
-### M3 prefill tuning
+### Prefill chunk tuning
 
-An exploratory 8-bit Qwen run on the base 8-core M3 with 24 GB RAM used the
-frozen 2,940-token long-synthesis prompt and generated one token to isolate
-prefill. The 1,024-token production default was fastest and used the least
-memory in this single-run comparison:
+Chunk size changes prompt prefill time and therefore TTFT. Two measurements
+on the base 8-core M3 with 24 GB RAM are on record; they point in opposite
+directions, so treat chunk size as workload-dependent:
 
-| Chunk | Prefill | Peak footprint |
-| ---: | ---: | ---: |
-| 1,024 | 92.69 s | 2.82 GB |
-| 2,048 | 127.18 s | 3.10 GB |
-| 4,096 | 98.52 s | 3.49 GB |
+- A single-run 8-bit comparison on the frozen 2,940-token long-synthesis
+  prompt found 1,024 fastest (92.69 s) against 2,048 (127.18 s) and 4,096
+  (98.52 s), with 4,096 using the most memory (3.49 GB).
+- A 4-bit measurement (August 2026) on a 1,280-token prompt found larger
+  chunks monotonically faster: 128 (43.3 s), 256 (23.0 s), 512 (19.8 s),
+  1,024 (16.7 s), and a single 2,048/4,096 chunk (13.6 s) - about 3.2x
+  faster than 128-token chunks. Larger chunks amortize the per-chunk route
+  readbacks and fetch each distinct expert once per layer instead of
+  re-fetching across chunks.
 
-These are exploratory measurements, not performance ceilings. Keep 1,024 on a
-base M3 unless a repeatable workload-specific benchmark shows otherwise; do
-not infer the same optimum for a different Apple GPU or storage system.
+Short prompts (up to the chunk size) are a single chunk either way, so the
+default matters only for longer prompts. The Qwen default is 4,096; reduce it
+if a workload-specific benchmark on the target hardware shows a smaller chunk
+wins, and check memory pressure when raising the chunk size.
 
 ## Read the results
 

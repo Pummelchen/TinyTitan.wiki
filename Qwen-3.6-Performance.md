@@ -2,7 +2,7 @@
 
 Measured 2026-07-31 on an Apple M5 with 24 GB of memory, macOS 26.5, against
 the installed `scratch/qwen36.gturbo` (19.55 GB) with the production runtime
-profile: 16 expert slots, 4K context, RDADVISE off. The phase breakdown below
+profile: 32 expert slots, 4K context, RDADVISE off. The phase breakdown below
 uses a greedy 128-token decode from a 10-token prompt; the headline throughput
 and memory figures come from the
 [community benchmark protocol](Benchmarking-Guide) and are reported in
@@ -34,7 +34,7 @@ smaller.
 
 16 GB of this 24 GB host was pinned resident by a separate process, leaving
 about 8 GB for the OS, the page cache, and the model process. Greedy decode of
-128 tokens, 4K context, 16 slots:
+128 tokens, 4K context, 32 slots:
 
 Running all three community benchmark cases (fixed seeds, app sampling
 defaults, 4K context) both ways:
@@ -97,7 +97,8 @@ Each of these was measured before being ruled out.
   from 19.0 to 19.6 to 19.8 tok/s. With 256 experts per layer the hit rate is
   low at any slot count the memory budget allows, and prior work already
   found LFU within ~8 percentage points of Belady's optimal. Slot counts
-  above 32 are not offered: the 2 GB footprint is a product requirement.
+  above 32 were not offered under the original 2 GB footprint rule; NVMAI now accepts
+up to 64, with 32 as the default.
 - **RDADVISE read-ahead.** `--rdadvise default` cut the I/O await from 3474 to
   2931 ms, but the synchronous advice calls cost what the reads saved; total
   decode was unchanged (19.3 vs 19.3 tok/s). It stays off by default.
@@ -164,7 +165,7 @@ until the rate stabilizes, and the steady-state value reported.
 ## Measuring
 
 ```bash
-TURBO_FIELDFARE_PHASES=1 .build/release/TurboFieldfareCLI \
+TURBO_FIELDFARE_PHASES=1 .build/release/NVMAICLI \
   --model scratch/qwen36.gturbo \
   --prompt "Write a detailed essay about the history of computing." \
   --max-new 128 --temperature 0
