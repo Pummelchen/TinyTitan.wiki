@@ -498,3 +498,17 @@ every number as a measurement, not a ceiling.
   fusion and pure launch-count reductions lost. Any kernel work should be
   judged per-shader against the same interleaved footer-rate methodology.
   Deferred: not scheduled.
+- **Per-kernel GPU timing (kept, measurement):** NVMAI_KERNEL_STATS=1 logs
+  each decode command buffer's GPU span (MTLCommandBuffer gpuStartTime/
+  gpuEndTime, zero cost when off) by role in the request footer. First
+  128-token greedy measurement on the 4-bit M3 (9.24 tok/s, ~108 ms/token):
+  GPU total is ~29% of decode wall; attention+router is 78% of GPU
+  (24.3 ms/token), the logits head 20% (6.2 ms/token), and the routed MoE
+  experts are negligible combined (0.5 ms/token) — hidden behind the
+  pread/IO overlap (IO itself is ~39 ms/token). This is the per-shader
+  ranking that gates kernel work: attention is the kernel battleground, the
+  MoE GEMMs are not GPU-bound. It also exposed that the fused greedy head
+  never engages on this path (head_fused count 0 — greedy still runs the
+  full vocab GEMV), a cheap win candidate to investigate before any deep
+  kernel work. Reproduce: NVMAI_KERNEL_STATS=1 with the server; see the
+  request footer.
