@@ -582,3 +582,17 @@ every number as a measurement, not a ceiling.
   NOT bit-deterministic across fresh server processes (same build produced
   different output hashes and lengths) — uninitialized-state influence,
   pre-existing and separate from this work.
+- **QKV GEMV bandwidth micro-benchmark (instrument kept, no decode win):**
+  added NVMAIBench, a standalone tool that measures the fused QKV GEMV's
+  achieved bandwidth in isolation, plus metal variants (bandwidth probe,
+  unroll2, unroll2_half). Findings: the kernel alone runs at ~70% of the M3's
+  peak (67-71% across runs) — better than the 42% decode-pipeline number
+  suggested; the dequant ALU costs ~17 points (the load-preserving bandwidth
+  probe hits 84-87%); unrolling two independent weight loads gains ~10 points
+  (65 -> 76 GB/s). But none of it survives into real decode: warm steady-state
+  attention-block time is identical with and without the unroll
+  (12.7 ms/token, 512-token essay) — the decode attention block is not
+  QKV-GEMV-bandwidth-bound, so no kernel change was kept. The 42% figure was
+  largely a cold-cache artifact (first-request attention block ~21 ms warms
+  to ~12.7 ms). NVMAIBench remains the Stage-B instrument for future kernel
+  work; reproduce with .build/release/NVMAIBench.
