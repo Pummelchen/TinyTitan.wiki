@@ -488,3 +488,13 @@ every number as a measurement, not a ceiling.
   +2% in a rotated-order run), so the differences are within run-to-run
   variance — the pread thread is mostly kernel-blocked on I/O, so CPU QoS
   scheduling barely touches decode on this host. .userInitiated stays.
+- **Kernel micro-optimization (deferred deep lever):** per-token decode cost
+  on this host is ~90-140 ms; the user-observed GPU share (~46%) is the
+  largest single bucket, and Metal shader fusion/occupancy work there is the
+  deepest remaining optimization path — a months-scale engineering effort,
+  not a quick A/B. The session's fusion experiments bound what that path can
+  expect: targeted fusions with aligned data lifetimes (QKV epilogue,
+  layer-tail, row-based head) survived; a monolithic post-attention/pre-FFN
+  fusion and pure launch-count reductions lost. Any kernel work should be
+  judged per-shader against the same interleaved footer-rate methodology.
+  Deferred: not scheduled.
