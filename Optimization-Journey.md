@@ -388,3 +388,12 @@ every number as a measurement, not a ceiling.
   targeted read-ahead genuinely overlaps the GPU. An earlier M5/8-bit run
   found it neutral — the effect is host- and workload-dependent, and the
   production default now matches the deployment host's measurement.
+- **Prefill-to-decode cache handoff (characterization):** decode after a
+  1,280-token prefill measured about 28% faster than after a 2-token prefill
+  on the 4-bit M3 (11.33 vs 8.87 tok/s over 3 interleaved 128-token rounds).
+  The prefill fills the per-layer expert cache and warms the expert pages for
+  the context's routing. The effect bundles slot cache and OS page cache, and
+  the two conditions generate different continuations; treat it as a
+  characterization, not a control. Server note: a prompt-cache snapshot
+  restores KV/GDN state but not the expert slot cache, so cache-hit decodes
+  start from the previous request's experts.
