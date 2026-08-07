@@ -437,3 +437,22 @@ every number as a measurement, not a ceiling.
   TTFT/decode measurement works again), and the prompt-cache continuation
   probe hits. Every earlier client-side TTFT number in this session predates
   this fix and is not comparable; server-footered decode rates are.
+- **Long-context decode at ~8.3k tokens (characterization):** 8311-token
+  prompt on the 4-bit M3 (release, cache off, greedy, server-footered rates):
+  - Prefill/TTFT: 210-219 s for 8311 tokens (~25 ms/token), about 2.4x the
+    per-token prefill cost measured at 1.3k context — prefill cost grows with
+    KV length, as expected.
+  - Decode at 8.3k context: 7.34 tok/s vs 8.24 tok/s at short context
+    (~11% slower) on a warm cache — real but mild KV pressure; the MoE
+    expert fetch dominates decode and is context-independent.
+  - Long generation: 1024 tokens sustained at 8.24 tok/s at short context;
+    client-side drift measured ~9% decline from first to last half as KV
+    grew from 22 to 1046 tokens.
+  - KV memory: RSS grew ~556 MB for 8.3k tokens (~67 KB/token, FP16 KV plus
+    Gated-DeltaNet ring state) — trivial on a 24 GB host.
+  - Measurement caveat: the SSE drainer task starts ~5-8 s late after decode
+    begins, bursting the first ~35-60 frames before per-token streaming, so
+    client TTFT-based decode rates are inflated; server footer rates are
+    authoritative (this also explains the 2x2 client-vs-footer rate gap).
+  Reproduce: benchmark/nvmai_longctx.py (10k-token prompt builder + the
+  three-case measurement script).
