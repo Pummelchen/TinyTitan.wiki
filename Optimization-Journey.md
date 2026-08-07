@@ -694,6 +694,16 @@ every number as a measurement, not a ceiling.
   remaining cost is the small-memory GDN extras and their per-kernel launch
   overhead, which the earlier fusion experiments already bounded as lost.
   The attention kernel battleground is closed for the known tricks.
+- **GDN-extra fusion / launch structure (measured, no win):** the full
+  5-kernel GDN decode chain (in_proj + conv + qk_norm + delta-step +
+  gated_norm) runs at ~220 us/layer in the bench vs the in_proj alone at
+  ~174 us — the extras cost ~46 us/layer (1.4 ms/token) of real GPU work,
+  dominated by the delta-step's 2 MB/layer recurrent-state traffic
+  (algorithmic, not launch overhead; the launches themselves are cheap).
+  The decode attn span's remaining ~158 us/layer over the clean chain is
+  the pread-DMA/pipeline contention, not a kernel-structure problem.
+  Fusion would save only the inter-kernel gaps (~0.3 ms/token at best) for
+  real complexity and risk. Reproduce: NVMAIBench gdn_inproj vs gdn_chain.
 - **Shared-expert-on-CPU (bounded, no win — not implemented):** the
   candidate was moving the dense INT8 shared MLP (1.7-3.1 ms/token GPU)
   onto the idle CPU cores during the pread. The accounting kills it: the
