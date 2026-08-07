@@ -534,3 +534,16 @@ every number as a measurement, not a ceiling.
   decomposition uses the sub-command-buffer split instead. Net: no quick
   kernel win on this host; the tooling (NVMAI_KERNEL_STATS per-block split)
   now measures any future attempt precisely.
+- **Parallel expert pread fills (kept, +28% decode):** the budget
+  reconciliation showed the decode's IO wall (~39 ms/token) was
+  overhead-bound, not bandwidth-bound (~3.5 GB/s effective for 137 MiB/token),
+  and the server used only ~0.4 of 8 CPU cores. The expert-cache miss fills
+  ran serially (K12 had serialized them after an earlier concurrentPerform
+  was reverted for correctness). The decode fetch is single-flight — each
+  miss preads into its own plan-reserved slot, pread on a shared fd is
+  thread-safe, only the bookkeeping is shared — so the fills parallelize
+  safely on the idle cores (NVMAI_PARALLEL_IO=0 disables; the prefill uses a
+  separate tile fetch and is unaffected). Interleaved 512-token greedy on
+  the 4-bit M3: IO wall 41.2 -> 30.9 ms/token, decode 9.98 -> 12.80 tok/s
+  (+28%), every round faster; greedy output byte-identical to serial.
+  Reproduce: benchmark/nvmai_parallel_io_ab.py.
