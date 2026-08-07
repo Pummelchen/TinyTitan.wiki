@@ -509,6 +509,11 @@ every number as a measurement, not a ceiling.
   ranking that gates kernel work: attention is the kernel battleground, the
   MoE GEMMs are not GPU-bound. It also exposed that the fused greedy head
   never engages on this path (head_fused count 0 — greedy still runs the
-  full vocab GEMV), a cheap win candidate to investigate before any deep
-  kernel work. Reproduce: NVMAI_KERNEL_STATS=1 with the server; see the
-  request footer.
+  full vocab GEMV). Investigating that candidate with the new tool
+  disproved it: the fused greedy head is GPU-slower than the logits head
+  (4.58 vs 3.28 ms/token, interleaved on the same server) — its in-kernel
+  argmax over the full 262k vocab rows costs more than the plain GEMV whose
+  argmax runs on the CPU, and wall decode was within noise. The head bucket
+  is read-dominated (the weight rows must be read either way), so kernel
+  work there targets the read path, not the logits write. Reproduce:
+  NVMAI_KERNEL_STATS=1 with the server; see the request footer.
