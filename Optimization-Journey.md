@@ -704,6 +704,25 @@ every number as a measurement, not a ceiling.
   the pread-DMA/pipeline contention, not a kernel-structure problem.
   Fusion would save only the inter-kernel gaps (~0.3 ms/token at best) for
   real complexity and risk. Reproduce: NVMAIBench gdn_inproj vs gdn_chain.
+- **CPU-offloaded MTP draft (DiffusionGemma-inspired, measured, bounded):**
+  the diffusion 'parallel block generation' concept (predict K tokens per
+  forward, amortizing the per-token cost) was adapted to the autoregressive
+  Qwen by offloading the only trained block predictor (the 1-layer MTP
+  sidecar) to the idle CPU cores, hidden inside the GPU's ~50 ms busy
+  window, with the GPU doing only the batched verify. The feasibility
+  prototype (benchmark/cpu_draft_bench.swift) falsified the premise: the
+  draft is dominated by the shared LM head (262144 x 2048 int4 = 268 MiB),
+  and the M3's unified memory gives the CPU only ~38 GB/s aggregate read
+  (8-core, measured) — essentially the same as the GPU's effective head
+  bandwidth (~43 GB/s from the 6.3 ms head pass). A scalar fused
+  dequant-GEMV runs at 2.7 GB/s (99 ms/pass); even at the read ceiling the
+  head pass is 8-12 ms, so K=4 drafts take 32-48 ms (marginal vs the 50 ms
+  window) and would contend with the GPU's own ~1 GB/token of reads on the
+  same DRAM. The CPU draft is no faster than the GPU draft — there is no
+  offload advantage on unified memory. The diffusion lesson that does
+  transfer is the batched verify (NVMAI's prefill path, already 3.2x
+  faster per token), which the MTP verify already uses; the MTP loss is
+  the draft cost, and it cannot be made free on this hardware.
 - **Shared-expert-on-CPU (bounded, no win — not implemented):** the
   candidate was moving the dense INT8 shared MLP (1.7-3.1 ms/token GPU)
   onto the idle CPU cores during the pread. The accounting kills it: the
