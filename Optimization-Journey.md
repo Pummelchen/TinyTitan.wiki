@@ -456,3 +456,15 @@ every number as a measurement, not a ceiling.
     authoritative (this also explains the 2x2 client-vs-footer rate gap).
   Reproduce: benchmark/nvmai_longctx.py (10k-token prompt builder + the
   three-case measurement script).
+- **madvise(MADV_WILLNEED) resident warm (rejected):** A/B of the load-time
+  warming mechanism on the 4-bit M3 (interleaved, server-footer decode rates,
+  128-token essay prompt): replacing the whole-file async F_RDADVISE at load
+  with a synchronous MADV_WILLNEED on the 1.3 GiB resident mmap region made
+  decode ~4.7% slower (9.44 vs 9.88 tok/s) — the whole-file advice pre-warms
+  the 18 GB expert pool, which dominates. Isolating just the resident-region
+  hint (F_RDADVISE kept, WILLNEED added) showed no measurable effect (9.24 vs
+  9.30 tok/s, within noise): the resident tensors stay in the page cache on a
+  24 GB host, so the hint changes nothing. Ready-latency was unchanged
+  (~1.3-1.8 s both ways). The resident region is only 1.3 GiB of the ~14 GiB
+  file; if cache pressure ever evicts it, re-warming would matter, but it does
+  not on this host.
