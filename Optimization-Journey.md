@@ -547,3 +547,14 @@ every number as a measurement, not a ceiling.
   the 4-bit M3: IO wall 41.2 -> 30.9 ms/token, decode 9.98 -> 12.80 tok/s
   (+28%), every round faster; greedy output byte-identical to serial.
   Reproduce: benchmark/nvmai_parallel_io_ab.py.
+- **Parallel-IO follow-ups (measured, no further win):** two idle-core
+  refinements after the +28% parallel-fill win were A/B'd and rejected. (1)
+  Per-worker duplicated file descriptors for the concurrent preads: no gain
+  (12.89 vs 12.80 tok/s; IO 30.96 vs 30.9 ms/token) — concurrent pread on a
+  shared fd does not serialize in the kernel on APFS, so the dup overhead
+  was wasted. (2) Parallelizing the F_RDADVISE advice fcntl loop
+  (concurrentPerform over the independent ranges): rdadvise wall dropped
+  3.95 -> 3.58 ms/token (-9%) but decode was flat (12.77 vs 12.63 tok/s,
+  within noise) — the advice is async (returns before the reads complete)
+  and was already overlapping. Both reverted; the shared-fd parallel fills
+  remain the only kept change.
