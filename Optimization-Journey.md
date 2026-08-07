@@ -397,3 +397,14 @@ every number as a measurement, not a ceiling.
   characterization, not a control. Server note: a prompt-cache snapshot
   restores KV/GDN state but not the expert slot cache, so cache-hit decodes
   start from the previous request's experts.
+- **MTP re-test after the audit (rejected):** re-measured speculative
+  decoding on the audited code with two release servers (4-bit, cache off),
+  3 interleaved greedy 128-token requests each. The MTP path engages and
+  reports correctly post-audit (drafted=77, accepted=50, acceptance=64.9%,
+  emitted_per_pass=1.649), but decodes at 5.48-6.19 tok/s versus the
+  no-MTP 8.42-9.61 tok/s on the same prompt — about 34% slower. At 64.9%
+  acceptance the draft decode plus two-token target verification does not
+  overcome the 40-layer MoE cost, confirming the earlier 2x2 finding. The
+  no-MTP baseline matches the ~9-10 tok/s seen in every prior experiment;
+  the comparison used each server's own decode footer because the server
+  buffers its SSE response (client-side TTFT reads arrive at completion).
