@@ -566,3 +566,19 @@ every number as a measurement, not a ceiling.
   the expert preads — the ~16 tok/s peak); at 6/8-bit the weight-read cost
   dominates and the envelope flattens. Reproduce:
   benchmark/nvmai_maxthroughput.py.
+- **NVMAI v2 alignment/vectorization proposal (measured, no win — rejected):**
+  the proposed repack-alignment + kernel-vectorization pass turned out to be
+  already satisfied by the current layout and neutral on performance.
+  (1) Parsing the real model's resident index shows all 392 quantized weight
+  tensors are 16-byte aligned (offsets ≡ 0 mod 16), and every expert-blob
+  sub-tensor (gate/up/down weights, scales, biases) is likewise 16-aligned
+  with 16 KB expert strides — the kernel's two-ushort load workaround was
+  defensive, not required, so no relayout/repack is needed. (2) Switching
+  dequant_int4_gemv_simd_body (fused QKV + primary int4 GEMVs) to a single
+  aligned uint load measured performance-neutral (A/B: essay ~9.7 tok/s on
+  both, digits ~12.0 vs ~11.7 — within noise), so the ~42%-of-peak bandwidth
+  gap is not caused by alignment or load width; it is a deeper
+  memory-latency/access-pattern question. Bonus finding: greedy output is
+  NOT bit-deterministic across fresh server processes (same build produced
+  different output hashes and lengths) — uninitialized-state influence,
+  pre-existing and separate from this work.
