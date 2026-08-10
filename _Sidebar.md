@@ -15,6 +15,7 @@
 - [Qwen 3.6 Performance](Qwen-3.6-Performance)
 - [Benchmarks](Benchmarks)
 - [Benchmarking Guide](Benchmarking-Guide)
+- [FAQ](FAQ)
 
 **Engineering record**
 
