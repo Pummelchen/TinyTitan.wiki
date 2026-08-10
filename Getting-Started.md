@@ -42,17 +42,17 @@ stage a second complete checkpoint. Pick one command:
 # 4-bit
 swift run -c release NVMAIRepack \
   --model qwen36 \
-  --output scratch/qwen36.gturbo
+  --output scratch/qwen3.6_35B_A3B_4Bit
 
 # 6-bit
 swift run -c release NVMAIRepack \
   --model qwen36-6bit \
-  --output scratch/qwen36-6bit.gturbo
+  --output scratch/qwen3.6_35B_A3B_6Bit
 
 # 8-bit
 swift run -c release NVMAIRepack \
   --model qwen36-8bit \
-  --output scratch/qwen36-8bit.gturbo
+  --output scratch/qwen3.6_35B_A3B_8Bit
 ```
 
 Optional native MTP acceleration uses one reusable tensor-only sidecar for all
@@ -61,7 +61,7 @@ three target quantizations:
 ```bash
 swift run -c release NVMAIRepack \
   --model qwen36-mtp \
-  --output scratch/qwen36-mtp.gturbo
+  --output scratch/qwen3.6_35B_A3B_MTP_4Bit
 ```
 
 The sidecar is about 475 MB at the source. It does not duplicate the target's
@@ -75,7 +75,7 @@ Verify the completed installation without loading it:
 ```bash
 swift run -c release NVMAIRepack \
   --verify-install \
-  --input-gturbo scratch/qwen36.gturbo
+  --input-gturbo scratch/qwen3.6_35B_A3B_4Bit
 ```
 
 Use the path matching your selected quantization.
@@ -84,7 +84,7 @@ Use the path matching your selected quantization.
 
 ```bash
 .build/release/NVMAICLI \
-  --model scratch/qwen36.gturbo \
+  --model scratch/qwen3.6_35B_A3B_4Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
   --max-context 4096 \

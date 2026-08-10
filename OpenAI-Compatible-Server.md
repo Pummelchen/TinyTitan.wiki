@@ -18,7 +18,7 @@ If the command prints a match, do not start the server.
 ```bash
 swift build -c release --product NVMAIServer
 .build/release/NVMAIServer \
-  --model scratch/qwen36-8bit.gturbo \
+  --model scratch/qwen3.6_35B_A3B_8Bit \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
   --max-context 262144
@@ -35,8 +35,8 @@ Keep the API model ID unchanged, so OpenCode needs no model-name change:
 
 ```bash
 .build/release/NVMAIServer \
-  --model scratch/qwen36-8bit.gturbo \
-  --mtp-model scratch/qwen36-mtp.gturbo \
+  --model scratch/qwen3.6_35B_A3B_8Bit \
+  --mtp-model scratch/qwen3.6_35B_A3B_MTP_4Bit \
   --mtp-memory-mib 384 \
   --model-id qwen3.6-35b-a3b \
   --max-context 65536 \
@@ -71,7 +71,7 @@ restarts, opt in to the SSD tier explicitly:
 
 ```bash
 .build/release/NVMAIServer \
-  --model scratch/qwen36-6bit.gturbo \
+  --model scratch/qwen3.6_35B_A3B_6Bit \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
   --max-context 262144 \
