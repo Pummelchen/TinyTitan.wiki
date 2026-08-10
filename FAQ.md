@@ -36,3 +36,17 @@ the sweet spot the gain saturates — measured, not guessed. See
 A: No. The CPU cores read at ~38 GB/s, barely slower than the GPU's ~43 GB/s
 path — there is no bandwidth advantage to offload, so there is no RAM-dependent
 speedup to unlock there either.
+
+**Q: Is NVMAI already optimized as much as possible today?**
+
+A: Yes — measured, not claimed. We benchmark the kernels at the lowest level:
+[NVMAIBench](Benchmarks) times every kernel (QKV, routed MoE phase-1/2, GDN
+in-projection, GDN chain, LM head) per GPU command buffer. The result is that
+decode sits at the limit of what Apple Silicon's unified-memory bandwidth
+allows — ~43 GB/s effective on the M3, and the CPU cores manage ~38 GB/s, so
+there is no faster path to offload to. Every further idea we probed
+(command-buffer coalescing, kernel rewrites, CPU parallelism, deeper GPU/IO
+overlap) was measured and either regressed or won nothing on top of the wins
+already shipped. Remaining gains would need more bandwidth (a different chip)
+or algorithm-level levers — which is exactly what the MTP speculative-draft
+path already targets.
