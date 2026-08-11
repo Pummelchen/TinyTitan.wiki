@@ -37,6 +37,49 @@ A: No. The CPU cores read at ~38 GB/s, barely slower than the GPU's ~43 GB/s
 path — there is no bandwidth advantage to offload, so there is no RAM-dependent
 speedup to unlock there either.
 
+**Q: Why does every request report `cached_tokens: 0`?**
+
+A: The prompt cache runs in RAM by default and is **wiped on every server
+restart**. If you restart between requests (e.g. to change a mode), the first
+request after each restart is always a miss. Enable disk persistence with
+`--prompt-cache-disk <dir>` to keep entries across restarts. A hit also
+requires the exact same model, runtime profile (slots, policies, prefill
+chunk), chat template, tools, and rendered prompt — any difference is a miss.
+Hits appear as `usage.prompt_tokens_details.cached_tokens`; two identical
+requests in the *same* session should hit.
+
+**Q: Why does prefill take minutes, and how do I speed it up?**
+
+A: A long prompt is prefilled in chunks (default **4096** tokens for Qwen), and
+each chunk re-reads the routed experts it needs. The best chunk size is
+prompt-length- and hardware-dependent: on our M3 4-bit at ~1.3k tokens larger
+chunks won (~3.2x faster TTFT), but on M5 at 22.8k tokens a community report
+measured smaller chunks winning (256 -> 464 s vs 4096 -> 2028 s). Tune it on
+your Mac with the prefill chunk sweep in
+[`benchmark/nvmai_m5_sweep.py`](https://github.com/Pummelchen/NVMAI/blob/main/benchmark/nvmai_m5_sweep.py)
+(`--sweep chunk --prompt-tokens <your length>`).
+
+**Q: How many expert-cache slots should I use?**
+
+A: The default is 64, and you can set 8–128 on both the CLI and the server
+(`--expert-cache-slots`, or `NVMAI_EXPERT_CACHE_SLOTS`). More slots raise the
+hit rate at the cost of RAM (~1.7 MiB per slot per layer). The sweet spot is
+hardware-dependent: on our M3 24 GB decode saturated around 64 (a regression
+at 128 was measured), while on an M5 with ~3x the bandwidth the curve was
+still climbing at 32. Re-sweep on your Mac (`benchmark/nvmai_m5_sweep.py
+--sweep slots`).
+
+**Q: Is NVMAI faster than turbo-fieldfare?**
+
+A: Careful with the comparison. NVMAI runs Qwen 3.6 35B-A3B (the Qwen port,
+upstream PR #29, is not merged into the original repo — it currently runs
+Gemma 4 26B-A4B). Decode tok/s across two *different models* is not an engine
+comparison. NVMAI's claimed ~+55–65% is against the fork's *pre-optimization
+Qwen* state on the same model and hardware, not against the original's Gemma
+runtime. On the metrics that are model-independent, NVMAI leads: prefill
+(61 s vs 89 s, 371 s cold at 8k), 256k vs 64k context, 6/8-bit coverage, and
+server runtime controls.
+
 **Q: Is NVMAI already optimized as much as possible today?**
 
 A: Yes — measured, not claimed. We benchmark the kernels at the lowest level:
