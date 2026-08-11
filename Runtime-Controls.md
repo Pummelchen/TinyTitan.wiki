@@ -31,7 +31,7 @@ make shorter requests faster.
 
 | Control | Values | CLI flag | Production default | Effect |
 | --- | --- | --- | --- | --- |
-| Expert-cache slots | 8, 16, 24, 32, 64 | `--expert-cache-slots` | 32 | More slots can retain more routed experts and reduce later reads, at the cost of RAM (about 1.7 MiB per slot per layer). Interleaved measurements on the base M3 found no decode-rate change between 16, 32, and 64 slots on a warm page cache; 32 is the default. |
+| Expert-cache slots | 8, 16, 24, 32, 64, 96, 128 | `--expert-cache-slots` (CLI and server) | 64 | More slots can retain more routed experts and reduce later reads, at the cost of RAM (about 1.7 MiB per slot per layer). 64 is the default; on higher-bandwidth hardware (e.g. M5) the saturation point moves, so re-sweep 16/24/32/64/96/128 on your Mac. |
 | Prompt prefill | On, off | — | On | On processes known prompt tokens through the chunked prefill path. Off disables that path. |
 | Prefill chunk | 32, 64, 128, 256, 512, 1024, 2048, 4096 | `--prefill-chunk` | 4096 (Qwen default) | Larger chunks reduce repeated routed-expert file sweeps and per-chunk route readbacks for long prompts at the cost of temporary GPU memory. The CLI also accepts `auto`, which chooses the smallest supported chunk covering the prompt. |
 | RDADVISE | Off, Default, Bounded, Adaptive | `--rdadvise` | Default | Applies F_RDADVISE read-ahead over the routed-expert ranges. Measured on the 4-bit M3 it is about 10% faster than Off (the 18 GB expert pool does not fit the page cache); an M5/8-bit measurement found it neutral, so the effect is host-dependent. |

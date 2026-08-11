@@ -259,6 +259,16 @@ machine-readable contract is the rolling
 [openai/openai-openapi](https://github.com/openai/openai-openapi)
 `openapi.yaml` (OpenAPI 3.1).
 
+## Prompt cache
+
+The server reuses prompt KV across requests (`--prompt-cache-mode multi-prefix`
+is the default). It runs in RAM; the cache is **wiped on every server restart**
+unless you enable disk persistence with `--prompt-cache-disk <dir>` (plus
+`--prompt-cache-disk-mib`). Hits are reported as
+`usage.prompt_tokens_details.cached_tokens`. A hit requires the exact same
+model, runtime profile (slots, policies, prefill chunk), context size, chat
+template, tools, and rendered prompt — any difference is a miss.
+
 ## Supported API
 
 Endpoints:
