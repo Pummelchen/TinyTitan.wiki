@@ -250,6 +250,15 @@ The server accepts only function tools. Omit `tool_choice` or set it to `auto`
 to allow calls. Set it to `none` to disable them. The server does not support
 `required`, named tool selection, or `parallel_tool_calls: false`.
 
+## API version
+
+NVMAI follows OpenAI's REST protocol identifiers: the API major version is
+v1 (all endpoints live under `/v1/...`) and every response carries the
+`openai-version: 2020-10-01` header, matching the OpenAI API reference. The
+machine-readable contract is the rolling
+[openai/openai-openapi](https://github.com/openai/openai-openapi)
+`openapi.yaml` (OpenAPI 3.1).
+
 ## Supported API
 
 Endpoints:
