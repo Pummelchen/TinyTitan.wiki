@@ -32,6 +32,9 @@ The Paris test ("What is the capital of France?", 4-bit wall clock):
   (`memory.enableManagedAutoMemory=false`) in its dedicated config home.
 - `NVMAI_STRIP_CLI_PROMPT=1` still enables the same heuristic for all
   requests as a fallback; the alias is the launcher's default mechanism.
+
+## 3.4 (unreleased)
+
 - **Reasoning mode** (`NVMAI_THINKING_MODE=1`): the chat template switches
   from `enable_thinking=false` to the thinking branch, so replies are
   preceded by an explicit `<think>` reasoning pass. Off by default (direct,
