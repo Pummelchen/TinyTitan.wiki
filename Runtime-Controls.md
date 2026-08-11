@@ -106,6 +106,22 @@ they occur. RDADVISE is on by default (policy `default`) because it measured abo
 not a performance ceiling.
 
 
+## Concise mode
+
+Concise mode injects a per-quantization terse system prompt that strips
+preamble, filler, restated questions, and closing codas. Measured on M3
+24 GB (temp 0, 8 chat questions) it cuts answer tokens 55-79% with no
+measurable correctness loss on the sampled questions. The prompt is selected
+by quantization: 4-bit and 6-bit use the standard prompt, 8-bit (the
+wordiest) the strengthened one. See the
+[FAQ](FAQ) for why this does not change tok/s.
+
+| Surface | Control |
+| --- | --- |
+| Mac app | Concise-mode toggle in settings (next request) |
+| CLI | `--concise` |
+| Server | `NVMAI_CONCISE_MODE=1` |
+
 ## Server environment knobs
 
 These env-gated knobs affect the OpenAI-compatible server process. They are

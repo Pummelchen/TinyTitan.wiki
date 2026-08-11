@@ -20,8 +20,6 @@
 **Engineering record**
 
 - [Optimization Journey](Optimization-Journey)
-- [Experiment Inventory](Experiment-Inventory)
-- [Implementation References](Implementation-References)
 
 [Source repository](https://github.com/Pummelchen/NVMAI)
 

@@ -731,3 +731,21 @@ every number as a measurement, not a ceiling.
   changes nothing on the decode wall (the pread window is the bound, not
   the shared work). The CPU path would also need a custom INT8 dequant
   GEMV and would not be byte-identical. Not worth the engineering.
+
+- **Concise mode (Nail-derived terse prompts, measured, shipped in 3.0):**
+  the Nail-Qwen3.6-35B-A3B chat template (peculiar-ragdoll) force-appends a
+  terseness prompt to every request; its ideas were adapted to NVMAI's
+  built-in concise mode (server `NVMAI_CONCISE_MODE`, CLI `--concise`, app
+  setting). Measured on NVMAI's own 4/6/8-bit builds (temp 0, deterministic,
+  8 chat questions, 512-token cap): baseline 3,788+ / 3,714+ / 3,635+ tokens
+  vs the tuned prompt 1,480 / 1,680 / 1,570 (-55/-61%) and, for 8-bit only,
+  the strengthened prompt 759 (-79%). The plain Nail prompt measured
+  1,750 / 2,249 / 2,237. The per-quant experiment showed the wordiest
+  8-bit model responds to a stronger prompt while 4-bit does not (a relaxed
+  prompt measured worse than the tuned one), so 3.0 ships the tuned prompt
+  for 4/6-bit and the strengthened one for 8-bit. A coding-specific variant
+  ("never truncate code") regressed on the coding set (1,974 vs the plain
+  prompt's 1,773) and was not shipped; plain terse prompts also collapsed
+  the classic overthinking trap ("17 sheep, all but 9 die") from an 80-token
+  ramble to "9" (2 tokens) with no self-repetition loops reproduced at
+  temp 1.0. All measurements: benchmark/ and the wiki FAQ.
