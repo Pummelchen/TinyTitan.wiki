@@ -109,18 +109,28 @@ not a performance ceiling.
 ## Concise mode
 
 Concise mode injects a per-quantization terse system prompt that strips
-preamble, filler, restated questions, and closing codas. Measured on M3
-24 GB (temp 0, 8 chat questions) it cuts answer tokens 55-61% with no
+preamble, filler, restated questions, and closing codas such as "let me know
+if you have questions"; answers lead with the answer. A system prompt you
+send yourself is kept, with the concise prompt appended after it. Measured
+on M3 24 GB (temp 0, 8 chat questions) it cuts answer tokens 55-61% with no
 measurable correctness loss on the sampled questions. The same standard
 prompt ships for every quantization for consistent behavior; an experimental
 strengthened variant measured 759 tokens (-79%) on 8-bit but was judged too
-aggressive to ship. See the [FAQ](FAQ) for why this does not change tok/s.
+aggressive to ship. Decode rate is unchanged — tok/s is bound by memory
+bandwidth, not the prompt — so concise saves answer *length* and the
+time-to-answer shrinks with it (roughly doubling the wall-clock work per
+answer on the measured set). See the [FAQ](FAQ) for the bandwidth reasoning.
+
+Terseness can clip nuance on complex answers (the sampled 4-bit prompt
+occasionally dropped actionable detail). If an answer seems too clipped,
+switch back to default mode.
 
 | Surface | Control |
 | --- | --- |
 | Mac app | Concise-mode toggle in settings (next request) |
 | CLI | `--concise` |
 | Server | `NVMAI_CONCISE_MODE=1` |
+| Launcher | `default` or `concise` (4th positional arg or menu choice) |
 
 ## Reasoning mode
 

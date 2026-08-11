@@ -357,3 +357,25 @@ real prompt is never stripped into an empty turn or an empty request.
 the fast alias by default (`tools/server_launcher.sh` starts the server
 alone). The Qwen Code configuration also disables its post-turn auto-memory
 subagent so the answer is the only request.
+
+## Launchers
+
+`tools/server_launcher.sh` starts the server only (foreground, Ctrl-C to
+stop); `tools/cli_launcher.sh` starts any of the three coding CLIs (Codex,
+Qwen Code, OpenCode) — it stops any stale `NVMAIServer`, starts a fresh one
+via `server_launcher.sh` for the chosen quantization/mode/reasoning, wires
+the CLI's provider config, and execs into the CLI's TUI. Both ask the same
+five questions (CLI, model, quantization, mode, reasoning) and accept the
+same positional arguments:
+
+```bash
+tools/cli_launcher.sh [codex|qwen|opencode] [fast|full] [4|6|8] [default|concise] [nothink|think]
+```
+
+| Argument | Choices (default) | What it does | Pro | Con |
+| --- | --- | --- | --- | --- |
+| CLI | `codex` (default), `qwen`, `opencode` | Which coding CLI to launch | Codex: OpenAI agent, tool loop; Qwen Code: full agent config; OpenCode: lightweight, easy model picker | Each CLI brings its own agent prompt; Qwen Code's auto-memory is disabled for speed |
+| Model | `full` (default), `fast` | `fast` = the `<model>-fast` alias (CLI boilerplate stripped, seconds-per-answer chat); `full` = the base model (keeps the CLI's agentic tool loop) | **fast:** 10x-65x wall-time reduction, ~90-98% less prefill; **full:** agent can read/edit files and run tools | **fast:** no tool calls (chat-only); **full:** multi-thousand-token prefill takes minutes |
+| Quantization | `4` (default), `6`, `8` | Which quantized model the server loads (4-bit → port 8081, 6-bit → 8082, 8-bit → 8083) | **4-bit:** fastest decode, smallest memory; **6-bit:** balance; **8-bit:** best fidelity | **4-bit:** most quantization error; **8-bit:** slowest and heaviest |
+| Mode | `default` (default), `concise` | Whether the server injects a terse-answer system prompt | **default:** full answers; **concise:** ~55-61% fewer answer tokens, near-identical correctness on sampled questions | **concise:** can clip nuance on complex answers; switch back to default if replies feel too short |
+| Reasoning | `think` (default), `nothink` | Whether the model reasons before answering | **think:** shows its work on hard questions | **think:** adds wall time and tokens; choose `nothink` for fast answers |
