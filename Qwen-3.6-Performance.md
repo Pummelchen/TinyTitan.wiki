@@ -159,7 +159,7 @@ recovers over the next few runs as the cache re-warms naturally.
 
 This reproduces, on much newer hardware, the original finding that the
 virtual-memory system cannot be trusted to keep the expert working set warm.
-See [`mmap` versus `pread`](Experiment-01-Model-Installation-and-Expert-IO#io-01).
+See `mmap` versus `pread`.
 
 Because decode rate depends on cache state, benchmark runs should be repeated
 until the rate stabilizes, and the steady-state value reported.

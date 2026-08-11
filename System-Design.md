@@ -374,7 +374,7 @@ bounded weight tile into FP16 threadgroup memory and passes FP16 tensors to
 `matmul2d`. The routed MoE kernels fuse affine decode, the configured gated
 activation, and the weighted expert reduction.
 The relevant Apple API sources are listed under
-[Apple Metal](Implementation-References#apple-metal).
+Apple Metal.
 
 Packed-weight loads use the alignment guaranteed by each path. Resident INT4
 GEMVs and routed gate/up projections build each 4-byte value from two `ushort`
@@ -527,5 +527,4 @@ default.
 - [Local OpenAI-compatible server](OpenAI-Compatible-Server)
 - [Benchmarks](Benchmarks)
 - [The experiments that shaped TurboFieldfare](Optimization-Journey)
-- [Complete experiment inventory](Experiment-Inventory)
-- [Implementation references](Implementation-References)
+- [Optimization Journey](Optimization-Journey)

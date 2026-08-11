@@ -190,5 +190,5 @@ rather than presenting one run as a general hardware result.
 
 Read [System design](System-Design) for the runtime and resource split,
 [Experiments](Optimization-Journey) for the main wins and failures, and the
-[measurement lessons](Experiment-09-Validation-and-Measurement)
+measurement lessons
 for the rules used to evaluate performance changes.

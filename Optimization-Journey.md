@@ -16,7 +16,7 @@ shorten the work around it. Loading more of the model into RAM was not an
 option.
 
 This article covers the experiments that shaped the runtime. The
-[experiment inventory](Experiment-Inventory) has the full
+experiment inventory has the full
 record, including narrow wins and negative results. The measurements below
 compare each experiment with its own baseline. The experiments use different
 checkpoints, hosts, and runtime states, so they should not be combined into one
@@ -67,8 +67,8 @@ That became the production design. The runtime still maps the
 common model file for Metal access. Routed-expert misses use explicit reads
 into preallocated per-layer cache slots. Parallel reads later moved staged
 decode in a historical benchmark from about 1.13 to 2.08 tok/s.
-See [`mmap` versus
-`pread`](Experiment-01-Model-Installation-and-Expert-IO#io-01).
+See `mmap` versus
+`pread`.
 
 The installer follows the same memory rule. During validation of the
 current instruction-tuned checkpoint, remote repacking transferred
@@ -98,8 +98,8 @@ rose from 2.188 to 3.313 tok/s, or 51%.
 
 This was the largest end-to-end gain from redesigning a core forward-pass
 Metal kernel. The winning kernel gave the GPU more independent work to
-schedule. [Persistent
-MoE](Experiment-02-Decode-MoE-INT4-and-Router#dec-03) became the
+schedule. Persistent
+MoE became the
 production path.
 
 Then reuse paid off. Expert selections repeat across tokens. A bounded cache
@@ -111,16 +111,16 @@ ms/token in its paired benchmark.
 
 A 64-token LFU window looked slightly better in simulation, but full decode
 results were neutral or mixed. The simpler whole-run policy remained the
-default. [The cache policy
-record](Experiment-03-Expert-Cache-Prediction-and-Layout#cache-01)
+default. The cache policy
+record
 keeps the throughput rows, long-run results, and other controls.
 
 Repeated selections made experts cacheable, but not predictable. Adjacent
 layers within one token shared almost no experts.
 
 Copying one layer's choices predicted only 7% of the next layer's experts.
-That [offline
-analysis](Experiment-03-Expert-Cache-Prediction-and-Layout#cache-05)
+That offline
+analysis
 stopped speculative cross-layer prefetch before it reached the runtime.
 
 Past routing decisions identified weights worth keeping. The tested signal
@@ -157,8 +157,8 @@ Two `ushort` loads respected that alignment and still reduced LM-head GPU time
 from about 21.5 to 16 ms.
 
 Vector width depends on the live byte offset as well as the stored element
-format. [The corrected
-path](Experiment-02-Decode-MoE-INT4-and-Router#dec-07) made
+format. The corrected
+path made
 realistic tensor offsets part of later kernel tests.
 
 ## Splitting the work improved attention and prefill
@@ -186,8 +186,8 @@ source weights. The runtime dequantized a small FP16 tile, ran the hardware
 matrix primitive, and discarded the tile.
 
 That path improved the 512-token prefill benchmark by about 11% without
-increasing memory use. [Direct shader-local
-UInt4](Experiment-06-Prefill#pf-13) was 20.40% slower than the
+increasing memory use. Direct shader-local
+UInt4 was 20.40% slower than the
 staged path at M128.
 
 Not every strong isolated result still mattered to the whole prefill. Batched
@@ -253,8 +253,8 @@ rose from 5.176 to 5.449 tok/s. Its behavior changed with runtime state. One
 Later repeats did not reproduce that collapse, and some variants won again.
 
 No tested policy could reliably identify when the hint would help. Production
-therefore keeps it off. [The RDADVISE
-record](Experiment-04-RDADVISE) shows both the wins and why it is
+therefore keeps it off. The RDADVISE
+record shows both the wins and why it is
 not the default.
 
 Other read-side candidates followed the same pattern. Cache and read-ahead
@@ -264,8 +264,8 @@ file offset won once and lost on repetition. MTLIO was fast when data was
 already warm, but few observed misses met that condition.
 
 Bounded parallel `pread` remained the simplest design that worked across the
-full workload. [The expert I/O
-record](Experiment-01-Model-Installation-and-Expert-IO) keeps the
+full workload. The expert I/O
+record keeps the
 individual controls and measurements.
 
 ### The packed KV cache failed two gates
@@ -300,22 +300,22 @@ A faster kernel can still be irrelevant to the system around it.
 Dividing the language-model head into smaller tiles reduced its GPU time from
 14.2 to 13.1 ms/token. That 1.1 ms saving occupied less than 1% of a 167.7 ms
 token step. The end-to-end result, 5.962 versus 5.926 tok/s, was inconclusive.
-[The fusion
-record](Experiment-07-Fusions-Head-and-Orchestration) has the
+The fusion
+record has the
 individual tests.
 
-A [file layout derived from earlier routing
-traces](Experiment-03-Expert-Cache-Prediction-and-Layout#cache-08)
+A file layout derived from earlier routing
+traces
 showed the same danger from another direction. It improved one recorded
 workload by 3.61%, then slowed decode near a 4,096-token context by 16.1%.
 
-[Fused Gumbel
-sampling](Experiment-08-Sampling-Tokenization-and-Output#out-02)
+Fused Gumbel
+sampling
 was also inconclusive because repeat variation and the different generated
 token sequences exceeded its small mean difference.
 
-[Reusing Metal argument
-buffers](Experiment-06-Prefill#pf-08) cut 21,217 allocations to
+Reusing Metal argument
+buffers cut 21,217 allocations to
 two, yet slowed long prefill by about 9%.
 
 None of these candidates produced a repeatable whole-step gain.
