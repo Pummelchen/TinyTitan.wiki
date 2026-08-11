@@ -1,5 +1,96 @@
 # FAQ
 
+**Q: What is the `<model>-fast` model?**
+
+A: A second model ID (`qwen3.6-35b-a3b-fast`) served by the same weights as
+the base model. Before prefill, the server strips the coding-CLI boilerplate
+that arrives with every request — the agent system prompt, tool definitions,
+and in-message `<system-reminder>` scaffolding — so only the real
+user/assistant conversation reaches the model. A few hundred tokens instead
+of several thousand.
+
+---
+
+**Q: Why is it so much faster?**
+
+A: Prefill is the bottleneck. Coding CLIs attach ~7.6k tokens of boilerplate
+to every request, and on 4-bit that prefill alone takes minutes. Stripping it
+cuts per-request prefill by ~90-98%, so wall time drops by the same factor.
+Measured on the "What is the capital of France?" question (4-bit): Codex
+~250 s → 24.6 s (~10x), OpenCode ~218 s → 5.9 s (~37x), Qwen Code >300 s
+(stalled) → 4.6 s (>65x). Same model, same weights, same answers.
+
+---
+
+**Q: Is it a different, worse model?**
+
+A: No. It is the exact same weights, quantization, and sampler as the base
+model. Only the prompt content changes: boilerplate is removed before
+encoding. Decode speed (tok/s) is identical; the speed-up is wall-clock time
+to the answer, because there is almost nothing left to prefill.
+
+---
+
+**Q: What do I lose by using the fast alias?**
+
+A: The CLI's agentic tool loop for that request. Tool definitions and
+tool-call history are stripped, so the model cannot emit tool calls — no file
+reads, edits, or command execution. Use the base model (`qwen3.6-35b-a3b`)
+when the agent's tools are needed (coding work, multi-step tasks) and the
+fast alias for direct chat-style questions.
+
+---
+
+**Q: How do I pick the fast alias?**
+
+A: Per request, by model name: send `"model": "qwen3.6-35b-a3b-fast"` (both
+names are listed by `GET /v1/models`). Codex, Qwen Code, and OpenCode users
+can just point their client at the fast model ID — `tools/nvmai-cli.sh` does
+this automatically.
+
+---
+
+**Q: Will the strip ever remove my actual question?**
+
+A: No. Two guards make that impossible: a user/assistant message whose
+content becomes empty after stripping keeps its original text (slow but
+correct, never empty), and a request left with no user/assistant messages at
+all is processed unchanged. Worst case is "no speed-up", never "wrong
+answer".
+
+---
+
+**Q: What happens when a CLI updates and changes its boilerplate?**
+
+A: The strip is heuristic, so a template rewrite could stop matching. That is
+what the per-request strip report is for — every stripped request logs
+`strip v2 system=1 tools=59 reminders=5604chars ... prompt=229`. If a CLI
+renames its scaffolding blocks, `reminders=` drops to 0 or `prompt=` jumps
+back into the thousands, visible in the server log without a model run. Fix
+the tag list with `NVMAI_STRIP_TAGS` (comma-separated) or rebuild. A future
+break that removed a real question would fail the guards above, not silently
+corrupt an answer.
+
+---
+
+**Q: Can I enable stripping for everything, not just the fast alias?**
+
+A: Yes. `NVMAI_STRIP_CLI_PROMPT=1` applies the same heuristic to *all*
+requests, independent of the model name. The fast alias is the per-request,
+opt-in version of the same code path.
+
+---
+
+**Q: Why does the fast alias matter if prefill caching already exists?**
+
+A: Prompt-state caching helps when a *prefix repeats* (follow-up turns in the
+same session, where the CLI boilerplate is already cached). The fast alias
+helps the *first* request and every cold start: the boilerplate never reaches
+the cache at all. The two compose — a fast-alias follow-up is both tiny and
+prefix-cached, so TTFT is near the model's raw prefill floor.
+
+---
+
 **Q: Why does NVMAI only use ~2 GB of RAM?**
 
 A: By design. NVMAI streams expert weights from the model store on demand and
