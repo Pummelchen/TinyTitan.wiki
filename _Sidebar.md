@@ -16,6 +16,7 @@
 - [Benchmarks](Benchmarks)
 - [Benchmarking Guide](Benchmarking-Guide)
 - [FAQ](FAQ)
+- [Changelog](Changelog)
 
 **Engineering record**
 
