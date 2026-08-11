@@ -111,17 +111,25 @@ resident pin), but beyond a point that does not speed anything up.
 
 **Q: Why not? More RAM should mean more speed.**
 
-A: Because tokens/s is bound by memory **bandwidth**, not memory **capacity**.
-Every decode step reads the active experts' weights across the unified-memory
-bus, and that bus is the ceiling — ~43 GB/s **effective measured during
-decode**, not the 100 GB/s theoretical peak Apple quotes for the M3. Real
-workloads never reach the spec number: DRAM streaming tops out around
-60-80% of peak even for ideal linear reads, NVMAI's per-token expert reads
-are scattered rather than linear, and a large share miss the page cache and
-come off SSD — so the effective rate is latency-bound, not bus-bound. RAM
-capacity only decides whether those reads come from RAM or get re-read from
-the model store. Once the working set is resident, the remaining RAM is
-idle; there is nothing left to prefetch.
+A: Because tokens/s is bound by memory **bandwidth**, not memory **capacity** —
+but be careful which bandwidth. The M3's 100 GB/s is the **physical DRAM
+interface peak**, computed as bus width x transfer rate (128-bit LPDDR5-6400
+= 102.4 GB/s). That is the theoretical maximum of the memory subsystem, the
+same figure every silicon vendor quotes. NVMAI does not achieve it: decode
+runs at **~43 GB/s effective measured**. The gap is not the bus — the INT4
+GEMV kernels measure 140-150 GB/s at Qwen's shapes, so the memory path can
+move data far faster than decode extracts.
+
+The bottleneck is the **access pattern**, not the interface. Decode reads the
+active experts' weights per token, scattered across an 18.1 GB pool that does
+not fit the 24 GB RAM working set. Most of those reads miss the OS page cache
+and are served from the SSD model store (SSD -> page cache -> unified memory
+-> GPU), so the effective rate is latency-bound on that SSD/miss pipeline,
+not on the DRAM bus. RAM capacity decides whether reads come from RAM or are
+re-read from the model store; once the working set is resident, remaining RAM
+is idle and there is nothing left to prefetch. This is the project's
+streaming design working as intended: bounded memory at the cost of decode
+bandwidth.
 
 ---
 
@@ -138,9 +146,10 @@ the sweet spot the gain saturates — measured, not guessed. See
 **Q: Would more RAM let the CPU cores help decode?**
 
 A: No. The CPU cores read at ~38 GB/s, barely slower than the GPU's ~43 GB/s
-path (again: effective *measured* rates, well below the 100 GB/s M3 spec
-peak) — there is no bandwidth advantage to offload, so there is no
-RAM-dependent speedup to unlock there either.
+path (both are the project's *achieved* rates for this scattered/SSD-backed
+access pattern, not the 100 GB/s DRAM interface peak) — there is no
+bandwidth advantage to offload, so there is no RAM-dependent speedup to
+unlock there either.
 
 ---
 
@@ -197,16 +206,18 @@ server runtime controls.
 
 **Q: Is NVMAI already optimized as much as possible today?**
 
-A: Yes — measured, not claimed. We benchmark the kernels at the lowest level:
-[NVMAIBench](Benchmarks) times every kernel (QKV, routed MoE phase-1/2, GDN
-in-projection, GDN chain, LM head) per GPU command buffer. The result is that
-decode sits at the limit of what the M3's unified-memory bus delivers in
-practice — ~43 GB/s *effective measured during decode* (the 100 GB/s spec
-peak is not reachable by real workloads; see "Why not? More RAM..." above),
-and the CPU cores manage ~38 GB/s, so there is no faster path to offload to.
-Every further idea we probed
-(command-buffer coalescing, kernel rewrites, CPU parallelism, deeper GPU/IO
-overlap) was measured and either regressed or won nothing on top of the wins
-already shipped. Remaining gains would need more bandwidth (a different chip)
-or algorithm-level levers — which is exactly what the MTP speculative-draft
-path already targets.
+A: Yes — measured, not claimed, and specifically: optimized up to *this
+project's streaming bottleneck*, not the physical bus. We benchmark the
+kernels at the lowest level: [NVMAIBench](Benchmarks) times every kernel
+(QKV, routed MoE phase-1/2, GDN in-projection, GDN chain, LM head) per GPU
+command buffer. The result is that decode extracts ~43 GB/s effective from a
+100 GB/s DRAM interface — the gap is the scattered expert reads + SSD-miss
+pipeline (see "Why not? More RAM..." above), not the bus, which the
+140-150 GB/s kernel measurements show can go much faster. Every further idea
+we probed (command-buffer coalescing, kernel rewrites, CPU parallelism,
+deeper GPU/IO overlap) was measured and either regressed or won nothing on
+top of the wins already shipped — because the remaining lever is the
+streaming pattern itself, not a faster kernel on the same pattern. Remaining
+gains would need the expert pool resident (more RAM / smaller pool), a faster
+storage path, or algorithm-level levers — which is exactly what the MTP
+speculative-draft path already targets.
