@@ -2,6 +2,13 @@
 
 Release notes since 1.0, newest first.
 
+## 3.1.2 (2026-08-11)
+
+- Responses API: accept input items without an explicit type (OpenCode v1.18 compatibility).
+- CLI and server: corrected expert-cache-slot help/default (64, up to 128); added `--expert-cache-slots` to the server.
+- Prefill-chunk help corrected to the real 4096 Qwen default.
+- Test: free-form tool parameter names accepted.
+
 ## 3.1 (2026-08-11)
 
 - OpenAI Responses API (`POST /v1/responses`) — current Codex-, Qwen-Code-, and Gemini-style CLIs connect directly, no proxy.
