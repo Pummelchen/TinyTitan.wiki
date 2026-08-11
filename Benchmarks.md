@@ -52,6 +52,31 @@ decode-only rate.
 | 24 GB M5 Pro, mlx-lm | 76.33-82.07 tok/s | 8.3-9.8 GB RSS; 14.7-15.3 GB GPU allocation |
 | M5, TurboFieldfare, Qwen 3.6 35B-A3B | 18.8-23.1 tok/s | ~1.45 GB footprint |
 
+## Fast-alias CLI matrix (NVMAI 3.3)
+
+Measured on a base 8-core Apple M3 MacBook Pro (`Mac15,3`) with 24 GB unified
+memory, macOS 26.6, Swift 6.3.3, commit 14b3f35 + fast-alias change, one
+quant per fresh server process, prompt-cache ON / MTP OFF / concise ON. Each
+CLI was pointed at the `qwen3.6-35b-a3b-fast` alias and asked
+"What is the capital of France?" once; all nine cells answered correctly.
+Wall-clock seconds include the CLI's own client overhead; the Qwen Code cells
+disable its post-turn auto-memory subagent
+(`memory.enableManagedAutoMemory=false`), as `tools/nvmai-cli.sh` configures.
+
+| CLI | 4-bit | 6-bit | 8-bit |
+| --- | ---: | ---: | ---: |
+| Codex `exec` | 24.6 s | 24.7 s | 32.8 s |
+| Qwen Code `-p` | 4.6 s | 6.9 s | 12.8 s |
+| OpenCode `run` | 5.9 s | 8.2 s | 10.2 s |
+
+Server-side generation for the same request: Codex 16.3 / 28.3 / 28.3 s at
+prompt=1,210 tokens (its client adds startup overhead on top); Qwen Code and
+OpenCode sent a 19-token prompt after the strip and generated in 2.9-11.8 s.
+For comparison the 4-bit base model (no strip) took ~250 s for the same
+Codex question. See the
+[fast alias](OpenAI-Compatible-Server#fast-alias) documentation for the
+mechanism and its agentic-tool trade-off.
+
 ## M2 measured decode
 
 These rows ran on a `Mac14,15` M2 MacBook Air with 8 GB of memory. No

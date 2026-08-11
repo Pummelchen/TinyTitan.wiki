@@ -163,27 +163,9 @@ model ID is unchanged, so existing client configuration continues to work.
 
 ### OpenCode lean profiles
 
-Lean filtering is opt-in and never uses `User-Agent` detection. The server
-requires `X-NVMAI-Client: opencode` together with one of these profile headers:
-
-- `X-NVMAI-Profile: coding-lean` replaces OpenCode's client guidance with a
-  compact coding instruction, keeps the complete conversation and tool-result
-  lineage, and exposes only `read`, `grep`, `glob`, `list`, `bash`, `edit`,
-  `write`, and `apply_patch`. Tool descriptions and JSON Schema annotations are
-  compacted without changing argument structure.
-- `X-NVMAI-Profile: prompt-only` sends only the latest user text to the model.
-  It removes all system/developer guidance, earlier conversation, tools, calls,
-  and results. Use it for ordinary questions, not agentic coding work.
-
-Create a second OpenCode provider with the same base URL and model ID but the
-`prompt-only` header when both modes are wanted in the model picker. Requests
-without `X-NVMAI-Profile` retain the standard OpenAI-compatible behavior.
-Supplying a profile without the explicit OpenCode client header, or supplying
-an unknown profile, returns `400 invalid_lean_profile`.
-
-For each filtered request, the server logs only non-sensitive measurements:
-the profile, request-body bytes, original and filtered prompt-token counts,
-message counts, and tool counts. It never logs prompt or tool-result content.
+> Removed in 3.0: the header-based lean profiles (`X-NVMAI-Profile`) no longer
+> exist in the server. Use the [fast alias](#fast-alias) instead — select
+> `qwen3.6-35b-a3b-fast` in the model picker for the same chat-only speed.
 
 ## Prompt reuse
 
@@ -321,4 +303,53 @@ wire_api = "responses"
 Then `codex exec "task"` talks straight to NVMAI — no proxy. Note that each
 Codex turn carries a ~7.6k-token system prompt, so prefill dominates wall
 time on local 4-bit (minutes per turn); concise mode (`--concise` / server
-`NVMAI_CONCISE_MODE=1`) cuts the answer tokens, not the prefill.
+`NVMAI_CONCISE_MODE=1`) cuts the answer tokens, not the prefill. For
+chat-style questions use the fast alias below to strip that boilerplate
+entirely.
+
+## Fast alias
+
+Coding CLIs (Codex, Qwen Code, OpenCode) attach a multi-thousand-token agent
+system prompt, tool definitions, and in-message scaffolding to every request.
+On local 4-bit the prefill of that boilerplate alone can take minutes.
+
+Every model also serves a `-fast` alias — `qwen3.6-35b-a3b-fast` alongside
+`qwen3.6-35b-a3b` (both are listed by `GET /v1/models`). It uses the same
+weights, but applies the **CLI-strip heuristic** before encoding:
+
+- system/developer guidance is dropped;
+- tool definitions and tool-call history are dropped;
+- `<system-reminder>` blocks inside user messages are dropped (tag list
+  configurable via `NVMAI_STRIP_TAGS`, default `system-reminder`).
+
+What remains is the real user/assistant conversation — a few hundred tokens
+instead of thousands. Select the alias per request by sending
+`"model": "qwen3.6-35b-a3b-fast"`:
+
+```json
+{
+  "model": "qwen3.6-35b-a3b-fast",
+  "messages": [{"role": "user", "content": "What is the capital of France?"}]
+}
+```
+
+**Trade-off.** The strip disables the CLI's agentic tool loop for that
+request: no tool calls, no file edits. Use the base model when agent tools
+are needed, the fast alias for direct chat-style questions.
+
+**Fallback and telemetry.** `NVMAI_STRIP_CLI_PROMPT=1` applies the same
+heuristic to *all* requests (server-wide), independent of the model name.
+Every stripped request logs a strip report, e.g.:
+
+```
+strip v2 system=1 tools=59 reminders=5604chars messageFallback=0 requestFallback=false prompt=229
+```
+
+If a CLI rewrites its bloat template, the `reminders=`/`prompt=` counters
+change visibly in the server log — the early-warning signal that the
+heuristic needs a `NVMAI_STRIP_TAGS` update or a rebuild. Guards ensure the
+real prompt is never stripped into an empty turn or an empty request.
+
+`tools/nvmai-cli.sh` configures Codex, Qwen Code, and OpenCode against the
+fast alias by default. The Qwen Code configuration also disables its
+post-turn auto-memory subagent so the answer is the only request.
