@@ -257,6 +257,7 @@ Endpoints:
 - `GET /health`
 - `GET /v1/models`
 - `POST /v1/chat/completions`
+- `POST /v1/responses`
 
 Chat Completions supports JSON and Server-Sent Events responses. Set
 `"stream": true` for streaming. Set
@@ -267,11 +268,38 @@ Supported options include `temperature`, `top_p`, `top_k`,
 `repetition_penalty`, `seed`, `stop`, `max_tokens`,
 `max_completion_tokens`, and function-tool fields.
 
-The server supports one model and one choice. It does not support the Responses
-API, legacy Completions, embeddings, multimodal input, structured output,
-batching, log probabilities, or remote model switching.
+The Responses API (`POST /v1/responses`) supports JSON and Server-Sent Events
+responses, `instructions`, message / function-call / function-call-output input
+items, function tools, and `max_output_tokens` (a default cap of 2048 applies
+when omitted). This is what lets current Codex CLI versions (which only speak
+the Responses API) connect to NVMAI directly.
+
+The server supports one model and one choice. It does not support legacy
+Completions, embeddings, multimodal input, structured output, batching, log
+probabilities, or remote model switching.
 
 Context length can be 4K, 8K, 16K, 32K, 64K, 128K, or 256K. The default is
 16K, and 256K is exactly 262,144 prompt-plus-response tokens.
 Larger FP16 KV contexts use more memory. On an 8 GB Mac, run one model process
 at a time and watch memory pressure.
+
+## Codex CLI
+
+Codex CLI (0.101 and later) dropped chat completions and only speaks the
+Responses API, so point it at NVMAI directly:
+
+```toml
+# ~/.codex/config.toml (or CODEX_HOME=/path/to/dir)
+model = "qwen3.6-35b-a3b"
+model_provider = "nvmai"
+
+[model_providers.nvmai]
+name = "NVMAI"
+base_url = "http://127.0.0.1:8081/v1"
+wire_api = "responses"
+```
+
+Then `codex exec "task"` talks straight to NVMAI — no proxy. Note that each
+Codex turn carries a ~7.6k-token system prompt, so prefill dominates wall
+time on local 4-bit (minutes per turn); concise mode (`--concise` / server
+`NVMAI_CONCISE_MODE=1`) cuts the answer tokens, not the prefill.
