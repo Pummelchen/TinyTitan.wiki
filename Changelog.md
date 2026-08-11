@@ -35,13 +35,19 @@ The Paris test ("What is the capital of France?", 4-bit wall clock):
 
 ## 3.4 (unreleased)
 
+- **Two launchers** replace the per-quantization `launch_*.sh` scripts and
+  `tools/nvmai-cli.sh`: `tools/server_launcher.sh` starts the server only
+  (foreground, Ctrl-C to stop), and `tools/cli_launcher.sh` starts any of
+  Codex / Qwen Code / OpenCode. Both ask the same five questions (CLI,
+  model, quantization, mode, reasoning) and accept the same positional
+  arguments.
 - **Reasoning mode** (`NVMAI_THINKING_MODE=1`): the chat template switches
   from `enable_thinking=false` to the thinking branch, so replies are
   preceded by an explicit `<think>` reasoning pass. Off by default (direct,
   fast answers). The flag is read at tokenizer load and stored nowhere on
-  the tokenizer, so the struct layout is unchanged. `tools/nvmai-cli.sh`
-  gains a 4th choice (reasoning off/on) and a positional `nothink|think`
-  argument. See [Runtime Controls](Runtime-Controls).
+  the tokenizer, so the struct layout is unchanged. Both launchers add a
+  reasoning choice (off/on) and a positional `nothink|think` argument. See
+  [Runtime Controls](Runtime-Controls).
 
 ## 3.2 (2026-08-11)
 

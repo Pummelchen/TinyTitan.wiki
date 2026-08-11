@@ -72,7 +72,7 @@ CLI was pointed at the `qwen3.6-35b-a3b-fast` alias and asked
 "What is the capital of France?" once; all nine cells answered correctly.
 Wall-clock seconds include the CLI's own client overhead; the Qwen Code cells
 disable its post-turn auto-memory subagent
-(`memory.enableManagedAutoMemory=false`), as `tools/nvmai-cli.sh` configures.
+(`memory.enableManagedAutoMemory=false`), as `tools/cli_launcher.sh` configures.
 
 | CLI | 4-bit | 6-bit | 8-bit |
 | --- | ---: | ---: | ---: |

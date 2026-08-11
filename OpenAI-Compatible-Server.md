@@ -353,6 +353,7 @@ change visibly in the server log — the early-warning signal that the
 heuristic needs a `NVMAI_STRIP_TAGS` update or a rebuild. Guards ensure the
 real prompt is never stripped into an empty turn or an empty request.
 
-`tools/nvmai-cli.sh` configures Codex, Qwen Code, and OpenCode against the
-fast alias by default. The Qwen Code configuration also disables its
-post-turn auto-memory subagent so the answer is the only request.
+`tools/cli_launcher.sh` configures Codex, Qwen Code, and OpenCode against
+the fast alias by default (`tools/server_launcher.sh` starts the server
+alone). The Qwen Code configuration also disables its post-turn auto-memory
+subagent so the answer is the only request.

@@ -57,8 +57,8 @@ fast alias for direct chat-style questions.
 
 A: Per request, by model name: send `"model": "qwen3.6-35b-a3b-fast"` (both
 names are listed by `GET /v1/models`). Codex, Qwen Code, and OpenCode users
-can just point their client at the fast model ID — `tools/nvmai-cli.sh` does
-this automatically.
+can just point their client at the fast model ID — `tools/cli_launcher.sh`
+does this automatically.
 
 ---
 

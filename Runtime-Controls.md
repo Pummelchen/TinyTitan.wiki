@@ -136,7 +136,7 @@ flag is read once at tokenizer load; off by default.
 | Mac app | not exposed (server flag only) |
 | CLI | `NVMAI_THINKING_MODE=1` (or `--thinking`, not a CLI flag) |
 | Server | `NVMAI_THINKING_MODE=1` |
-| Launcher | `tools/nvmai-cli.sh ... think` (4th positional arg or menu choice) |
+| Launcher | `tools/cli_launcher.sh ... think` (5th positional arg or menu choice) |
 
 Cost: thinking ON adds wall time and answer tokens proportional to the
 reasoning depth — leave it off for fast, lean answers and enable it when you
