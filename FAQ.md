@@ -7,12 +7,16 @@ keeps only a working window resident. That is the bounded-memory architecture �
 it is what lets it run on 8–16 GB machines without loading a 19.5 GB model into
 RAM.
 
+---
+
 **Q: Can I give NVMAI more RAM to get faster tokens/s?**
 
 A: No — and "giving" is not really the mechanism. macOS does not let you assign
 RAM to a process; a process uses what it touches. NVMAI will happily use more
 RAM if you tell it to hold more of the model resident (expert-cache slots +
 resident pin), but beyond a point that does not speed anything up.
+
+---
 
 **Q: Why not? More RAM should mean more speed.**
 
@@ -23,6 +27,8 @@ only decides whether those reads come from RAM or get re-read from the model
 store. Once the working set is resident, the remaining RAM is idle; there is
 nothing left to prefetch.
 
+---
+
 **Q: So when *does* more resident memory help?**
 
 A: Only in the "too little resident" regime. That is the measured case: raising
@@ -31,11 +37,15 @@ the sweet spot the gain saturates — measured, not guessed. See
 [Runtime Controls](Runtime-Controls) and
 [Optimization Journey](Optimization-Journey) for the numbers.
 
+---
+
 **Q: Would more RAM let the CPU cores help decode?**
 
 A: No. The CPU cores read at ~38 GB/s, barely slower than the GPU's ~43 GB/s
 path — there is no bandwidth advantage to offload, so there is no RAM-dependent
 speedup to unlock there either.
+
+---
 
 **Q: Why does every request report `cached_tokens: 0`?**
 
@@ -48,6 +58,8 @@ chunk), chat template, tools, and rendered prompt — any difference is a miss.
 Hits appear as `usage.prompt_tokens_details.cached_tokens`; two identical
 requests in the *same* session should hit.
 
+---
+
 **Q: Why does prefill take minutes, and how do I speed it up?**
 
 A: A long prompt is prefilled in chunks (default **4096** tokens for Qwen), and
@@ -59,6 +71,8 @@ your Mac with the prefill chunk sweep in
 [`benchmark/nvmai_m5_sweep.py`](https://github.com/Pummelchen/NVMAI/blob/main/benchmark/nvmai_m5_sweep.py)
 (`--sweep chunk --prompt-tokens <your length>`).
 
+---
+
 **Q: How many expert-cache slots should I use?**
 
 A: The default is 64, and you can set 8–128 on both the CLI and the server
@@ -68,6 +82,8 @@ hardware-dependent: on our M3 24 GB decode saturated around 64 (a regression
 at 128 was measured), while on an M5 with ~3x the bandwidth the curve was
 still climbing at 32. Re-sweep on your Mac (`benchmark/nvmai_m5_sweep.py
 --sweep slots`).
+
+---
 
 **Q: Is NVMAI faster than turbo-fieldfare?**
 
@@ -79,6 +95,8 @@ Qwen* state on the same model and hardware, not against the original's Gemma
 runtime. On the metrics that are model-independent, NVMAI leads: prefill
 (61 s vs 89 s, 371 s cold at 8k), 256k vs 64k context, 6/8-bit coverage, and
 server runtime controls.
+
+---
 
 **Q: Is NVMAI already optimized as much as possible today?**
 
