@@ -379,3 +379,13 @@ tools/cli_launcher.sh [codex|qwen|opencode] [fast|full] [4|6|8] [default|concise
 | Quantization | `4` (default), `6`, `8` | Which quantized model the server loads (4-bit → port 8081, 6-bit → 8082, 8-bit → 8083) | **4-bit:** fastest decode, smallest memory; **6-bit:** balance; **8-bit:** best fidelity | **4-bit:** most quantization error; **8-bit:** slowest and heaviest |
 | Mode | `default` (default), `concise` | Whether the server injects a terse-answer system prompt | **default:** full answers; **concise:** ~55-61% fewer answer tokens, near-identical correctness on sampled questions | **concise:** can clip nuance on complex answers; switch back to default if replies feel too short |
 | Reasoning | `think` (default), `nothink` | Whether the model reasons before answering | **think:** shows its work on hard questions | **think:** adds wall time and tokens; choose `nothink` for fast answers |
+
+### Env overrides
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `NVMAI_PORT` | per-quant (4-bit → 8081, 6-bit → 8082, 8-bit → 8083) | Port for the server (and the CLI configs it writes) |
+| `CODEX_HOME_NVMAI` | `~/.codex-nvmai` | Where the Codex config is written (dedicated, so your real `~/.codex` is untouched) |
+| `QWEN_HOME_NVMAI` | `~/.qwen-nvmai` | Where the Qwen Code settings are written (dedicated home, real `~/.qwen` untouched) |
+| `CODEX`, `QWEN`, `OPENCODE` | default install paths | Override the CLI binary to launch |
+| `NVMAI_STRIP_TAGS` | `system-reminder` | Comma-separated in-message scaffolding tags the fast alias strips |
