@@ -72,8 +72,10 @@ disable its post-turn auto-memory subagent
 Server-side generation for the same request: Codex 16.3 / 28.3 / 28.3 s at
 prompt=1,210 tokens (its client adds startup overhead on top); Qwen Code and
 OpenCode sent a 19-token prompt after the strip and generated in 2.9-11.8 s.
-For comparison the 4-bit base model (no strip) took ~250 s for the same
-Codex question. See the
+On 4-bit the fast alias is **~10x (Codex), ~37x (OpenCode), and >65x
+(Qwen Code) faster than the base model** — the base model took ~250 s
+(Codex), ~218 s (OpenCode), and >300 s (Qwen Code, stalled) for the same
+question, a 90-98% wall-time reduction. See the
 [fast alias](OpenAI-Compatible-Server#fast-alias) documentation for the
 mechanism and its agentic-tool trade-off.
 

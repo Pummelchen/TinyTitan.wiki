@@ -9,8 +9,9 @@ Release notes since 1.0, newest first.
   prompts, tool definitions, and in-message `<system-reminder>` scaffolding —
   before prefill. Per-request opt-in via the model name; `/v1/models`
   advertises both names. "What is the capital of France?" drops from minutes
-  to 4-33 s across 3 CLIs x 3 quants (full matrix in
-  [Benchmarks](Benchmarks)).
+  to 4-33 s across 3 CLIs x 3 quants — **~10x (Codex), ~37x (OpenCode), and
+  >65x (Qwen Code) faster than the 4-bit base model, a 90-98% wall-time
+  reduction** (full matrix in [Benchmarks](Benchmarks)).
 - **CLI-strip heuristic** (`CLIStrip`): drops system/developer/tool roles,
   tool definitions, and tool-call history; removes `<system-reminder>` blocks
   (configurable via `NVMAI_STRIP_TAGS`). Guards never empty a user turn or a

@@ -311,7 +311,10 @@ entirely.
 
 Coding CLIs (Codex, Qwen Code, OpenCode) attach a multi-thousand-token agent
 system prompt, tool definitions, and in-message scaffolding to every request.
-On local 4-bit the prefill of that boilerplate alone can take minutes.
+On local 4-bit the prefill of that boilerplate alone can take minutes — the
+fast alias cuts it to seconds: ~10x faster for Codex, ~37x for OpenCode, and
+>65x for Qwen Code on the same "What is the capital of France?" question
+(90-98% wall-time reduction).
 
 Every model also serves a `-fast` alias — `qwen3.6-35b-a3b-fast` alongside
 `qwen3.6-35b-a3b` (both are listed by `GET /v1/models`). It uses the same
