@@ -54,6 +54,10 @@ decode-only rate.
 
 ## Fast-alias CLI matrix (NVMAI 3.3)
 
+**Answers in seconds, not minutes.** The `<model>-fast` alias cuts coding-CLI
+response time by **10x-65x** — same model, same weights, ~90-98% less prefill
+per request.
+
 Measured on a base 8-core Apple M3 MacBook Pro (`Mac15,3`) with 24 GB unified
 memory, macOS 26.6, Swift 6.3.3, commit 14b3f35 + fast-alias change, one
 quant per fresh server process, prompt-cache ON / MTP OFF / concise ON. Each

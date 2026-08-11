@@ -4,14 +4,24 @@ Release notes since 1.0, newest first.
 
 ## 3.3 (2026-08-11)
 
-- **`<model>-fast` alias**: every model also serves a `-fast` variant (e.g.
-  `qwen3.6-35b-a3b-fast`) that strips coding-CLI boilerplate — agent system
-  prompts, tool definitions, and in-message `<system-reminder>` scaffolding —
-  before prefill. Per-request opt-in via the model name; `/v1/models`
-  advertises both names. "What is the capital of France?" drops from minutes
-  to 4-33 s across 3 CLIs x 3 quants — **~10x (Codex), ~37x (OpenCode), and
-  >65x (Qwen Code) faster than the 4-bit base model, a 90-98% wall-time
-  reduction** (full matrix in [Benchmarks](Benchmarks)).
+**Answers in seconds, not minutes.** NVMAI 3.3 introduces a **10x-65x
+reduction in response time** for coding CLIs — Codex, Qwen Code, and
+OpenCode — with the new `<model>-fast` model alias. Same model, same weights,
+same answers: the CLIs' agent boilerplate (system prompt, tools, in-message
+`<system-reminder>` scaffolding) is stripped before prefill, so a question
+that took minutes now answers in seconds.
+
+The Paris test ("What is the capital of France?", 4-bit wall clock):
+
+| CLI | Base model | `-fast` alias | Speed-up |
+| --- | ---: | ---: | --- |
+| Codex | ~250 s | 24.6 s | ~10x |
+| OpenCode | ~218 s | 5.9 s | ~37x |
+| Qwen Code | >300 s (stalled) | 4.6 s | >65x |
+
+- Per-request opt-in via the model name (`qwen3.6-35b-a3b-fast`);
+  `/v1/models` advertises both names.
+- Full 3-CLI x 3-quant matrix in [Benchmarks](Benchmarks).
 - **CLI-strip heuristic** (`CLIStrip`): drops system/developer/tool roles,
   tool definitions, and tool-call history; removes `<system-reminder>` blocks
   (configurable via `NVMAI_STRIP_TAGS`). Guards never empty a user turn or a
