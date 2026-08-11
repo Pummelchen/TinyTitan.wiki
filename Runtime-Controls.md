@@ -110,11 +110,11 @@ not a performance ceiling.
 
 Concise mode injects a per-quantization terse system prompt that strips
 preamble, filler, restated questions, and closing codas. Measured on M3
-24 GB (temp 0, 8 chat questions) it cuts answer tokens 55-79% with no
-measurable correctness loss on the sampled questions. The prompt is selected
-by quantization: 4-bit and 6-bit use the standard prompt, 8-bit (the
-wordiest) the strengthened one. See the
-[FAQ](FAQ) for why this does not change tok/s.
+24 GB (temp 0, 8 chat questions) it cuts answer tokens 55-61% with no
+measurable correctness loss on the sampled questions. The same standard
+prompt ships for every quantization for consistent behavior; an experimental
+strengthened variant measured 759 tokens (-79%) on 8-bit but was judged too
+aggressive to ship. See the [FAQ](FAQ) for why this does not change tok/s.
 
 | Surface | Control |
 | --- | --- |

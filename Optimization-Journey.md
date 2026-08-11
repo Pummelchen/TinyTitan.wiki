@@ -741,9 +741,11 @@ every number as a measurement, not a ceiling.
   vs the tuned prompt 1,480 / 1,680 / 1,570 (-55/-61%) and, for 8-bit only,
   the strengthened prompt 759 (-79%). The plain Nail prompt measured
   1,750 / 2,249 / 2,237. The per-quant experiment showed the wordiest
-  8-bit model responds to a stronger prompt while 4-bit does not (a relaxed
-  prompt measured worse than the tuned one), so 3.0 ships the tuned prompt
-  for 4/6-bit and the strengthened one for 8-bit. A coding-specific variant
+  8-bit model responds to a stronger prompt (759 tokens, -79%) while 4-bit
+  does not (a relaxed prompt measured worse than the tuned one); the
+  strengthened 8-bit prompt was nevertheless judged too aggressive and
+  inconsistent with 4/6-bit behavior, so 3.0 ships the tuned prompt for every
+  quantization. A coding-specific variant
   ("never truncate code") regressed on the coding set (1,974 vs the plain
   prompt's 1,773) and was not shipped; plain terse prompts also collapsed
   the classic overthinking trap ("17 sheep, all but 9 die") from an 80-token
