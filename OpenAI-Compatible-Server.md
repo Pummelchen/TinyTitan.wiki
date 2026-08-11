@@ -361,12 +361,13 @@ subagent so the answer is the only request.
 ## Launchers
 
 `tools/server_launcher.sh` starts the server only (foreground, Ctrl-C to
-stop); `tools/cli_launcher.sh` starts any of the three coding CLIs (Codex,
-Qwen Code, OpenCode) — it stops any stale `NVMAIServer`, starts a fresh one
-via `server_launcher.sh` for the chosen quantization/mode/reasoning, wires
-the CLI's provider config, and execs into the CLI's TUI. Both ask the same
-five questions (CLI, model, quantization, mode, reasoning) and accept the
-same positional arguments:
+stop) and prints the OpenAI API setup (base URL, API key, model IDs) once
+the server is up; `tools/cli_launcher.sh` starts any of the three coding
+CLIs (Codex, Qwen Code, OpenCode) — it stops any stale `NVMAIServer`,
+starts a fresh one via `server_launcher.sh` for the chosen
+quantization/mode/reasoning, wires the CLI's provider config, and execs
+into the CLI's TUI. Both ask the same five questions (CLI, model,
+quantization, mode, reasoning) and accept the same positional arguments:
 
 ```bash
 tools/cli_launcher.sh [codex|qwen|opencode] [fast|full] [4|6|8] [default|concise] [nothink|think]
