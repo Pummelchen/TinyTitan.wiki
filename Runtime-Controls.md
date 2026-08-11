@@ -122,6 +122,27 @@ aggressive to ship. See the [FAQ](FAQ) for why this does not change tok/s.
 | CLI | `--concise` |
 | Server | `NVMAI_CONCISE_MODE=1` |
 
+## Reasoning mode
+
+By default NVMAI generates with thinking **off**: the chat template renders
+the non-reasoning branch (`enable_thinking=false`), so answers are direct and
+fast. Setting `NVMAI_THINKING_MODE=1` switches the generation suffix and tool
+template to the thinking branch — the prompt opens a `<think>` block the
+model must fill, so replies are preceded by an explicit reasoning pass. The
+flag is read once at tokenizer load; off by default.
+
+| Surface | Control |
+| --- | --- |
+| Mac app | not exposed (server flag only) |
+| CLI | `NVMAI_THINKING_MODE=1` (or `--thinking`, not a CLI flag) |
+| Server | `NVMAI_THINKING_MODE=1` |
+| Launcher | `tools/nvmai-cli.sh ... think` (4th positional arg or menu choice) |
+
+Cost: thinking ON adds wall time and answer tokens proportional to the
+reasoning depth — leave it off for fast, lean answers and enable it when you
+want the model to show its work on hard questions. The flag is stateless on
+the tokenizer (no stored property), so it does not change the struct layout.
+
 ## Server environment knobs
 
 These env-gated knobs affect the OpenAI-compatible server process. They are
@@ -129,6 +150,7 @@ diagnostics or measurement hooks; none change the production defaults.
 
 | Variable | Default | Effect |
 | --- | --- | --- |
+| `NVMAI_THINKING_MODE` | off | Reasoning mode: the chat template opens a `<think>` block the model must fill before answering (`1`/`on`/`true`/`yes`). Read at tokenizer load; off by default. |
 | `NVMAI_PARALLEL_IO` | `1` (parallel) | Expert-cache miss fills run concurrently across the idle CPU cores (`0` restores the serial fills). The decode fetch is single-flight, so the fills are safe to parallelize; measured +28% decode on the 4-bit M3 (9.98 -> 12.80 tok/s on 512-token generations). The prefill uses a separate tile fetch and is unaffected. |
 | `NVMAI_RUNNER_STATS` | off | Logs a per-request stage split in the server footer: cb1 / IO / cb2 / head / rdadvise milliseconds per token. |
 | `NVMAI_KERNEL_STATS` | off | Logs each decode command buffer's GPU span by role (attention block, softmax, tail+router, head, MoE, embed) plus the GPU share of decode wall, using MTLCommandBuffer gpuStartTime/gpuEndTime. |

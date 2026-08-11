@@ -32,6 +32,13 @@ The Paris test ("What is the capital of France?", 4-bit wall clock):
   (`memory.enableManagedAutoMemory=false`) in its dedicated config home.
 - `NVMAI_STRIP_CLI_PROMPT=1` still enables the same heuristic for all
   requests as a fallback; the alias is the launcher's default mechanism.
+- **Reasoning mode** (`NVMAI_THINKING_MODE=1`): the chat template switches
+  from `enable_thinking=false` to the thinking branch, so replies are
+  preceded by an explicit `<think>` reasoning pass. Off by default (direct,
+  fast answers). The flag is read at tokenizer load and stored nowhere on
+  the tokenizer, so the struct layout is unchanged. `tools/nvmai-cli.sh`
+  gains a 4th choice (reasoning off/on) and a positional `nothink|think`
+  argument. See [Runtime Controls](Runtime-Controls).
 
 ## 3.2 (2026-08-11)
 
