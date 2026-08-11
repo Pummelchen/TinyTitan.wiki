@@ -10,6 +10,16 @@ This Wiki is the canonical documentation for
 [Getting Started](Getting-Started), then use the sidebar for task-oriented
 guides and engineering references.
 
+> **Is NVMAI at the physical limit of Apple Silicon?** On the 24 GB class it
+> is at the limit of the *configuration* — SSD-streaming an expert pool that
+> does not fit in RAM — not the chip's compute or memory bandwidth. Decode
+> extracts ~43 GB/s of a ~100 GB/s DRAM interface because expert reads are
+> served from the internal SSD at ~3.4 GB/s (its measured scattered-read
+> ceiling). Faster storage or a resident pool, not more parallelism, is what
+> would move the number. See
+> [Qwen 3.6 Performance](Qwen-3.6-Performance) and the
+> [FAQ](FAQ).
+>
 > NVMAI minimizes resident model memory by keeping routed experts on SSD and
 > loading only the experts selected for each token. Quantization, prompt
 > length, SSD performance, memory pressure, and host load all affect speed.

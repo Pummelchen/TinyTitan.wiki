@@ -1,5 +1,17 @@
 # Qwen 3.6 decode performance notes
 
+> **Is decode at the M3's physical limit?** At the limit of the 24 GB M3 +
+> internal-SSD *configuration*, not the chip. Decode is bound by SSD
+> streaming of the 18.1 GB expert pool (it does not fit in 24 GB RAM), not
+> by the M3's compute or memory bandwidth. The DRAM interface supports
+> ~100 GB/s and NVMAI's kernels measure 140-150 GB/s (cache-assisted), yet
+> decode extracts ~43 GB/s because expert reads come from SSD at ~3.4 GB/s —
+> the internal drive's scattered-read ceiling, saturated at 4 concurrent
+> readers (more add nothing, measured). Fully resident, the active-weight
+> math allows roughly double the current 12-14 tok/s. The levers that would
+> move the number are storage speed, a smaller/resident working set, or more
+> RAM — not more read parallelism.
+
 Measured 2026-07-31 on an Apple M5 with 24 GB of memory, macOS 26.5, against
 the installed `nvmai/qwen3.6_35B_A3B_4Bit` (19.55 GB) with the production runtime
 profile: 32 expert slots, 4K context, RDADVISE off. The phase breakdown below

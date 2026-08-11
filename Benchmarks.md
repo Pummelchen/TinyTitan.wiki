@@ -1,5 +1,12 @@
 # Benchmarks
 
+> **Why are decode rates 12-14 tok/s on the M3 24 GB?** Not a chip limit —
+> a configuration limit: the 18.1 GB expert pool is SSD-streamed because it
+> does not fit 24 GB of RAM, and the internal SSD's scattered-read ceiling is
+> ~3.4 GB/s (saturated at 4 concurrent readers). The M3's DRAM interface
+> (~100 GB/s) and NVMAI's kernels (140-150 GB/s) have headroom; the pool's
+> residency does not. See [Qwen 3.6 Performance](Qwen-3.6-Performance).
+>
 > This page contains both current Qwen measurements and inherited TurboFieldfare
 > reference data. Check the model, quantization, hardware, prompt protocol, and
 > measurement definition before comparing rows. Results from different

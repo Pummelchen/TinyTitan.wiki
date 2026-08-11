@@ -1,5 +1,17 @@
 # FAQ
 
+> **Has NVMAI reached the physical limits of the M3?** Not the chip's limits
+> — the limits of the 24 GB M3 + internal-SSD *configuration*. Decode is
+> bound by SSD streaming of an 18.1 GB expert pool that does not fit in
+> 24 GB of RAM, not by the M3's compute or memory bandwidth. The DRAM
+> interface can do ~100 GB/s and NVMAI's kernels measure 140-150 GB/s
+> (cache-assisted), but decode extracts ~43 GB/s because expert reads are
+> served from SSD at ~3.4 GB/s — the internal drive's physical scattered-read
+> ceiling, reached at just 4 concurrent readers (measured; more readers add
+> nothing). If the full pool were resident, the active-weight math allows
+> roughly twice the current 12-14 tok/s. See
+> [Qwen 3.6 Performance](Qwen-3.6-Performance) for the full breakdown.
+
 **Q: What is the `<model>-fast` model?**
 
 A: A second model ID (`qwen3.6-35b-a3b-fast`) served by the same weights as
