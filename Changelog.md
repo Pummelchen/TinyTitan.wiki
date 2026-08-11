@@ -2,7 +2,7 @@
 
 Release notes since 1.0, newest first.
 
-## 3.1.2 (2026-08-11)
+## 3.2 (2026-08-11)
 
 - Responses API: accept input items without an explicit type (OpenCode v1.18 compatibility).
 - CLI and server: corrected expert-cache-slot help/default (64, up to 128); added `--expert-cache-slots` to the server.
