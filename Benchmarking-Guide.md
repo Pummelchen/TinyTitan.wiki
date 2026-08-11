@@ -46,7 +46,7 @@ mkdir -p benchmark-results/system benchmark-results/warmup benchmark-results/mea
   swift --version
   system_profiler SPHardwareDataType |
     awk -F': ' '/Model Name|Model Identifier|Chip|Total Number of Cores|Memory/ { print $1 ": " $2 }'
-  shasum -a 256 scratch/qwen3.6_35B_A3B_4Bit/manifest.json
+  shasum -a 256 nvmai/qwen3.6_35B_A3B_4Bit/manifest.json
   shasum -a 256 benchmark-prompts/real-generation-v1/*.json
 } 2>&1 | tee benchmark-results/system/system.txt
 ```
@@ -66,7 +66,7 @@ for case_seed in \
   case_id="${case_seed%%:*}"
   seed="${case_seed##*:}"
   .build/release/TurboFieldfareCLI \
-    --model scratch/qwen3.6_35B_A3B_4Bit \
+    --model nvmai/qwen3.6_35B_A3B_4Bit \
     --messages-file "benchmark-prompts/real-generation-v1/${case_id}.json" \
     --max-new 1024 \
     --max-context 4096 \
@@ -89,7 +89,7 @@ for case_seed in \
   case_id="${case_seed%%:*}"
   seed="${case_seed##*:}"
   .build/release/TurboFieldfareCLI \
-    --model scratch/qwen3.6_35B_A3B_4Bit \
+    --model nvmai/qwen3.6_35B_A3B_4Bit \
     --messages-file "benchmark-prompts/real-generation-v1/${case_id}.json" \
     --max-new 1024 \
     --max-context 4096 \

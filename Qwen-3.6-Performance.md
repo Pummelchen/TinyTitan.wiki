@@ -1,7 +1,7 @@
 # Qwen 3.6 decode performance notes
 
 Measured 2026-07-31 on an Apple M5 with 24 GB of memory, macOS 26.5, against
-the installed `scratch/qwen3.6_35B_A3B_4Bit` (19.55 GB) with the production runtime
+the installed `nvmai/qwen3.6_35B_A3B_4Bit` (19.55 GB) with the production runtime
 profile: 32 expert slots, 4K context, RDADVISE off. The phase breakdown below
 uses a greedy 128-token decode from a 10-token prompt; the headline throughput
 and memory figures come from the
@@ -168,7 +168,7 @@ until the rate stabilizes, and the steady-state value reported.
 
 ```bash
 TURBO_FIELDFARE_PHASES=1 .build/release/NVMAICLI \
-  --model scratch/qwen3.6_35B_A3B_4Bit \
+  --model nvmai/qwen3.6_35B_A3B_4Bit \
   --prompt "Write a detailed essay about the history of computing." \
   --max-new 128 --temperature 0
 ```
