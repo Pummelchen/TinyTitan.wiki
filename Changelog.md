@@ -2,6 +2,35 @@
 
 Release notes since 1.0, newest first.
 
+## 3.4 (2026-08-13)
+
+- **No artificial output-token cap.** When a client omits
+  `max_output_tokens` / `max_tokens` / `max_completion_tokens` (Codex and
+  OpenCode always omit them), generation defaults to the session's context
+  window instead of the old 2,048/4,096 defaults — the model replies until
+  it is done, bounded only by the available context. Client-sent caps are
+  still honored and validated against the context window.
+- **Two launchers** replace the per-quantization `launch_*.sh` scripts and
+  `tools/nvmai-cli.sh`: `tools/server_launcher.sh` starts the server only
+  (foreground, Ctrl-C to stop) and prints the OpenAI API setup (base URL,
+  API key, model IDs) once the server is up; `tools/cli_launcher.sh` starts
+  any of Codex / Qwen Code / OpenCode. Both ask the same five questions
+  (CLI, model, quantization, mode, reasoning) and accept the same
+  positional arguments.
+- **Reasoning mode** (`NVMAI_THINKING_MODE=1`): the chat template switches
+  from `enable_thinking=false` to the thinking branch, so replies are
+  preceded by an explicit `<think>` reasoning pass. Off by default (direct,
+  fast answers). The flag is read at tokenizer load and stored nowhere on
+  the tokenizer, so the struct layout is unchanged. Both launchers add a
+  reasoning choice (off/on) and a positional `nothink|think` argument. See
+  [Runtime Controls](Runtime-Controls).
+- **72-combo coding-CLI benchmark harness** (`benchmark/combos.sh`): runs
+  the 3 CLIs x 2 models (`full`/`-fast`) x 3 quantizations x 2 modes x 2
+  reasoning combinations, ordered fastest-first and resumable; quality is
+  scored per the rubric in `benchmark/quality_rubric.md`.
+
+
+
 ## 3.3 (2026-08-11)
 
 **Answers in seconds, not minutes.** NVMAI 3.3 introduces a **10x-65x
@@ -32,33 +61,6 @@ The Paris test ("What is the capital of France?", 4-bit wall clock):
   (`memory.enableManagedAutoMemory=false`) in its dedicated config home.
 - `NVMAI_STRIP_CLI_PROMPT=1` still enables the same heuristic for all
   requests as a fallback; the alias is the launcher's default mechanism.
-
-## 3.4 (2026-08-13)
-
-- **No artificial output-token cap.** When a client omits
-  `max_output_tokens` / `max_tokens` / `max_completion_tokens` (Codex and
-  OpenCode always omit them), generation defaults to the session's context
-  window instead of the old 2,048/4,096 defaults — the model replies until
-  it is done, bounded only by the available context. Client-sent caps are
-  still honored and validated against the context window.
-- **Two launchers** replace the per-quantization `launch_*.sh` scripts and
-  `tools/nvmai-cli.sh`: `tools/server_launcher.sh` starts the server only
-  (foreground, Ctrl-C to stop) and prints the OpenAI API setup (base URL,
-  API key, model IDs) once the server is up; `tools/cli_launcher.sh` starts
-  any of Codex / Qwen Code / OpenCode. Both ask the same five questions
-  (CLI, model, quantization, mode, reasoning) and accept the same
-  positional arguments.
-- **Reasoning mode** (`NVMAI_THINKING_MODE=1`): the chat template switches
-  from `enable_thinking=false` to the thinking branch, so replies are
-  preceded by an explicit `<think>` reasoning pass. Off by default (direct,
-  fast answers). The flag is read at tokenizer load and stored nowhere on
-  the tokenizer, so the struct layout is unchanged. Both launchers add a
-  reasoning choice (off/on) and a positional `nothink|think` argument. See
-  [Runtime Controls](Runtime-Controls).
-- **72-combo coding-CLI benchmark harness** (`benchmark/combos.sh`): runs
-  the 3 CLIs x 2 models (`full`/`-fast`) x 3 quantizations x 2 modes x 2
-  reasoning combinations, ordered fastest-first and resumable; quality is
-  scored per the rubric in `benchmark/quality_rubric.md`.
 
 ## 3.2 (2026-08-11)
 
