@@ -29,7 +29,29 @@ Release notes since 1.0, newest first.
   reasoning combinations, ordered fastest-first and resumable; quality is
   scored per the rubric in `benchmark/quality_rubric.md`.
 
+## Production-readiness audit (2026-08-13)
 
+- **Tool-call loop.** Responses API streaming now announces every tool call
+  (previously only the first) with unique item IDs and matching
+  `function_call_arguments.done` / `output_item.done` events; `function_call`
+  input items require a `call_id`; `store: true` is rejected as unsupported.
+- **Decode-service IPC.** The Mac app's response router uses per-request
+  signaling (fixing a lost-update race and a shared-semaphore wakeup hazard)
+  and only sends a cancel when the consumer actually cancels.
+- **Defaults aligned.** Chat-completions temperature default `0.6 -> 0.2` and
+  `top_k` default `20 -> 64`, matching the documented/app defaults; the
+  launchers' `nothink` choice now actually disables reasoning.
+- **Robustness.** Prompt-cache snapshot ceiling corrected to 4 GiB; the
+  CLI-strip heuristic drops empty assistant turns and matches reminder tags
+  case-insensitively; installer manifest/receipt writes are fsync-durable and
+  verified against the format's 16 KB alignment contract; expert-pread
+  bookkeeping uses a single lock; shader NaN guards in softmax and decode
+  attention; dead code removed.
+- **Tooling.** `benchmark/combos.sh` kills only servers on its own ports,
+  records failed runs explicitly, and no longer edits the user's global
+  OpenCode config; `tools/responses_bridge.py` announces output items before
+  streaming and maps `max_output_tokens: 0` to "no cap"; the launcher unsets
+  `NVMAI_CONCISE_MODE` for the default mode.
 
 ## 3.3 (2026-08-11)
 
