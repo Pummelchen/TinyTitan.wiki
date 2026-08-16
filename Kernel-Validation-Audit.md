@@ -83,9 +83,10 @@ unanchored, but `RMSNormTests` validates `encodeBF16WPerHead` against a loop of
 `SharedExpertInt8.encode` delegates to exactly those two entry points, so
 validating `encode` validates both.
 
-**Locally anchored — independent, just not shared.** `PrefillMoETests`
-(`cpuReduce`), `MPPPrefillInt4QMMTests` (`cpuReference`), `GDNKernelTests` and
-`PrefillAttentionTests` (in-file references).
+**Locally anchored — independent.** `PrefillMoETests` (`cpuReduce`) and
+`MPPPrefillInt4QMMTests` (`cpuReference`) compute expectations inline, which is
+proportionate for what they cover. `GDNKernelTests` and `PrefillAttentionTests`
+previously did too; both references now live in the shared module.
 
 **Property tests, not numeric comparisons.** `PrefillFinalRowHeadTests`,
 `PrefillMoEGroupingTests`, `PrefillPrimitiveTests`, `PrefillQKVEpilogueTests`,
@@ -108,10 +109,23 @@ softmax data race lived.
 **Nothing open.** Every kernel suite now terminates at a CPU implementation,
 directly or transitively, or is a property test where that is the right shape.
 
+## Shared reference module
+
+Every CPU reference the suite uses now lives in
+`sources/NVMAIValidation/Support/Reference/`, so they are reviewed together:
+
+`AttentionRef`, `PrefillAttentionRef`, `RopeRef`, `GDNReference`, `MoeRef`,
+`RmsNormRef`, `WhtRef`, `DequantInt4GemvRef`, `DequantInt8GemvRef`,
+`EmbedLookupRef`, `LogitSoftcapSoftmaxRef`, `SampleSelectionRef`.
+
+Two were added or moved by this audit: `SampleSelectionRef` is new and closes
+the one real gap, and `GDNReference` and `PrefillAttentionRef` were lifted out
+of their test files. That matters beyond tidiness — GDN's reference was
+invisible enough that this audit first recorded it as missing.
+
 ## Remaining work
 
-- `PrefillAttentionTests` still carries its own reference in the test file.
-  `GDNReference` has been moved to the shared module; this one should follow.
+None for this area.
 
 ## Method note
 
