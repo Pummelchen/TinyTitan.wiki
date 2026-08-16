@@ -2,7 +2,7 @@
 
 Release notes since 1.0, newest first.
 
-## Unreleased (since 3.5)
+## 3.6 (2026-08-16)
 
 - **Fast alias keeps its strip on cached follow-up turns.** The prompt cache
   matched and published against the raw request while the KV range it
