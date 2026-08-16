@@ -2,6 +2,31 @@
 
 Release notes since 1.0, newest first.
 
+## Unreleased (since 3.5)
+
+- **Fast alias keeps its strip on cached follow-up turns.** The prompt cache
+  matched and published against the raw request while the KV range it
+  describes was prefilled from the *stripped* messages. The direct-prefix
+  path compares raw token IDs and stayed correct, but the text-continuation
+  path matches on the request's messages and then re-renders the tail — with
+  no strip applied. A `-fast` conversation that fell through to that path
+  spliced an unstripped tail onto a stripped prefix, so the follow-up turn
+  replayed the CLI's `<system-reminder>` scaffolding and silently lost the
+  alias's speed-up. The cache now keys on the post-strip view of a request,
+  so what it stores matches what was encoded.
+- **CI warning gate.** The 0-warnings gate grepped the whole build log for
+  `warning:`, which also matches SwiftPM dependency-resolution notices (e.g.
+  `warning: 'swift-system': skipping cache due to an error`). A transient
+  cache hiccup on the runner failed the build with a misleading message. The
+  pattern is anchored to compiler diagnostics and prints the offending lines.
+- **`tools/responses_bridge.py` removed.** Unreferenced and superseded: the
+  server has implemented `POST /v1/responses` natively since 3.4, so current
+  Codex versions connect directly with `wire_api = "responses"` and no proxy.
+- **Tooling and docs.** `benchmark/combos.sh` derives the checkout from its
+  own location instead of a hardcoded path (`NVMAI=<path>` still overrides);
+  request bodies decode with one copy instead of two.
+- 660 tests / 120 suites pass; release build is warning-free.
+
 ## 3.5 (2026-08-13)
 
 Production-readiness release: full-codebase audit fixes, the complete

@@ -251,6 +251,13 @@ unless you enable disk persistence with `--prompt-cache-disk <dir>` (plus
 model, runtime profile (slots, policies, prefill chunk), context size, chat
 template, tools, and rendered prompt — any difference is a miss.
 
+The cache keys on the prompt as it was **actually encoded**, after any
+[fast-alias strip](#fast-alias). That keeps a cached `-fast` conversation
+consistent with a fresh one: a follow-up turn is re-rendered through the same
+strip rather than reaching the model with the CLI's `<system-reminder>`
+scaffolding restored. Entries from the base model and the `-fast` alias
+therefore never match each other, even for the same messages.
+
 ## Supported API
 
 Endpoints:
@@ -352,6 +359,11 @@ If a CLI rewrites its bloat template, the `reminders=`/`prompt=` counters
 change visibly in the server log — the early-warning signal that the
 heuristic needs a `NVMAI_STRIP_TAGS` update or a rebuild. Guards ensure the
 real prompt is never stripped into an empty turn or an empty request.
+
+**Multi-turn.** The strip applies to every turn, including ones served from
+the [prompt cache](#prompt-cache) — the cache keys on the stripped prompt, so
+a follow-up question in a `-fast` conversation is re-rendered through the same
+heuristic instead of arriving with its scaffolding intact.
 
 `tools/cli_launcher.sh` configures Codex, Qwen Code, and OpenCode against
 the fast alias by default (`tools/server_launcher.sh` starts the server
