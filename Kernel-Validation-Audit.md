@@ -58,30 +58,66 @@ the obvious reading is wrong. Two examples checked in detail:
 - `PrefillMoETests` computes its expectation with an in-file `cpuReduce`.
   **Local, and independent.**
 
+## Chain trace results
+
+Every no-shared-reference suite followed to a CPU implementation or not.
+
+**Transitively anchored — sound.** The suite compares against another GPU
+kernel that is itself CPU-validated:
+
+| Suite | Compared against | Anchored by |
+| --- | --- | --- |
+| `PrefillRoPETests` | scalar RoPE kernel | `RoPETests` → `RopeRef` |
+| `PrefillAffineTests` | `DequantInt4GEMV` | `DequantInt4GEMVTests` → `DequantInt4GemvRef` |
+| `FusedQKVGEMVTests` | `DequantInt4GEMV` | same |
+| `FusedQKVEpilogueTests` | legacy epilogue path | same |
+| `FusedQKVPipelineTests` | legacy pipeline path | same |
+| `PrefillPerHeadNormTests` | scalar per-head RMS norm | `RMSNormTests` → `RmsNormRef` * |
+
+\* The prefill suite compares against `encodeBF16WPerHead`, while `RMSNormTests`
+covers the plain variant. Worth confirming the per-head variant is on the
+anchored path rather than assumed to be.
+
+**Locally anchored — independent, just not shared.** `PrefillMoETests`
+(`cpuReduce`), `MPPPrefillInt4QMMTests` (`cpuReference`), `GDNKernelTests` and
+`PrefillAttentionTests` (in-file references).
+
+**Property tests, not numeric comparisons.** `PrefillFinalRowHeadTests`,
+`PrefillMoEGroupingTests`, `PrefillPrimitiveTests`, `PrefillQKVEpilogueTests`,
+`PrefillRoutedTileSchedulerTests`, `PrefillRouterTests`, `AffineQuantTests`.
+These assert shapes, scheduling and grouping rather than arithmetic, which is
+appropriate for what they cover.
+
+**Real gap — fixed.** The sampler. `SampleTopK64Tests` compared the specialised
+top-64 kernel against the general `Sample` kernel, and `SampleTests` checked
+`Sample` only by properties: argmax lands on a known index, a fixed seed
+replays, ids stay in range, the peak is drawn often enough, draws come from the
+top-k set. An error in the top-p truncation, top-k capping, temperature
+reweighting or inverse-CDF walk shared by both GPU paths passes all of them.
+
+`SampleSelectionRef` now implements that selection stage on the CPU, mirroring
+logit.metal's order and its xorshift64* RNG, and `selectionMatchesCPUReference`
+compares 6 configurations x 6 seeds bit-exactly. This is the module where 3.6's
+softmax data race lived.
+
+**Still open.** `PrefillSharedExpertTests` compares `prefill.encodeBlock`
+against the split `encodePhase1`/`encodeDown` path; neither side has been traced
+to a CPU implementation yet. Treat as unresolved rather than sound.
+
 ## Remaining work
 
-The per-kernel chain trace. For each of the 18 no-shared-reference suites,
-follow what it compares against until the chain either reaches a CPU reference
-or does not. Only the ones that do not are real gaps, and the two spot checks
-above both terminated correctly — so the expected yield is small but the ones
-it finds are exactly the errors nothing else can catch.
-
-Priority order, by novelty of the maths and by blast radius:
-
-1. `SampleTopK64Tests`, `SampleTests` — the sampler is where an intermittent
-   out-of-range token id was traced to a softmax data race; see the 3.6 notes.
-2. `MPPPrefillInt4QMMTests`, `AffineQuantTests` — quantised matmul paths.
-3. The fused-QKV suites — `FusedQKVGEMVTests`, `FusedQKVEpilogueTests`,
-   `FusedQKVPipelineTests`.
-4. The remaining prefill suites.
-
-Then move the two local references into
-`sources/NVMAIValidation/Support/Reference/`.
+- Trace `PrefillSharedExpertTests` to a CPU implementation, or add one.
+- Confirm the per-head RMS norm variant sits on the anchored path.
+- Move `GDNKernelTests` and `PrefillAttentionTests` references into
+  `sources/NVMAIValidation/Support/Reference/` so all of them are reviewed
+  together. GDN in particular is the most novel maths in the model and its
+  reference is currently the least visible.
 
 ## Method note
 
-Two spot checks in this audit initially looked like gaps and were not:
-GDN appeared to have no reference (it has one, in its test file), and prefill
-RoPE appeared to be GPU-vs-GPU only (it is transitively anchored). Grep-level
-classification is a starting point, not a verdict — every candidate gap needs
-its chain followed before it is reported as one.
+Three candidate gaps in this audit dissolved on inspection: GDN appeared to
+have no reference (it has one, in its test file), prefill RoPE appeared to be
+GPU-vs-GPU only (transitively anchored), and the fused-QKV suites appeared the
+same (also anchored). One did not: the sampler. Grep-level classification is a
+starting point, not a verdict -- every candidate needs its chain followed before
+it is reported.
