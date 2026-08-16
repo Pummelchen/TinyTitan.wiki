@@ -111,7 +111,27 @@ the process lifetime. Two flags make residency dynamic:
 - `--idle-unload-seconds N` releases the model after the server has been
   idle for N seconds, measured from when the last request *finished* (a long
   generation does not count against the window). The next request reloads it
-  transparently.
+  transparently. It implies `--lazy-load`, since loading at boot only to drop
+  the weights moments later is incoherent. `0` (the default) disables
+  unloading entirely, and with no timeout no idle timer runs at all.
+
+Measured on an M3 24 GB with the 4-bit model and `--max-context 8192`:
+
+| phase | physical footprint |
+| --- | ---: |
+| idle, before the first request | 2.9 MB |
+| after `GET /health` | 3.1 MB (health never triggers a load) |
+| after the first inference request | 5.7 GB |
+| after the idle unload | 245 MB |
+
+The ~245 MB floor is the process-global tokenizer cache, deliberately kept so
+a reload skips rebuilding it.
+
+> **Pair idle unloading with `--prompt-cache-disk`.** The in-memory prefix
+> cache lives with the session and is discarded on unload, so without a disk
+> cache the first request after each unload pays a full cold prefill. The
+> server prints a warning at startup when `--idle-unload-seconds` is set
+> without it.
 
 Both are useful on a 24 GB machine that must share memory with other
 workloads: the server otherwise maps ~5 GB of weights and holds them for the

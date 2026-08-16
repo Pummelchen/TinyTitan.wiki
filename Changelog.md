@@ -30,11 +30,37 @@ Release notes since 1.0, newest first.
   `curl -X POST http://127.0.0.1:8081/v1/models/unload`): it waits for
   in-flight requests to drain, then unloads; the next request reloads
   transparently.
+- **Sampler could emit an out-of-range token id.** `logit_softcap_softmax`
+  published its cross-SIMD merge results through threadgroup memory, but every
+  thread wrote the defaults with no barrier before SIMD-group 0 stored the real
+  values. A late default store left `final_m = -inf` and `final_inv_d = 0`, and
+  the normalize loop then produced `exp(z - -inf) * 0` = NaN for the entire
+  probability row. Downstream, the top-k reduction found no finite mass, every
+  slot collapsed to the UINT_MAX sentinel, and the draw returned an
+  out-of-range id — a garbage token in production, and an intermittent test
+  failure under GPU load. One thread now writes the defaults. The sampler also
+  clamps its fallback index, so a massless row can no longer escape as an id.
+- **Stale install receipts name their fix.** An installed model's
+  `verified-install.json` is bound to the absolute path it was installed to, so
+  moving or renaming a model directory makes it fail to load. The error now
+  names both paths and the `NVMAIRepack --verify-install` command that
+  re-issues the receipt in place (re-hashes the payload, no re-download).
+- **Production gates.** `tools/lint.sh` enforces two rules CI now runs: no
+  `as!` / `try!` under `sources/` without an audited `lint:allow-force
+  <reason>`, and no new function over 120 lines (a ratchet over
+  `tools/func-length-baseline.txt`, which also fails on exemptions left behind
+  after a function is fixed). A ThreadSanitizer job runs the suite in parallel
+  with the main one. `tools/golden-baseline.sh` captures and checks
+  deterministic greedy generation per quantization — the only check that
+  exercises real inference.
 - **Tooling and docs.** `benchmark/combos.sh` derives the checkout from its
   own location instead of a hardcoded path (`NVMAI=<path>` still overrides);
-  request bodies decode with one copy instead of two; `tools/lint.sh`
-  exports its `ROOT` so the function-length scanner actually runs.
-- 677 tests / 121 suites pass; release build is warning-free.
+  request bodies decode with one copy instead of two; `benchmark/nvmai_m5_sweep.py`
+  computes `--max-context` from the prompt instead of relying on the CLI's
+  4096 default (its own `--prompt-tokens 8192` default previously failed
+  outright), keeps failed runs attributable, and writes to the git-ignored
+  `benchmark/benchmark-results/`.
+- 680 tests / 121 suites pass; release build is warning-free.
 
 ## 3.5 (2026-08-13)
 
