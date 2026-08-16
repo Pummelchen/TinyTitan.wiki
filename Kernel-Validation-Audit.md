@@ -8,8 +8,8 @@ more than raw test coverage.
 Scope: 71 kernels across 13 `.metal` modules, 42 kernel test suites, 9 shared
 CPU reference implementations in `sources/NVMAIValidation/Support/Reference/`.
 
-Status: **first pass complete.** The classification below is sound; the
-per-kernel chain trace in "Remaining work" is not yet done.
+Status: **complete.** Classification and per-kernel chain trace both done.
+One real gap was found and fixed.
 
 ## The three kinds
 
@@ -74,9 +74,14 @@ kernel that is itself CPU-validated:
 | `FusedQKVPipelineTests` | legacy pipeline path | same |
 | `PrefillPerHeadNormTests` | scalar per-head RMS norm | `RMSNormTests` → `RmsNormRef` * |
 
-\* The prefill suite compares against `encodeBF16WPerHead`, while `RMSNormTests`
-covers the plain variant. Worth confirming the per-head variant is on the
-anchored path rather than assumed to be.
+\* Resolved: the per-head variant uses a distinct pipeline, so it looked
+unanchored, but `RMSNormTests` validates `encodeBF16WPerHead` against a loop of
+`encodeBF16W` and validates `encodeBF16W` against `RmsNormRef` in the same file.
+
+| `PrefillSharedExpertTests` | split `encodePhase1`/`encodeDown` | `SharedExpertInt8Tests` → `DequantInt8GemvRef` |
+
+`SharedExpertInt8.encode` delegates to exactly those two entry points, so
+validating `encode` validates both.
 
 **Locally anchored — independent, just not shared.** `PrefillMoETests`
 (`cpuReduce`), `MPPPrefillInt4QMMTests` (`cpuReference`), `GDNKernelTests` and
@@ -100,18 +105,13 @@ logit.metal's order and its xorshift64* RNG, and `selectionMatchesCPUReference`
 compares 6 configurations x 6 seeds bit-exactly. This is the module where 3.6's
 softmax data race lived.
 
-**Still open.** `PrefillSharedExpertTests` compares `prefill.encodeBlock`
-against the split `encodePhase1`/`encodeDown` path; neither side has been traced
-to a CPU implementation yet. Treat as unresolved rather than sound.
+**Nothing open.** Every kernel suite now terminates at a CPU implementation,
+directly or transitively, or is a property test where that is the right shape.
 
 ## Remaining work
 
-- Trace `PrefillSharedExpertTests` to a CPU implementation, or add one.
-- Confirm the per-head RMS norm variant sits on the anchored path.
-- Move `GDNKernelTests` and `PrefillAttentionTests` references into
-  `sources/NVMAIValidation/Support/Reference/` so all of them are reviewed
-  together. GDN in particular is the most novel maths in the model and its
-  reference is currently the least visible.
+- `PrefillAttentionTests` still carries its own reference in the test file.
+  `GDNReference` has been moved to the shared module; this one should follow.
 
 ## Method note
 
