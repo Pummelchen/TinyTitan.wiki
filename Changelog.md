@@ -22,10 +22,17 @@ Release notes since 1.0, newest first.
 - **`tools/responses_bridge.py` removed.** Unreferenced and superseded: the
   server has implemented `POST /v1/responses` natively since 3.4, so current
   Codex versions connect directly with `wire_api = "responses"` and no proxy.
+- **Model residency.** `--lazy-load` defers the model load to the first
+  request instead of startup, and `--idle-unload-seconds N` releases it
+  after N seconds idle (measured from when the last request finished), so a
+  24 GB machine can share memory with other workloads. `POST
+  /v1/models/unload` releases the model on demand — it waits for in-flight
+  requests to drain, then unloads; the next request reloads transparently.
 - **Tooling and docs.** `benchmark/combos.sh` derives the checkout from its
   own location instead of a hardcoded path (`NVMAI=<path>` still overrides);
-  request bodies decode with one copy instead of two.
-- 660 tests / 120 suites pass; release build is warning-free.
+  request bodies decode with one copy instead of two; `tools/lint.sh`
+  exports its `ROOT` so the function-length scanner actually runs.
+- 677 tests / 121 suites pass; release build is warning-free.
 
 ## 3.5 (2026-08-13)
 

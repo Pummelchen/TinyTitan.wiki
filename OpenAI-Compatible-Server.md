@@ -101,6 +101,42 @@ The 256K setting reserves about 5 GiB of Qwen FP16 KV capacity, roughly
 `memory_pressure -Q` first and choose a smaller window when the Mac must keep
 substantial memory available for other workloads.
 
+## Model residency
+
+By default the server maps the model's weights at startup and holds them for
+the process lifetime. Two flags make residency dynamic:
+
+- `--lazy-load` defers the load to the first inference request instead of
+  startup, so the server starts with no model memory committed.
+- `--idle-unload-seconds N` releases the model after the server has been
+  idle for N seconds, measured from when the last request *finished* (a long
+  generation does not count against the window). The next request reloads it
+  transparently.
+
+Both are useful on a 24 GB machine that must share memory with other
+workloads: the server otherwise maps ~5 GB of weights and holds them for the
+process lifetime. Memory is genuinely returned on unload — the weights are an
+`mmap` behind an `MTLBuffer` whose deallocator calls `munmap`, and the routed
+expert slots are freed. The Metal context is built once and reused, so a
+reload does not recompile the shader library.
+
+### Unload on demand
+
+`POST /v1/models/unload` releases the model immediately. It waits for any
+in-flight requests to drain first, so a manual unload never fails a
+generation, then unloads:
+
+```bash
+curl --silent --show-error -X POST http://127.0.0.1:8080/v1/models/unload
+# {"status":"ok","unloaded":true}
+```
+
+`"unloaded": true` means a resident model was released; `false` means nothing
+was loaded (idempotent — safe to call repeatedly). Without
+`--lazy-load`/`--idle-unload-seconds` the endpoint is a no-op that always
+reports `"unloaded": false`, because a plain session has no residency to
+manage. The next request reloads the model on demand.
+
 ## Connect a client
 
 The base URL is `http://127.0.0.1:8080/v1`. Some client libraries require an
@@ -266,6 +302,7 @@ Endpoints:
 - `GET /v1/models`
 - `POST /v1/chat/completions`
 - `POST /v1/responses`
+- `POST /v1/models/unload` (control: release the model's memory on demand)
 
 Chat Completions supports JSON and Server-Sent Events responses. Set
 `"stream": true` for streaming. Set
