@@ -12,6 +12,7 @@
 **Understand and measure**
 
 - [System Design](System-Design)
+- [Kernel validation audit](Kernel-Validation-Audit)
 - [Qwen 3.6 Performance](Qwen-3.6-Performance)
 - [Benchmarks](Benchmarks)
 - [Benchmarking Guide](Benchmarking-Guide)
