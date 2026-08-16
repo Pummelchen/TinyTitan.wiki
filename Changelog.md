@@ -25,9 +25,11 @@ Release notes since 1.0, newest first.
 - **Model residency.** `--lazy-load` defers the model load to the first
   request instead of startup, and `--idle-unload-seconds N` releases it
   after N seconds idle (measured from when the last request finished), so a
-  24 GB machine can share memory with other workloads. `POST
-  /v1/models/unload` releases the model on demand — it waits for in-flight
-  requests to drain, then unloads; the next request reloads transparently.
+  24 GB machine can share memory with other workloads. A manual unload is
+  triggered over the API with `POST /v1/models/unload` (e.g.
+  `curl -X POST http://127.0.0.1:8081/v1/models/unload`): it waits for
+  in-flight requests to drain, then unloads; the next request reloads
+  transparently.
 - **Tooling and docs.** `benchmark/combos.sh` derives the checkout from its
   own location instead of a hardcoded path (`NVMAI=<path>` still overrides);
   request bodies decode with one copy instead of two; `tools/lint.sh`

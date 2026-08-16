@@ -304,6 +304,11 @@ Endpoints:
 - `POST /v1/responses`
 - `POST /v1/models/unload` (control: release the model's memory on demand)
 
+`POST /v1/models/unload` is a control endpoint, not part of the OpenAI
+contract. It releases the model's memory on demand — see
+[Model residency](#model-residency) for the trigger, response, and
+semantics.
+
 Chat Completions supports JSON and Server-Sent Events responses. Set
 `"stream": true` for streaming. Set
 `"stream_options": {"include_usage": true}` to receive a final usage chunk.
