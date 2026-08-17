@@ -2,6 +2,80 @@
 
 Release notes since 1.0, newest first.
 
+## 3.7 (2026-08-17) — Opus 5 audit release
+
+A full-codebase production audit by Claude Opus 5, covering the runtime, the
+Metal kernels, the server, the installer and the Mac app. Seven real bugs, three
+enforcement gates, and the reasoning written down rather than left implicit. The
+two method pages — [kernel validation audit](Kernel-Validation-Audit) and
+[concurrency and resume review](Concurrency-And-Resume-Review) — record the
+candidate findings that dissolved on inspection as well as the ones that held,
+which is the more useful half for whoever audits this next.
+
+### Correctness
+
+- **Softmax data race could NaN a whole probability row.**
+  `logit_softcap_softmax` published its cross-SIMD merge through threadgroup
+  memory, but every thread wrote the defaults with no barrier before SIMD-group
+  0 stored the real values. A late default store left `final_m = -inf` and
+  `final_inv_d = 0`, so the normalize loop produced `exp(z - -inf) * 0` = NaN
+  for every entry. Downstream the top-k reduction found no finite mass and the
+  draw returned a sentinel as a token id — a garbage token in production. One
+  thread now writes the defaults.
+- **Sampler selection was never independently validated.** `SampleTopK64Tests`
+  compared the specialised kernel against the general one, and `SampleTests`
+  checked the general one only by properties. An error in the top-p, top-k,
+  temperature or inverse-CDF maths shared by both GPU paths passed everything.
+  `SampleSelectionRef` now anchors it on the CPU, matching bit-exactly.
+- **A moved model read as a missing one.** The install receipt binds to an
+  absolute path, so moving or renaming a model directory made the Mac app report
+  it as not installed and offer a 19.5 GB re-download for a model already on
+  disk. Integrity and location are now separate checks: a location mismatch
+  offers a local re-verify (`NVMAIRepack --verify-install`, no network) instead.
+- **A cancelled unload disabled the idle timer.** `POST /v1/models/unload`
+  cancels the reaper first; the cancellation path returned without restarting
+  it, so a client disconnecting mid-unload turned off `--idle-unload-seconds`
+  for the life of the session.
+
+### Enforcement
+
+- `tools/lint.sh` gates three things the compiler cannot: no `as!` / `try!`
+  without an audited reason, no new function over 120 lines, and no
+  `@unchecked Sendable` without a written invariant. **Both baselines are
+  empty** — every long function and all 35 unchecked-Sendable conformances
+  carry a reason next to the code.
+- Two of those gates exist because the audit's own checks were wrong first: one
+  reported "ok" while its scanner had crashed and measured nothing, and the
+  Sendable audit matched the declaration line's own text and passed all 35 sites
+  when 29 lacked a justification. Every gate now reports what it examined
+  (`1047 scanned`, `0 undocumented`) rather than a bare "ok".
+- A ThreadSanitizer job runs the suite in CI, in parallel with the main job.
+- `tools/golden-baseline.sh` captures and checks deterministic greedy generation
+  per quantization — the only check that exercises real inference, since no unit
+  test loads a model. It caught a refactor that compiled and passed all 680 unit
+  tests while skipping attention on every full-attention layer.
+
+### Readability
+
+The four largest functions, all verified byte-identical against golden output on
+4-, 6- and 8-bit:
+
+| | before | after |
+| --- | ---: | ---: |
+| `executePrefillChunk` | 994 | 186 |
+| `produceToken` | 595 | 203 |
+| `ServerModelSession.generate` | 467 | 186 |
+| `Model.validateRuntimeSchema` | 253 | 40 |
+
+### Tooling
+
+`tools/release.sh` cuts releases the way 3.6 was cut, encoding two mistakes made
+while cutting it: `gh` in a fork defaults to the *parent* repository, and an
+incremental `swift build` compiles nothing so a warning gate over its output
+passes vacuously.
+
+685 tests / 123 suites pass; release build is warning-free.
+
 ## 3.6 (2026-08-16)
 
 - **Fast alias keeps its strip on cached follow-up turns.** The prompt cache
