@@ -13,6 +13,7 @@
 
 - [System Design](System-Design)
 - [Kernel validation audit](Kernel-Validation-Audit)
+- [Concurrency and resume review](Concurrency-And-Resume-Review)
 - [Qwen 3.6 Performance](Qwen-3.6-Performance)
 - [Benchmarks](Benchmarks)
 - [Benchmarking Guide](Benchmarking-Guide)
