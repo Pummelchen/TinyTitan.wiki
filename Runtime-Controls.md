@@ -22,16 +22,18 @@ Generation controls apply to the next request and do not require a model
 reload. They are interactive product settings, not the fixed community
 benchmark protocol.
 
-The 256K choice reserves about 5 GiB for Qwen's FP16 KV state and appears in
-the app as `256K, +4.92 GB` relative to the 4K default. Use it only when the
-prompt requires it and memory pressure permits; selecting the maximum does not
-make shorter requests faster.
+The 256K choice is a ceiling rather than an up-front reservation. FP16 KV
+storage starts at 8,192 tokens and doubles as the request grows, so selecting
+the maximum no longer penalizes short requests. Long contexts can still consume
+several GiB; check memory pressure before using them repeatedly.
 
 ## Runtime settings
 
 | Control | Values | CLI flag | Production default | Effect |
 | --- | --- | --- | --- | --- |
-| Expert-cache slots | 8, 16, 24, 32, 64, 96, 128 | `--expert-cache-slots` (CLI and server) | 64 | More slots can retain more routed experts and reduce later reads, at the cost of RAM (about 1.7 MiB per slot per layer). 64 is the default; on higher-bandwidth hardware (e.g. M5) the saturation point moves, so re-sweep 16/24/32/64/96/128 on your Mac. |
+| Expert-cache RAM | Positive byte size such as `8G`, `2G`, `512M` | Server `--ram-budget` | 8 GiB | Derives the slot count from the installed model's expert stride: 128 slots for 4-bit and 64 for 8-bit at the default budget. |
+| Expert-cache slots | 8, 16, 24, 32, 64, 96, 128 | `--expert-cache-slots` (CLI and server) | CLI/app: 64; server: derived from RAM budget | Explicit slot counts override the server RAM budget. More slots retain more experts but consume more memory. |
+| Expert I/O policy | Bounded or page-cache-backed | `NVMAI_BOUNDED_IO=0` restores page-cache mode | Bounded | Bounded reads bypass the OS page cache, making the slot budget the real process footprint. |
 | Prompt prefill | On, off | — | On | On processes known prompt tokens through the chunked prefill path. Off disables that path. |
 | Prefill chunk | 32, 64, 128, 256, 512, 1024, 2048, 4096 | `--prefill-chunk` | 4096 (Qwen default) | Larger chunks reduce repeated routed-expert file sweeps and per-chunk route readbacks for long prompts at the cost of temporary GPU memory. The CLI also accepts `auto`, which chooses the smallest supported chunk covering the prompt. |
 | RDADVISE | Off, Default, Bounded, Adaptive | `--rdadvise` | Default | Applies F_RDADVISE read-ahead over the routed-expert ranges. Measured on the 4-bit M3 it is about 10% faster than Off (the 18 GB expert pool does not fit the page cache); an M5/8-bit measurement found it neutral, so the effect is host-dependent. |
@@ -76,8 +78,8 @@ directions, so treat chunk size as workload-dependent:
   chunks monotonically faster: 128 (43.3 s), 256 (23.0 s), 512 (19.8 s),
   1,024 (16.7 s), and a single 2,048/4,096 chunk (13.6 s) - about 3.2x
   faster than 128-token chunks. The same 1,280-token comparison confirmed
-  the direction on 6-bit (28.9 s at 1,024 vs 25.8 s at 2,048/4,096) and
-  8-bit (26.7 s vs 20.3 s, about 24% faster), resolving an earlier single-run
+  the direction on the now-withdrawn 6-bit build (28.9 s at 1,024 vs 25.8 s at
+  2,048/4,096) and 8-bit (26.7 s vs 20.3 s, about 24% faster), resolving an earlier single-run
   8-bit outlier that suggested 1,024. Larger chunks amortize the per-chunk
   route readbacks and fetch each distinct expert once per layer instead of
   re-fetching across chunks.

@@ -7,6 +7,7 @@
 **Use NVMAI**
 
 - [OpenAI-Compatible Server](OpenAI-Compatible-Server)
+- [Launcher scripts](OpenAI-Compatible-Server#launchers)
 - [Runtime Controls](Runtime-Controls)
 
 **Understand and measure**
@@ -25,4 +26,3 @@
 - [Optimization Journey](Optimization-Journey)
 
 [Source repository](https://github.com/Pummelchen/NVMAI)
-

@@ -4,7 +4,7 @@ NVMAI is a native Swift 6 and Metal inference runtime for Qwen 3.6 35B-A3B on
 Apple M1-M5 systems.
 
 - Native Swift 6 and Metal inference, without wrapping MLX or llama.cpp.
-- Qwen 3.6 35B-A3B support with pinned MLX Community 4-bit, 6-bit, and 8-bit
+- Qwen 3.6 35B-A3B support with pinned MLX Community 4-bit and 8-bit
   checkpoints and a streaming `.gturbo` repacker.
 - Bounded-memory expert streaming: common weights and runtime state stay
   resident while routed experts are read from SSD as needed.
@@ -28,11 +28,9 @@ Apple M1-M5 systems.
   fetch is single-flight, so the cache-miss fills run concurrently on a
   mostly-idle machine — measured +28% decode on the 4-bit M3 (9.98 -> 12.80
   tok/s on 512-token generations). Disable with `NVMAI_PARALLEL_IO=0`.
-- Expert-cache default 64 slots/layer (~4 GB) with the resident weights
-  pinned via mlock at load: measured +10% decode over the 32-slot default
-  on the 4-bit M3 (interleaved A/B); up to 128 slots/layer configurable
-  for larger hosts. The pin is required — a bigger cache alone evicts the
-  file-backed attention weights. Opt out of the pin with `NVMAI_NO_PIN=1`.
+- Bounded expert reads bypass the OS page cache by default. The server derives
+  its slot count from an 8 GiB RAM budget—128 slots for 4-bit and 64 for
+  8-bit—while `--expert-cache-slots` remains available as an explicit override.
 - Per-kernel GPU diagnostics: `NVMAI_KERNEL_STATS=1` logs each decode
   command buffer's GPU span by role (attention block vs router vs head vs
   MoE) in the server footer, and `NVMAI_RUNNER_STATS=1` adds the per-token
@@ -52,13 +50,13 @@ contribution and extends it with the additions below.
 
 | Area | Addition |
 | --- | --- |
-| Quantization | Extended Qwen from the original 4-bit path to complete 4-bit, 6-bit, and 8-bit repacking, loading, decode, shared/routed expert, output-head, and chunked-prefill support. |
-| Higher-bit prefill | Added affine 6-bit/8-bit Metal kernels, final-row output support, routed-expert fixes, and regression tests covering prefill-to-decode continuity. |
+| Quantization | Supports complete 4-bit and 8-bit repacking, loading, decode, shared/routed expert, output-head, and chunked-prefill paths. Historical 6-bit support was withdrawn in 3.9. |
+| Higher-bit prefill | Added affine 8-bit Metal kernels, final-row output support, routed-expert fixes, and regression tests covering prefill-to-decode continuity. |
 | Context | Raised the server, CLI, and app ceiling to Qwen's full 262,144-token window while retaining 4K through 128K options. |
 | Apple Silicon tuning | Added larger Qwen prefill chunks, M3 measurements and defaults, runtime controls, and memory/phase diagnostics while retaining the M1-M5 target. |
 | Swift | Moved the package to Swift tools 6.3 and Swift 6 language mode; the current validated toolchain is Apple Swift 6.3.3. |
 | Prompt reuse | Added exact multi-prefix live/RAM/SSD inference-state caching with compatibility checks, atomic persistence, bounded LRU eviction, integrity validation, and cache-usage reporting. |
-| Native MTP | Added a pinned tensor-only MTP sidecar repacker, shared 4/6/8-bit target embedding/head binding, 4-bit router support, 32-row streaming draft prefill, two-token target verification, bounded draft KV, acceptance metrics, and KV/Gated-DeltaNet rollback. |
+| Native MTP | Added a pinned tensor-only MTP sidecar repacker, shared 4/8-bit target embedding/head binding, 4-bit router support, 32-row streaming draft prefill, two-token target verification, bounded draft KV, acceptance metrics, and KV/Gated-DeltaNet rollback. |
 | Validation | Added higher-bit kernel/runtime tests, state-snapshot tests, persistent-cache tests, and the reproducible coding-agent stress benchmark. |
 
 See the [Optimization Journey](Optimization-Journey) for the measurement

@@ -16,6 +16,11 @@ Each number belongs to the workload shown. Prompt length, generated length,
 cache state, quantization, and hardware all change throughput, so ranges across
 workloads are not run-to-run variation.
 
+> [!NOTE]
+> Six-bit rows are retained as historical measurements. Runtime and installer
+> support for 6-bit was withdrawn in 3.9; current supported widths are 4-bit and
+> 8-bit.
+
 Each table states its workload and decoding settings. The runtime uses the
 model installed by [Getting Started](Getting-Started).
 Decode rate excludes model installation, model loading, and prompt prefill.

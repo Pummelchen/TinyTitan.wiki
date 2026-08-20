@@ -281,7 +281,7 @@ For each chunk and layer, TurboFieldfare:
 - never reuses a slot while queued GPU work still owns it; and
 - combines the resident shared branch and routed branch before the layer tail.
 
-Eligible 4-bit, 6-bit, and 8-bit prefill projections use staged affine Metal
+Eligible 4-bit and 8-bit prefill projections use staged affine Metal
 Performance Primitives (MPP). The runtime specializes packed-value extraction
 for the checkpoint's weight width, unpacks each tile into bounded FP16 staging,
 then passes it to MPP. Batched embedding and grouped routed MoE use the same
@@ -368,7 +368,7 @@ logits path, temperature `0` selects the argmax after any repetition penalty.
 ## Metal execution
 
 TurboFieldfare compiles its Metal source at runtime. Decode uses custom affine
-4-bit, 6-bit, and 8-bit GEMV kernels that consume the checkpoint's packed
+4-bit and 8-bit GEMV kernels that consume the checkpoint's packed
 values, BF16 scales, and BF16 biases directly. MPP prefill dequantizes one
 bounded weight tile into FP16 threadgroup memory and passes FP16 tensors to
 `matmul2d`. The routed MoE kernels fuse affine decode, the configured gated

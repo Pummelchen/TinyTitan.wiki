@@ -134,14 +134,14 @@ move data far faster than decode extracts.
 
 The bottleneck is the **access pattern**, not the interface. Decode reads the
 active experts' weights per token, scattered across an 18.1 GB pool that does
-not fit the 24 GB RAM working set. Most of those reads miss the OS page cache
-and are served from the SSD model store (SSD -> page cache -> unified memory
--> GPU), so the effective rate is latency-bound on that SSD/miss pipeline,
+not fit the 24 GB RAM working set. Bounded mode bypasses the OS page cache and
+serves cache misses directly from the SSD model store, so the effective rate is
+latency-bound on that SSD/miss pipeline,
 not on the DRAM bus. RAM capacity decides whether reads come from RAM or are
 re-read from the model store; once the working set is resident, remaining RAM
 is idle and there is nothing left to prefetch. This is the project's
 streaming design working as intended: bounded memory at the cost of decode
-bandwidth.
+bandwidth. `NVMAI_BOUNDED_IO=0` restores the former page-cache-backed path.
 
 ---
 
@@ -193,13 +193,13 @@ your Mac with the prefill chunk sweep in
 
 **Q: How many expert-cache slots should I use?**
 
-A: The default is 64, and you can set 8–128 on both the CLI and the server
-(`--expert-cache-slots`, or `NVMAI_EXPERT_CACHE_SLOTS`). More slots raise the
-hit rate at the cost of RAM (~1.7 MiB per slot per layer). The sweet spot is
-hardware-dependent: on our M3 24 GB decode saturated around 64 (a regression
-at 128 was measured), while on an M5 with ~3x the bandwidth the curve was
-still climbing at 32. Re-sweep on your Mac (`benchmark/nvmai_m5_sweep.py
---sweep slots`).
+A: Prefer a RAM budget on the server: `--ram-budget 8G` is the default and
+derives 128 slots for 4-bit or 64 for 8-bit from the installed model's expert
+stride. The CLI and app default to 64 explicit slots. You can override either
+path with `--expert-cache-slots` from the supported 8–128 range. Under the
+bounded I/O policy, misses are served from SSD rather than an invisible second
+OS cache, so smaller budgets can reduce memory substantially but also reduce
+throughput. Re-sweep on the target Mac before changing the production budget.
 
 ---
 
@@ -211,7 +211,7 @@ Gemma 4 26B-A4B). Decode tok/s across two *different models* is not an engine
 comparison. NVMAI's claimed ~+55–65% is against the fork's *pre-optimization
 Qwen* state on the same model and hardware, not against the original's Gemma
 runtime. On the metrics that are model-independent, NVMAI leads: prefill
-(61 s vs 89 s, 371 s cold at 8k), 256k vs 64k context, 6/8-bit coverage, and
+(61 s vs 89 s, 371 s cold at 8k), 256k vs 64k context, 4/8-bit coverage, and
 server runtime controls.
 
 ---

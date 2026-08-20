@@ -12,8 +12,10 @@ compatible toolchain, and enough free SSD space for the selected installation.
 | Quantization | Installed size | M3 decode reference | Practical choice |
 | --- | ---: | ---: | --- |
 | 4-bit | about 19.55 GB | 12.41 tok/s | Fastest and smallest |
-| 6-bit | about 29.12 GB | 6.99 tok/s | Middle quality/storage option |
 | 8-bit | about 37.8 GB | 5.31 tok/s | Highest fidelity; slowest measured |
+
+Six-bit support was withdrawn in 3.9. Existing 6-bit installations are not
+corrupt, but the current runtime will not load them; install 4-bit or 8-bit.
 
 Before loading a model, confirm that memory pressure is acceptable and that no
 other NVMAI, TurboFieldfare (upstream), MLX, or local-model process is active.
@@ -44,19 +46,14 @@ swift run -c release NVMAIRepack \
   --model qwen36 \
   --output nvmai/qwen3.6_35B_A3B_4Bit
 
-# 6-bit
-swift run -c release NVMAIRepack \
-  --model qwen36-6bit \
-  --output nvmai/qwen3.6_35B_A3B_6Bit
-
 # 8-bit
 swift run -c release NVMAIRepack \
   --model qwen36-8bit \
   --output nvmai/qwen3.6_35B_A3B_8Bit
 ```
 
-Optional native MTP acceleration uses one reusable tensor-only sidecar for all
-three target quantizations:
+Optional native MTP acceleration uses one reusable tensor-only sidecar for both
+supported target quantizations:
 
 ```bash
 swift run -c release NVMAIRepack \
@@ -104,15 +101,15 @@ decode timing.
 - For scripts and controlled measurements, continue using
   `NVMAICLI` and read [Runtime Controls](Runtime-Controls).
 
-The Mac app selects its model through the `NVMAI` preference. For
-example, select 6-bit before launching it:
+The Mac app selects its model through the `NVMAI` preference. For example,
+select 8-bit before launching it:
 
 ```bash
-defaults write NVMAI model qwen36-6bit
+defaults write NVMAI model qwen36-8bit
 .build/release/NVMAIMac
 ```
 
-Valid Qwen values are `qwen36`, `qwen36-6bit`, and `qwen36-8bit`.
+Valid Qwen values are `qwen36` and `qwen36-8bit`.
 
 ## Common problems
 
@@ -122,4 +119,4 @@ Valid Qwen values are `qwen36`, `qwen36-6bit`, and `qwen36-8bit`.
 | Model process exits during load | Check `memory_pressure -Q`, free disk space, and whether another model process is active. |
 | API client stays in “Thinking” | Use the explicit NVMAI OpenCode profile and inspect server request/prefill diagnostics. |
 | First token is slow | Long prompts require prefill; use exact prompt-state reuse for repeated prefixes. |
-| Higher-bit model is unexpectedly slow | 6-bit and 8-bit read more expert data from SSD per generated token. |
+| The 8-bit model is unexpectedly slow | It reads more expert data from SSD per generated token than 4-bit. |

@@ -71,7 +71,7 @@ restarts, opt in to the SSD tier explicitly:
 
 ```bash
 .build/release/NVMAIServer \
-  --model nvmai/qwen3.6_35B_A3B_6Bit \
+  --model nvmai/qwen3.6_35B_A3B_8Bit \
   --model-id qwen3.6-35b-a3b \
   --port 8080 \
   --max-context 262144 \
@@ -96,10 +96,10 @@ curl --silent --show-error http://127.0.0.1:8080/v1/chat/completions \
 
 By default, the server runs one generation and queues up to four requests. Use
 `--queue-limit` to change the queue size. Press Control-C to stop the server.
-The 256K setting reserves about 5 GiB of Qwen FP16 KV capacity, roughly
-4.69 GiB more than 16K. It is an opt-in ceiling, not the default. Check
-`memory_pressure -Q` first and choose a smaller window when the Mac must keep
-substantial memory available for other workloads.
+The 262,144-token setting is a ceiling, not an up-front allocation: FP16 KV
+storage starts at 8,192 tokens and doubles on demand. Long requests can still
+consume several GiB, so check `memory_pressure -Q` before sustained large-context
+workloads.
 
 ## Model residency
 
@@ -434,32 +434,57 @@ subagent so the answer is the only request.
 
 ## Launchers
 
-`tools/server_launcher.sh` starts the server only (foreground, Ctrl-C to
-stop) and prints the OpenAI API setup (base URL, API key, the chosen model
-ID) once the server is up; `tools/cli_launcher.sh` starts any of the three
-coding CLIs (Codex, Qwen Code, OpenCode) — it stops any stale
-`NVMAIServer`, starts a fresh one via `server_launcher.sh` for the chosen
-quantization/mode/reasoning, wires the CLI's provider config, and execs
-into the CLI's TUI. Both ask the same five questions (CLI, model,
-quantization, mode, reasoning) and accept the same positional arguments:
+The repository includes two interactive helpers:
+
+- [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh)
+  starts `NVMAIServer` in the foreground, waits for `/v1/models`, and prints
+  the local API configuration. Use Control-C to stop it.
+- [`tools/cli_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/cli_launcher.sh)
+  starts a fresh server, writes an isolated provider configuration for Codex or
+  Qwen Code (or uses the existing OpenCode configuration), and then opens the
+  selected CLI. The server remains running after the CLI exits.
+
+Both helpers ask the same five questions—CLI, model profile, quantization,
+answer style, and reasoning—and accept the same positional arguments:
 
 ```bash
-tools/cli_launcher.sh [codex|qwen|opencode] [fast|full] [4|6|8] [default|concise] [nothink|think]
+tools/server_launcher.sh [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [nothink|think]
+tools/cli_launcher.sh    [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [nothink|think]
 ```
 
-| Argument | Choices (default) | What it does | Pro | Con |
-| --- | --- | --- | --- | --- |
-| CLI | `codex` (default), `qwen`, `opencode` | Which coding CLI to launch | Codex: OpenAI agent, tool loop; Qwen Code: full agent config; OpenCode: lightweight, easy model picker | Each CLI brings its own agent prompt; Qwen Code's auto-memory is disabled for speed |
-| Model | `full` (default), `fast` | `fast` = the `<model>-fast` alias (CLI boilerplate stripped, seconds-per-answer chat); `full` = the base model (keeps the CLI's agentic tool loop) | **fast:** 10x-65x wall-time reduction, ~90-98% less prefill; **full:** agent can read/edit files and run tools | **fast:** no tool calls (chat-only); **full:** multi-thousand-token prefill takes minutes |
-| Quantization | `4` (default), `6`, `8` | Which quantized model the server loads (4-bit → port 8081, 6-bit → 8082, 8-bit → 8083) | **4-bit:** fastest decode, smallest memory; **6-bit:** balance; **8-bit:** best fidelity | **4-bit:** most quantization error; **8-bit:** slowest and heaviest |
-| Mode | `default` (default), `concise` | Whether the server injects a terse-answer system prompt | **default:** full answers; **concise:** ~55-61% fewer answer tokens, near-identical correctness on sampled questions | **concise:** can clip nuance on complex answers; switch back to default if replies feel too short |
-| Reasoning | `think` (default), `nothink` | Whether the model reasons before answering | **think:** shows its work on hard questions | **think:** adds wall time and tokens; choose `nothink` for fast answers |
+With no arguments, pressing Enter through every prompt selects
+`codex / full / 4 / default / think`.
+
+| Argument | Choices | Behavior |
+| --- | --- | --- |
+| CLI | `codex` (default), `qwen`, `opencode` | Selects the client configured after the server starts. |
+| Model profile | `full` (default), `fast` | `full` preserves the agent tool loop; `fast` uses the chat-only alias that strips CLI scaffolding before prefill. |
+| Quantization | `4` (default), `8` | Loads the matching installed model on port 8081 or 8083. Six-bit support was withdrawn in 3.9. |
+| Answer style | `default` (default), `concise` | `concise` injects the shorter-answer system prompt. |
+| Reasoning | `think` (default), `nothink` | Enables or suppresses the model's reasoning pass. |
+
+Examples:
+
+```bash
+tools/cli_launcher.sh codex fast 4 concise nothink
+tools/cli_launcher.sh qwen full 8 default think
+tools/server_launcher.sh qwen fast 4 concise think
+```
+
+> [!CAUTION]
+> These helpers replace existing NVMAI server sessions. The server helper stops
+> an `NVMAIServer` already listening on the selected port; the CLI helper stops
+> every process named `NVMAIServer` before starting a fresh one. Launch the
+> server manually when an existing session must remain available.
+
+The server always binds to `127.0.0.1`. It has no authentication or TLS; do not
+proxy, tunnel, or expose it to another host.
 
 ### Env overrides
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `NVMAI_PORT` | per-quant (4-bit → 8081, 6-bit → 8082, 8-bit → 8083) | Port for the server (and the CLI configs it writes) |
+| `NVMAI_PORT` | per-quantization (4-bit → 8081, 8-bit → 8083) | Port used by the server and generated CLI configuration. |
 | `CODEX_HOME_NVMAI` | `~/.codex-nvmai` | Where the Codex config is written (dedicated, so your real `~/.codex` is untouched) |
 | `QWEN_HOME_NVMAI` | `~/.qwen-nvmai` | Where the Qwen Code settings are written (dedicated home, real `~/.qwen` untouched) |
 | `CODEX`, `QWEN`, `OPENCODE` | default install paths | Override the CLI binary to launch |

@@ -2,6 +2,49 @@
 
 Release notes since 1.0, newest first.
 
+## 3.9 (2026-08-17) — Streaming and memory release
+
+[Release v3.9](https://github.com/Pummelchen/NVMAI/releases/tag/v3.9)
+
+- **KV storage now grows on demand.** It starts at 8,192 tokens and doubles as
+  needed instead of reserving the complete `--max-context` capacity at load.
+  The measured penalty for using the 262,144-token default rather than 8,192
+  fell from 1.63x to 1.02x.
+- **Routed-expert reads are bounded by default.** They bypass the unified buffer
+  cache, so the configured expert-cache budget represents the process's real
+  footprint. `NVMAI_BOUNDED_IO=0` restores the former page-cache policy.
+- **RAM is the server control.** `--ram-budget <size>` derives the slot count
+  from the model's expert stride; the 8 GiB default resolves to 128 slots for
+  4-bit and 64 for 8-bit. `--expert-cache-slots` remains an explicit override.
+- **Six-bit support was withdrawn.** Its non-power-of-two packing measured
+  46.8 GB/s against 60 GB/s for both supported widths, while the approximately
+  26 GB model does not fit the 24 GB target configuration. Existing 6-bit
+  installations now fail with an explanatory migration message.
+- Added a parallel bounded expert reader, C99/NEON hot loops, true GPU-occupancy
+  reporting, per-transition idle attribution, and routing traces.
+- 711 tests in 128 suites passed; greedy golden output remained identical on
+  the supported 4-bit and 8-bit models.
+
+## 3.8 (2026-08-17) — Performance investigation release
+
+[Release v3.8](https://github.com/Pummelchen/NVMAI/releases/tag/v3.8)
+
+- Queued the resident shared MLP before router readback, removing 7.88 ms/token
+  of transition idle and improving measured decode throughput by about 7% with
+  byte-identical output.
+- Corrected GPU occupancy to merge overlapping command-buffer intervals and
+  added per-transition gap attribution, active-expert counts, and
+  `NVMAI_ROUTE_TRACE`.
+- Added a C99/NEON INT4 expert GEMV that measured 3.4x faster than the Swift
+  equivalent. It was validated independently but was not placed on the decode
+  path in this release.
+- Made the MTP expert-cache slot count tunable with
+  `NVMAI_MTP_EXPERT_SLOTS`; the measured default remains eight.
+- Documented the measured batch-one ceiling: approximately 1.8 GB moved per
+  token against about 64 GB/s achievable bandwidth, or roughly 36 tok/s for
+  4-bit on the test M3.
+- 689 tests in 124 suites passed.
+
 ## 3.7 (2026-08-17) — Opus 5 audit release
 
 A full-codebase production audit by Claude Opus 5, covering the runtime, the

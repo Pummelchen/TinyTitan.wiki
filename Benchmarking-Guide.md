@@ -110,7 +110,7 @@ well: reject the result if an answer loops, repeats a block, or ends incomplete.
 Report the prompt and generated token counts from each footer because different
 output tokens create a different routing workload.
 
-The commands above use the 4-bit installation. To measure 6-bit or 8-bit,
+The commands above use the 4-bit installation. To measure 8-bit,
 replace the model path consistently and report the quantization. Never combine
 rows from different quantizations into one result.
 
