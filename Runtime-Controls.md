@@ -19,6 +19,7 @@ changing a load-time control.
 | Seed | `--seed` | Off | Reproducible sampling |
 | Stop text | `--stop` | None | Repeat the flag for multiple strings |
 | Concise answers | `--concise` | Off | Adds the shorter-answer system prompt |
+| Thinking | `--thinking off|on` | Off | Opens or closes the model's reasoning block |
 
 Native context supports up to 262,144 prompt-plus-response tokens. Enable YaRN
 to select 524,288 or 1,048,576 tokens; enabling it without `--max-context`
@@ -78,6 +79,7 @@ measure on the target Mac.
 | --- | --- | --- |
 | `--rope-scaling` | `none` | Select native RoPE or YaRN |
 | `--kv-bits` | 8 | Select 16-, 8-, or 4-bit KV storage |
+| `--thinking` | `off` | Select the model's binary reasoning mode |
 | `--mtp-model` | Off | Native Qwen/Ornith MTP sidecar; greedy and native RoPE only |
 | `--mtp-memory-mib` | 384 | Strict incremental MTP budget, 256–512 MiB |
 | `--queue-limit` | 4 | Maximum queued requests while one generation runs |
@@ -103,21 +105,25 @@ turn it off.
 | Server | `NVMAI_CONCISE_MODE=1` |
 | Launcher | `concise` by default; use `default` as the 4th positional argument or menu choice for standard responses |
 
-**Reasoning mode** opens the model's thinking branch. It adds tokens and wall
-time. The runtime default is off, while the interactive launchers default to
-`think`.
+**Thinking mode** opens the model's reasoning branch. Ornith 1.5 and the
+compatible Qwen template expose only `off` and `on`; they do not define Low,
+Medium, High, `reasoning_effort`, or a thinking-token budget. Thinking can add
+substantial output and wall time. Every NVMAI surface defaults to off.
 
 | Surface | Control |
 | --- | --- |
-| CLI or server environment | `NVMAI_THINKING_MODE=1` |
-| Launcher | Fifth argument: `nothink` or `think` |
+| Mac app | Thinking picker; reload the model after changing it |
+| CLI | `--thinking off|on` |
+| Server | `--thinking off|on`; `NVMAI_THINKING_MODE=off|on` remains compatible |
+| Launcher | Fifth argument: `off` or `on` |
+| Benchmarks | `NVMAI_THINKING_MODE=off|on` (default `off`) |
 
 ## Practical presets
 
 - General launcher use: Ornith 4-bit, `full`, concise on, native 262K context,
   multi-prefix cache, 8-bit KV, and MTP off.
 - Direct coding-CLI questions: 4-bit, `fast`, optionally concise and
-  `nothink`.
+  thinking off.
 - Agent tool loops: base model (`full`), not the fast alias.
 - Shared Mac: server with `--lazy-load --idle-unload-seconds N` and a private
   disk prompt cache.

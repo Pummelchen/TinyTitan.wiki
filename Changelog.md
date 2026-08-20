@@ -5,6 +5,10 @@ complete source changes and assets.
 
 ## Unreleased
 
+- Exposed Ornith/Qwen thinking consistently as the models' official binary
+  `off|on` switch in the server, CLI, Mac app, launchers, and benchmark profile.
+  Low/Medium/High modes are not offered because the model templates define no
+  effort levels or thinking-token budgets.
 - Made Ornith 1.5 35B-A3B 4-bit the default installer, Mac app, launcher,
   benchmark, fixture, release gate, and real-inference golden baseline. Qwen
   3.6 remains supported and retains explicit architecture compatibility tests.

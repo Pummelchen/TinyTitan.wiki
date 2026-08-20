@@ -76,6 +76,11 @@ generation; deterministic microbenchmarks do the same. Top-P, Top-K, and
 presence penalty remain explicit in those request payloads. Review every saved
 answer; an exit code alone is not a quality result.
 
+Benchmarks select thinking explicitly and default it to off. To qualify the
+model's real binary reasoning branch, run the same command with
+`NVMAI_THINKING_MODE=on`. Ornith does not publish Low/Medium/High effort levels,
+so benchmark labels must remain `off` or `on`.
+
 To compare Concise Mode on real Python and Swift tool loops, plus a bounded
 self-scaffolding workflow, run:
 

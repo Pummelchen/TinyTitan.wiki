@@ -99,22 +99,24 @@ The repository includes two Ornith-default helpers:
 Run either interactively with no arguments, or pass all choices:
 
 ```bash
-tools/server_launcher.sh [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [nothink|think]
-tools/cli_launcher.sh    [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [nothink|think]
+tools/server_launcher.sh [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [off|on]
+tools/cli_launcher.sh    [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [off|on]
 ```
 
 Examples:
 
 ```bash
-tools/cli_launcher.sh codex full 4 default think
-tools/cli_launcher.sh qwen fast 4 concise nothink
-tools/server_launcher.sh opencode full 8 default think
+tools/cli_launcher.sh codex full 4 default on
+tools/cli_launcher.sh qwen fast 4 concise off
+tools/server_launcher.sh opencode full 8 default on
 ```
 
-With no arguments, Enter selects `codex / full / 4 / concise / think` using
+With no arguments, Enter selects `codex / full / 4 / concise / off` using
 Ornith 1.5. The server profile is pinned to native 262,144-token context,
 multi-prefix prompt cache, 8-bit KV storage, and no MTP sidecar. Launcher ports
 are 8081 for 4-bit and 8083 for 8-bit; `NVMAI_PORT` overrides the port.
+The fifth choice is binary because Ornith's official template exposes only
+thinking off/on, not Low/Medium/High effort levels.
 
 > [!WARNING]
 > The server helper replaces an NVMAI server already using its selected port.

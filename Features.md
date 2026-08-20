@@ -11,7 +11,7 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 | Memory | Bounded SSD streaming for routed experts instead of loading the full model into RAM |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
 | Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
-| Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and optional reasoning |
+| Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and binary thinking off/on |
 | Prompt reuse | Exact live and multi-prefix state reuse, with an optional private SSD cache |
 | API | Chat Completions and Responses APIs, JSON/SSE streaming, and function-tool calls |
 | Coding clients | Launch helpers for Codex, Qwen Code, and OpenCode; a chat-only fast alias reduces agent-prompt prefill |
@@ -27,6 +27,8 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 - Native one-layer MTP speculative decoding is optional for Qwen and Ornith,
   target-verified, and experimental. It cannot be combined with YaRN. Current
   M3 measurements found no Ornith speed benefit, so it remains off by default.
+- Ornith and Qwen expose thinking as a binary chat-template switch. NVMAI does
+  not label prompt tricks as Low/Medium/High reasoning effort.
 
 Start with [Getting Started](Getting-Started), then use
 [Runtime Controls](Runtime-Controls) only when the defaults do not fit the
