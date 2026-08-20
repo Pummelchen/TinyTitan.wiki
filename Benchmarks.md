@@ -8,6 +8,80 @@ examples, not hardware limits.
 > Six-bit rows are historical. Support was withdrawn in 3.9; current releases
 > install and load 4-bit or 8-bit models.
 
+## Ornith 1.5 prompt-length benchmark
+
+On 2026-08-20, the base 8-core M3 MacBook Pro with 24 GB ran Ornith
+1.5-35B-A3B at source commit
+[`dc00b62`](https://github.com/Pummelchen/NVMAI/commit/dc00b6280f0916e5ea06b90b32410aa3bf2fd443),
+macOS 26.6.2, and Swift 6.3.3. Each case used one discarded warmup followed by
+three measured fresh processes. The table reports medians:
+
+| Quantization | Prompt | Prompt / generated tokens | Prefill | Decode | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4-bit | Short | 26 / 97 | 2.30 s | 7.15 tok/s | 17.81 s |
+| 4-bit | Medium | 907 / 331 | 12.20 s | 6.62 tok/s | 64.07 s |
+| 4-bit | Long | 2,397 / 363 | 32.98 s | 5.69 tok/s | 98.72 s |
+| 8-bit | Short | 26 / 85 | 5.98 s | 4.09 tok/s | 29.32 s |
+| 8-bit | Medium | 907 / 297 | 18.71 s | 4.22 tok/s | 91.66 s |
+| 8-bit | Long | 2,397 / 314 | 44.96 s | 3.84 tok/s | 129.65 s |
+
+All 18 measured processes exited `0`, stopped at `endOfTurn`, and produced an
+identical output within each quantization/prompt case. Different generated
+token counts between 4-bit and 8-bit reflect their different deterministic
+token paths.
+
+The shared settings were a 4K context, greedy decoding, seed `1234`, up to 512
+generated tokens, the default 64 expert-cache slots, and RDADVISE off. The
+short prompt asked for a mutex explanation. The medium prompt supplied the
+complete README and requested an 80-word project summary. The long prompt
+supplied the complete README and `AGENTS.md` and requested an 80-word summary
+of expert streaming, safety constraints, and the install/run workflow. The
+source documents are fixed by the linked commit.
+
+```bash
+.build/release/NVMAICLI \
+  --model models/ornith-1.5_35B_A3B_<4Bit-or-8Bit> \
+  --prompt "<fixed prompt>" \
+  --max-new 512 --max-context 4096 --temperature 0 --seed 1234
+```
+
+<details>
+<summary>Measured timing footers</summary>
+
+```text
+4-bit short
+[stop=endOfTurn prefill=26tok/2.31s new=97tok decode=13.56s tok/s=7.153]
+[stop=endOfTurn prefill=26tok/2.30s new=97tok decode=13.21s tok/s=7.342]
+[stop=endOfTurn prefill=26tok/2.27s new=97tok decode=14.09s tok/s=6.886]
+
+4-bit medium
+[stop=endOfTurn prefill=907tok/12.12s new=331tok decode=49.98s tok/s=6.623]
+[stop=endOfTurn prefill=907tok/12.20s new=331tok decode=51.76s tok/s=6.395]
+[stop=endOfTurn prefill=907tok/12.27s new=331tok decode=49.78s tok/s=6.649]
+
+4-bit long
+[stop=endOfTurn prefill=2397tok/32.98s new=363tok decode=58.20s tok/s=6.237]
+[stop=endOfTurn prefill=2397tok/32.92s new=363tok decode=63.83s tok/s=5.687]
+[stop=endOfTurn prefill=2397tok/33.01s new=363tok decode=67.03s tok/s=5.415]
+
+8-bit short
+[stop=endOfTurn prefill=26tok/5.98s new=85tok decode=20.77s tok/s=4.093]
+[stop=endOfTurn prefill=26tok/6.32s new=85tok decode=20.33s tok/s=4.182]
+[stop=endOfTurn prefill=26tok/5.84s new=85tok decode=22.55s tok/s=3.769]
+
+8-bit medium
+[stop=endOfTurn prefill=907tok/18.62s new=297tok decode=77.74s tok/s=3.820]
+[stop=endOfTurn prefill=907tok/18.71s new=297tok decode=70.32s tok/s=4.223]
+[stop=endOfTurn prefill=907tok/18.71s new=297tok decode=67.88s tok/s=4.375]
+
+8-bit long
+[stop=endOfTurn prefill=2397tok/44.96s new=314tok decode=80.60s tok/s=3.896]
+[stop=endOfTurn prefill=2397tok/44.95s new=314tok decode=84.74s tok/s=3.706]
+[stop=endOfTurn prefill=2397tok/45.17s new=314tok decode=81.82s tok/s=3.838]
+```
+
+</details>
+
 ## M3 24 GB coding workload
 
 Base 8-core M3 MacBook Pro, macOS 26.6, Swift 6.3.3, ten coding conversations
