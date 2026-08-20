@@ -144,6 +144,15 @@ the same M3/24 GB machine with native 262K context, multi-prefix cache
 the production sampling policy. Rendered reasoning was off so Concise Mode was
 the only changed variable.
 
+The published samples came from these two commands; both returned `1` because
+the strict harness treats any failed artifact or unfinished tool loop as a
+failed qualification:
+
+```bash
+python3 benchmark/ornith_concise_tool_ab.py --cases swift python self_scaffold
+python3 benchmark/ornith_concise_tool_ab.py --cases swift_core
+```
+
 | Case | Concise ON | Concise OFF |
 | --- | --- | --- |
 | Ordinary Swift parser | Passed and ended cleanly in 117 s / 6 calls | Correct file in 221 s / 12 calls, but hit the turn limit |
