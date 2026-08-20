@@ -5,6 +5,10 @@ complete source changes and assets.
 
 ## Unreleased
 
+- Added pinned, text-only Ornith 1.5 35B-A3B installers for 4-bit and 8-bit.
+  Ornith reuses the existing bounded Qwen3.5-MoE runtime and SSD expert
+  streaming; its tokenizer and chat template remain model-specific. Vision
+  and Ornith MTP are deferred.
 - Changed the Mac app, CLI, Chat Completions, and Responses API sampling
   defaults to temperature `0.6` and Top-K `20`.
 

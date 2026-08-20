@@ -14,7 +14,7 @@ not necessarily corrupt, but current installers and runtimes support 4-bit and
 
 ## Why does NVMAI stream from SSD?
 
-Qwen's routed expert pool is larger than the desired resident working set.
+The routed expert pool is larger than the desired resident working set.
 NVMAI keeps shared weights and a bounded expert cache resident, then reads only
 the experts selected for each token. This keeps memory use controlled at the
 cost of storage-dependent decode speed.
@@ -83,10 +83,13 @@ run them and applies its own permission policy.
 No. It has no remote authentication or TLS and must remain on `127.0.0.1`.
 Do not proxy or tunnel it.
 
-## Is Ornith already supported?
+## Is Ornith supported?
 
-No. Ornith 1.5 is the planned next default model. Qwen 3.6 remains the current
-supported model until Ornith is implemented, validated, and benchmarked.
+Yes, for text generation and function calls in 4-bit or 8-bit. NVMAI imports
+the pinned official Ornith MLX text checkpoint into the same bounded,
+SSD-streamed Qwen3.5-MoE runtime used by Qwen 3.6. Ornith's own tokenizer and
+chat template are installed with the model. Vision and Ornith MTP are not yet
+supported, and Qwen 3.6 remains available.
 
 For installation problems, return to [Getting Started](Getting-Started). For
 server setup, use [Local Server](OpenAI-Compatible-Server).

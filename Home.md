@@ -1,13 +1,13 @@
 # NVMAI Wiki
 
-NVMAI runs **Qwen 3.6 35B-A3B** locally on Apple Silicon using native Swift,
-Metal, and SSD-streamed mixture-of-experts weights. It provides a Mac app, a
-CLI, and a loopback OpenAI-compatible server.
+NVMAI runs compatible **Qwen3.5-MoE 35B-A3B text models** locally on Apple
+Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
+It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 
 > [!IMPORTANT]
-> Current releases support 4-bit and 8-bit Qwen installations. Six-bit support
-> was withdrawn in 3.9. Ornith 1.5 is a roadmap target, not yet a supported
-> runtime model.
+> Current installers support text-only Qwen 3.6 and Ornith 1.5 in 4-bit and
+> 8-bit. Six-bit support was withdrawn in 3.9. Ornith vision and MTP are not
+> part of the first integration.
 
 ## Start here
 
@@ -35,7 +35,7 @@ CLI, and a loopback OpenAI-compatible server.
 - Apple M1 through M5
 - macOS 26 or later
 - Swift 6.3 or later
-- SSD space for a 19.5 GB 4-bit or 37.8 GB 8-bit installation
+- SSD space for a roughly 19.5 GB 4-bit or 36.9–37.8 GB 8-bit installation
 - One model process at a time
 
 The server binds only to `127.0.0.1` and has no authentication or TLS. Never

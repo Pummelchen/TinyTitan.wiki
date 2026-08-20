@@ -11,9 +11,11 @@ space.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
-| 4-bit | about 19.5 GB | Recommended |
-| 8-bit | about 37.8 GB | Supported, slower |
-| 6-bit | about 29.1 GB | Legacy; withdrawn in 3.9 |
+| Qwen 3.6 4-bit | about 19.5 GB | Default |
+| Ornith 1.5 4-bit | about 19.5 GB | Supported, text-only |
+| Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
+| Ornith 1.5 8-bit | about 36.9 GB | Supported, text-only |
+| 6-bit | about 29 GB | Legacy; withdrawn in 3.9 |
 
 Before loading a model, confirm that memory pressure is acceptable and no
 other local-model process is running:
@@ -49,6 +51,16 @@ swift run -c release NVMAIRepack \
 swift run -c release NVMAIRepack \
   --model qwen36-8bit \
   --output models/qwen3.6_35B_A3B_8Bit
+
+# Ornith 1.5 text model, 4-bit
+swift run -c release NVMAIRepack \
+  --model ornith15 \
+  --output models/ornith-1.5_35B_A3B_4Bit
+
+# Ornith 1.5 text model, 8-bit
+swift run -c release NVMAIRepack \
+  --model ornith15-8bit \
+  --output models/ornith-1.5_35B_A3B_8Bit
 ```
 
 If the download is interrupted, repeat the same command with `--resume`.
@@ -91,10 +103,11 @@ standard error.
 - CLI and scripts: `.build/release/NVMAICLI --help`
 - API and coding CLIs: [Local Server](OpenAI-Compatible-Server)
 
-The Mac app model preference accepts `qwen36` and `qwen36-8bit`:
+The Mac app model preference accepts `qwen36`, `qwen36-8bit`, `ornith15`, and
+`ornith15-8bit`:
 
 ```bash
-defaults write NVMAI model qwen36-8bit
+defaults write NVMAI model ornith15
 .build/release/NVMAIMac
 ```
 

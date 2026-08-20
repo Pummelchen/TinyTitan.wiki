@@ -25,7 +25,8 @@ re-download.
 
 ## Bounded expert streaming
 
-Qwen 3.6 uses 256 routed experts per layer and selects eight for each token.
+Qwen 3.6 and Ornith 1.5 use 256 routed experts per layer and select eight for
+each token.
 Shared weights remain resident. Routed expert weights are loaded into a bounded
 per-layer cache only when selected.
 
@@ -39,7 +40,7 @@ pool does not fit in memory.
 - **Prefill** processes the prompt in chunks, builds model state, and produces
   the first-token state. Larger chunks reduce repeated expert sweeps but need
   more temporary GPU memory.
-- **Decode** generates one token at a time. Each token runs Qwen's attention or
+- **Decode** generates one token at a time. Each token runs the model's attention or
   gated-DeltaNet path, routes to the active experts, combines the shared and
   routed branches, and evaluates the output head.
 - **KV state** uses FP16 and grows from 8,192 tokens as the request expands,
@@ -47,7 +48,7 @@ pool does not fit in memory.
 
 ## Prompt-state reuse
 
-The server can restore an exact compatible conversation prefix. Qwen snapshots
+The server can restore an exact compatible conversation prefix. Model snapshots
 include both full-attention KV rows and gated-DeltaNet recurrent state; restoring
 only KV would be incorrect. Entries are rejected when the model, runtime
 profile, context, template, tools, or prompt lineage differs.

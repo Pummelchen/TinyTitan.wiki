@@ -1,13 +1,13 @@
 # Features
 
-NVMAI is a native Swift 6 and Metal runtime for Qwen 3.6 35B-A3B on Apple
-Silicon.
+NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
+35B-A3B text models on Apple Silicon.
 
 ## Core capabilities
 
 | Area | What NVMAI provides |
 | --- | --- |
-| Models | Verified 4-bit and 8-bit Qwen 3.6 installations; 6-bit is legacy and no longer loads |
+| Models | Verified 4-bit and 8-bit Qwen 3.6 and text-only Ornith 1.5 installations; 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts instead of loading the full model into RAM |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
 | Context | Up to 262,144 prompt-plus-response tokens with FP16 KV state that grows on demand |
@@ -19,13 +19,13 @@ Silicon.
 
 ## Important limits
 
-- Text and function calls only; no image or audio input.
+- Text and function calls only; Ornith vision and audio input are not included.
 - One loaded model and one generated choice per server.
 - The local server has no remote authentication or TLS.
 - Tool calls are returned to the client; NVMAI never executes or authorizes
   tools itself.
-- Native MTP speculative decoding is optional and target-verified, but remains
-  experimental rather than the default path.
+- Native Qwen MTP speculative decoding is optional and target-verified, but
+  remains experimental. Ornith MTP is not yet supported.
 
 Start with [Getting Started](Getting-Started), then use
 [Runtime Controls](Runtime-Controls) only when the defaults do not fit the

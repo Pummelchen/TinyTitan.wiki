@@ -46,6 +46,16 @@ curl --silent http://127.0.0.1:8081/v1/chat/completions \
   }'
 ```
 
+For Ornith, point `--model` at its installed directory. The server derives
+`ornith-1.5-35b-a3b` from the verified manifest unless `--model-id` overrides
+it:
+
+```bash
+.build/release/NVMAIServer \
+  --model models/ornith-1.5_35B_A3B_4Bit \
+  --port 8081
+```
+
 ## Supported API
 
 | Endpoint | Purpose |
@@ -63,7 +73,7 @@ switching, batching, log probabilities, or structured-output enforcement.
 
 ## Launcher scripts
 
-The repository includes two helpers:
+The repository includes two Qwen-oriented helpers:
 
 - [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh)
   starts the server in the foreground and prints the client settings.
@@ -87,7 +97,7 @@ tools/server_launcher.sh opencode full 8 default think
 
 With no arguments, Enter selects `codex / full / 4 / default / think`.
 Launcher ports are 8081 for 4-bit and 8083 for 8-bit. `NVMAI_PORT` overrides
-the port.
+the port. Start Ornith manually with the command above.
 
 > [!WARNING]
 > The server helper replaces an NVMAI server already using its selected port.
@@ -102,8 +112,10 @@ Use this local provider information:
 | --- | --- |
 | Base URL | `http://127.0.0.1:8081/v1` |
 | API key | Any non-empty value when the client requires one |
-| Base model | `qwen3.6-35b-a3b` |
-| Chat-only alias | `qwen3.6-35b-a3b-fast` |
+| Qwen base model | `qwen3.6-35b-a3b` |
+| Qwen chat-only alias | `qwen3.6-35b-a3b-fast` |
+| Ornith base model | `ornith-1.5-35b-a3b` |
+| Ornith chat-only alias | `ornith-1.5-35b-a3b-fast` |
 
 Codex configuration:
 
@@ -123,8 +135,8 @@ configurations automatically; it does not replace their normal config homes.
 
 ## Base model or fast alias
 
-Use `qwen3.6-35b-a3b` for coding agents and tool loops. Use
-`qwen3.6-35b-a3b-fast` for direct questions.
+Use the selected model's base ID for coding agents and tool loops. Append
+`-fast` for direct questions.
 
 The fast alias uses the same weights but removes coding-CLI system prompts,
 tool definitions, tool history, and known reminder blocks before prefill. This

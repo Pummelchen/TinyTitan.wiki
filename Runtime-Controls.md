@@ -27,7 +27,7 @@ several GiB, so watch memory pressure.
 | --- | --- | --- | --- |
 | Server expert RAM | `--ram-budget 8G` or another positive size | 8 GiB | Derives 128 slots for 4-bit or 64 for 8-bit |
 | Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 64, 96, 128 | CLI/app: 64 | Explicit server slots override its RAM budget |
-| Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Qwen: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
+| Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
 | Bounded expert I/O | `NVMAI_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
 | Parallel expert fills | `NVMAI_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
