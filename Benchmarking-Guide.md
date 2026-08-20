@@ -38,7 +38,9 @@ The filtered hardware command omits serial numbers and hardware UUIDs.
 ## 3. Run a fixed case
 
 Use one discarded warmup, then three fresh-process measurements with the same
-command. This example uses greedy generation to remove sampling variation:
+command. Normal benchmark requests use the production policy: temperature
+0.6, Top-P 0.95, Top-K 20, and presence penalty 0.0. This example deliberately
+overrides temperature with greedy generation to remove sampling variation:
 
 ```bash
 .build/release/NVMAICLI \
@@ -61,8 +63,11 @@ python3 benchmark/coder_cli_benchmark.py --round features
 ```
 
 The feature round includes native Ornith MTP off/on for both target weight
-precisions. Review every saved answer; an exit code alone is not a quality
-result.
+precisions. Its ordinary feature cells use the production policy. The paired
+MTP cells override temperature to 0 because MTP currently requires pure-greedy
+generation; deterministic microbenchmarks do the same. Top-P, Top-K, and
+presence penalty remain explicit in those request payloads. Review every saved
+answer; an exit code alone is not a quality result.
 
 For a server or client benchmark, start one server first and reuse it for the
 entire fixed configuration. Do not restart between cache-warm requests unless

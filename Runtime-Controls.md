@@ -14,6 +14,7 @@ changing a load-time control.
 | Temperature | `--temperature` | 0.6 | `0` is greedy; positive values sample |
 | Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
 | Top-P | `--top-p` | 0.95 | Nucleus truncation |
+| Presence penalty | API `presence_penalty` | 0.0 | Neutral; nonzero values are not currently implemented |
 | Repetition penalty | `--repetition-penalty` | 1.0 | Penalizes repeated tokens |
 | Seed | `--seed` | Off | Reproducible sampling |
 | Stop text | `--stop` | None | Repeat the flag for multiple strings |
@@ -22,6 +23,9 @@ changing a load-time control.
 Native context supports up to 262,144 prompt-plus-response tokens. Enable YaRN
 to select 524,288 or 1,048,576 tokens; enabling it without `--max-context`
 selects 1M. Native RoPE remains the default.
+
+Temperature 0.6, Top-P 0.95, Top-K 20, and presence penalty 0.0 apply through
+the shared runtime to Qwen and Ornith at every supported weight precision.
 
 KV storage starts at 8,192 tokens and grows on demand. For the production
 Qwen/Ornith topology, full-length attention KV uses approximately:

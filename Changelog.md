@@ -14,8 +14,11 @@ complete source changes and assets.
   keeping draft experts SSD-streamed and bounded. Cross-model Qwen/Ornith
   pairings are rejected. MTP remains experimental and off by default because
   the first M3 benchmarks found no repeatable speedup.
-- Changed the Mac app, CLI, Chat Completions, and Responses API sampling
-  defaults to temperature `0.6` and Top-K `20`.
+- Standardized Mac app, CLI, Chat Completions, Responses API, decode-service,
+  and benchmark defaults across Qwen and Ornith quantizations: temperature
+  `0.6`, Top-P `0.95`, Top-K `20`, and presence penalty `0.0`. Nonzero presence
+  penalties remain unsupported; greedy correctness and MTP measurements still
+  override temperature to `0` explicitly.
 - Added 16-, 8-, and 4-bit KV-cache storage with 8-bit as the default. The
   cache remains bounded and grows on demand independently of model weight
   precision.
