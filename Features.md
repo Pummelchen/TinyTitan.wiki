@@ -1,63 +1,32 @@
 # Features
 
-NVMAI is a native Swift 6 and Metal inference runtime for Qwen 3.6 35B-A3B on
-Apple M1-M5 systems.
+NVMAI is a native Swift 6 and Metal runtime for Qwen 3.6 35B-A3B on Apple
+Silicon.
 
-- Native Swift 6 and Metal inference, without wrapping MLX or llama.cpp.
-- Qwen 3.6 35B-A3B support with pinned MLX Community 4-bit and 8-bit
-  checkpoints and a streaming `.gturbo` repacker.
-- Bounded-memory expert streaming: common weights and runtime state stay
-  resident while routed experts are read from SSD as needed.
-- Qwen's hybrid architecture: 30 gated-DeltaNet layers, 10 full-attention
-  layers, 256 routed experts per layer with top-8 routing, and a shared expert.
-- Native Mac app, command-line interface, installer/verifier, and an
-  OpenAI-compatible loopback server with JSON and SSE streaming.
-- ChatML conversations, function-tool calls, sampling controls, runtime
-  diagnostics, and 4K through 256K context settings using FP16 KV state.
-- Exact multi-prefix inference-state reuse with bounded live/RAM caching and an
-  optional persistent SSD tier. Qwen snapshots include both full-attention KV
-  and gated-DeltaNet recurrent state.
-- Native streaming-aware Qwen MTP speculative decode with target-verified
-  greedy output:
-  a reusable 4-bit one-layer sidecar shares the target embedding/head, streams
-  only top-8 draft experts, verifies two tokens through batched target prefill,
-  and defaults to a strict 384 MiB incremental memory budget.
-- Apple Silicon prefill controls up to 4,096 tokens per chunk, with the
-  Qwen default set to 4,096 from measurements on the base M3.
-- Parallel expert pread fills across the idle CPU cores: the decode's expert
-  fetch is single-flight, so the cache-miss fills run concurrently on a
-  mostly-idle machine — measured +28% decode on the 4-bit M3 (9.98 -> 12.80
-  tok/s on 512-token generations). Disable with `NVMAI_PARALLEL_IO=0`.
-- Bounded expert reads bypass the OS page cache by default. The server derives
-  its slot count from an 8 GiB RAM budget—128 slots for 4-bit and 64 for
-  8-bit—while `--expert-cache-slots` remains available as an explicit override.
-- Per-kernel GPU diagnostics: `NVMAI_KERNEL_STATS=1` logs each decode
-  command buffer's GPU span by role (attention block vs router vs head vs
-  MoE) in the server footer, and `NVMAI_RUNNER_STATS=1` adds the per-token
-  stage split (cb1/IO/cb2/head/rdadvise).
-- Apple M1-M5 target compatibility.
+## Core capabilities
 
-## What NVMAI added
-
-NVMAI is a focused fork of
-[drumih/turbo-fieldfare](https://github.com/drumih/turbo-fieldfare). The
-original project provides the bounded-memory inference architecture, streaming
-expert runtime, installer, CLI, Mac app, and local server on which this fork is
-built. The foundational Qwen 3.6 35B-A3B integration came from
-[upstream pull request #29](https://github.com/drumih/turbo-fieldfare/pull/29),
-authored by [NeelM0906](https://github.com/NeelM0906). NVMAI merges that
-contribution and extends it with the additions below.
-
-| Area | Addition |
+| Area | What NVMAI provides |
 | --- | --- |
-| Quantization | Supports complete 4-bit and 8-bit repacking, loading, decode, shared/routed expert, output-head, and chunked-prefill paths. Historical 6-bit support was withdrawn in 3.9. |
-| Higher-bit prefill | Added affine 8-bit Metal kernels, final-row output support, routed-expert fixes, and regression tests covering prefill-to-decode continuity. |
-| Context | Raised the server, CLI, and app ceiling to Qwen's full 262,144-token window while retaining 4K through 128K options. |
-| Apple Silicon tuning | Added larger Qwen prefill chunks, M3 measurements and defaults, runtime controls, and memory/phase diagnostics while retaining the M1-M5 target. |
-| Swift | Moved the package to Swift tools 6.3 and Swift 6 language mode; the current validated toolchain is Apple Swift 6.3.3. |
-| Prompt reuse | Added exact multi-prefix live/RAM/SSD inference-state caching with compatibility checks, atomic persistence, bounded LRU eviction, integrity validation, and cache-usage reporting. |
-| Native MTP | Added a pinned tensor-only MTP sidecar repacker, shared 4/8-bit target embedding/head binding, 4-bit router support, 32-row streaming draft prefill, two-token target verification, bounded draft KV, acceptance metrics, and KV/Gated-DeltaNet rollback. |
-| Validation | Added higher-bit kernel/runtime tests, state-snapshot tests, persistent-cache tests, and the reproducible coding-agent stress benchmark. |
+| Models | Verified 4-bit and 8-bit Qwen 3.6 installations; 6-bit is legacy and no longer loads |
+| Memory | Bounded SSD streaming for routed experts instead of loading the full model into RAM |
+| Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
+| Context | Up to 262,144 prompt-plus-response tokens with FP16 KV state that grows on demand |
+| Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and optional reasoning |
+| Prompt reuse | Exact live and multi-prefix state reuse, with an optional private SSD cache |
+| API | Chat Completions and Responses APIs, JSON/SSE streaming, and function-tool calls |
+| Coding clients | Launch helpers for Codex, Qwen Code, and OpenCode; a chat-only fast alias reduces agent-prompt prefill |
+| Residency | Optional lazy model loading, idle unload, and manual unload |
 
-See the [Optimization Journey](Optimization-Journey) for the measurement
-history behind the defaults above.
+## Important limits
+
+- Text and function calls only; no image or audio input.
+- One loaded model and one generated choice per server.
+- The local server has no remote authentication or TLS.
+- Tool calls are returned to the client; NVMAI never executes or authorizes
+  tools itself.
+- Native MTP speculative decoding is optional and target-verified, but remains
+  experimental rather than the default path.
+
+Start with [Getting Started](Getting-Started), then use
+[Runtime Controls](Runtime-Controls) only when the defaults do not fit the
+workload.

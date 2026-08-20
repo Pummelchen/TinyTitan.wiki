@@ -1,157 +1,85 @@
 # Benchmarking Guide
 
-NVMAI's community benchmark uses three chat-framed generation cases:
-a short explanation, a medium design review, and a long document synthesis.
-They exercise different prompt lengths and require coherent text that reaches
-the end of the model turn. A repeating calibration prompt is not a valid speed
-result because repeated expert choices can make decode artificially fast.
+Use this guide for a small, reproducible NVMAI measurement. Do not compare a
+result with another row unless the model, prompt, generated tokens, settings,
+and stop condition match.
 
-Submitted measurements are listed under
-[Community results](#community-results).
+## 1. Prepare
 
-The frozen prompts are in the source repository under
-[`benchmark-prompts/real-generation-v1/`](https://github.com/Pummelchen/NVMAI/tree/main/benchmark-prompts/real-generation-v1).
-Runs use the app sampling defaults with fixed seeds: temperature `0.2`, Top-K
-`64`, Top-P `0.95`, a 4,096-token context, and up to 1,024 generated tokens.
-
-## Prepare the Mac
-
-Use Apple Swift 6.3.3. The package manifest requires SwiftPM 6.3 and compiles
-all targets in Swift 6 language mode.
-
-Install the model with [Getting Started](Getting-Started),
-connect a laptop to power, turn off Low Power Mode, quit other demanding apps,
-and build the release CLI:
+- Connect a laptop to power and disable Low Power Mode.
+- Quit unrelated heavy workloads.
+- Use a completed, verified model installation.
+- Check memory pressure and require an empty model-process check.
 
 ```bash
-swift build -c release --product TurboFieldfareCLI
+memory_pressure -Q
+pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
-Confirm that no other model process is running:
+Do not kill an existing process merely to run a benchmark. Build once:
 
 ```bash
-pgrep -fl 'TurboFieldfareServer|TurboFieldfareMac|TurboFieldfareDecodeService|TurboFieldfareCLI|TurboFieldfarePackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+swift build -c release
 ```
 
-Continue only when that command prints nothing.
-
-## Record the machine
+## 2. Record the environment
 
 ```bash
-mkdir -p benchmark-results/system benchmark-results/warmup benchmark-results/measured
-{
-  git status --short
-  git rev-parse HEAD
-  sw_vers
-  swift --version
-  system_profiler SPHardwareDataType |
-    awk -F': ' '/Model Name|Model Identifier|Chip|Total Number of Cores|Memory/ { print $1 ": " $2 }'
-  shasum -a 256 nvmai/qwen3.6_35B_A3B_4Bit/manifest.json
-  shasum -a 256 benchmark-prompts/real-generation-v1/*.json
-} 2>&1 | tee benchmark-results/system/system.txt
+git rev-parse HEAD
+git status --short
+sw_vers
+swift --version
+system_profiler SPHardwareDataType |
+  awk -F': ' '/Model Name|Model Identifier|Chip|Total Number of Cores|Memory/ { print $1 ": " $2 }'
 ```
 
-Review the system file before sharing it. The filtered hardware command omits
-the serial number and hardware UUID.
+The filtered hardware command omits serial numbers and hardware UUIDs.
 
-## Run the cases
+## 3. Run a fixed case
 
-Run one discarded warmup for each case:
+Use one discarded warmup, then three fresh-process measurements with the same
+command. This example uses greedy generation to remove sampling variation:
 
 ```bash
-for case_seed in \
-  short-explanation:20260721 \
-  medium-review:20260722 \
-  long-synthesis:20260723; do
-  case_id="${case_seed%%:*}"
-  seed="${case_seed##*:}"
-  .build/release/TurboFieldfareCLI \
-    --model nvmai/qwen3.6_35B_A3B_4Bit \
-    --messages-file "benchmark-prompts/real-generation-v1/${case_id}.json" \
-    --max-new 1024 \
-    --max-context 4096 \
-    --temperature 0.2 \
-    --top-k 64 \
-    --top-p 0.95 \
-    --seed "$seed" \
-    > "benchmark-results/warmup/${case_id}.stdout" \
-    2> "benchmark-results/warmup/${case_id}.stderr"
-done
+.build/release/NVMAICLI \
+  --model models/qwen3.6_35B_A3B_4Bit \
+  --prompt "Explain what a mutex is and when you would use one." \
+  --max-new 96 \
+  --max-context 4096 \
+  --temperature 0 \
+  --seed 1234
 ```
 
-Then run the three measured cases in fresh processes:
+Run only one model process at a time. Preserve standard output and the complete
+standard-error footer for every measured run.
 
-```bash
-for case_seed in \
-  short-explanation:20260721 \
-  medium-review:20260722 \
-  long-synthesis:20260723; do
-  case_id="${case_seed%%:*}"
-  seed="${case_seed##*:}"
-  .build/release/TurboFieldfareCLI \
-    --model nvmai/qwen3.6_35B_A3B_4Bit \
-    --messages-file "benchmark-prompts/real-generation-v1/${case_id}.json" \
-    --max-new 1024 \
-    --max-context 4096 \
-    --temperature 0.2 \
-    --top-k 64 \
-    --top-p 0.95 \
-    --seed "$seed" \
-    > "benchmark-results/measured/${case_id}.stdout" \
-    2> "benchmark-results/measured/${case_id}.stderr"
-done
+For a server or client benchmark, start one server first and reuse it for the
+entire fixed configuration. Do not restart between cache-warm requests unless
+server startup is the behavior being measured.
 
-grep -h '^\[stop=' benchmark-results/measured/*.stderr |
-  tee benchmark-results/summary.txt
-```
+## 4. Check the output
 
-Every measured footer must say `stop=endOfTurn`. Read the three output files as
-well: reject the result if an answer loops, repeats a block, or ends incomplete.
-Report the prompt and generated token counts from each footer because different
-output tokens create a different routing workload.
+A usable result must:
 
-The commands above use the 4-bit installation. To measure 8-bit,
-replace the model path consistently and report the quantization. Never combine
-rows from different quantizations into one result.
+- exit successfully;
+- finish at a normal end-of-turn or the declared token limit;
+- contain coherent, complete text without a repetition loop; and
+- report prompt tokens, generated tokens, prefill or TTFT, and decode rate.
 
-## Report the result
+Do not replace a failed result with a new baseline. Record the failure and its
+exact command.
 
-Open an issue titled `Benchmark: <chip>, <memory>, <macOS version>` and include:
+## 5. Report
 
-- `benchmark-results/system/system.txt`;
-- `benchmark-results/summary.txt`;
-- the three measured stdout and stderr files;
-- energy mode, whether the Mac was connected to power, and any other active
-  workload; and
-- any output-quality problem or protocol change.
+Include:
 
-Compare rows only when the case, prompt tokens, generated tokens, settings, and
-stop reason match. The [reference M5 range](Benchmarks#m5-measured-decode)
-uses controlled non-repeating continuations for stable token-for-token
-measurement, while this public protocol checks autonomous product generation.
+- commit SHA and clean/dirty status;
+- Mac model, chip, RAM, macOS, and Swift version;
+- quantization and model-installation path;
+- exact command and exit code;
+- power mode, memory pressure, and other active workloads;
+- complete timing footer and output-quality result; and
+- every deviation from this protocol.
 
-## Community results
-
-These measurements were submitted by GitHub users. They are collected here
-for reference, not as a controlled hardware comparison.
-Prompt length, generated tokens, storage, cache state, and the number of runs
-all affect decode speed.
-
-| Source | Mac | Memory | Storage | Prompt / generated tokens | Decode | Measurement |
-| --- | --- | ---: | --- | ---: | ---: | --- |
-| [Felix Li](https://github.com/dt1dr) · [issue #37](https://github.com/drumih/turbo-fieldfare/issues/37) | M1 Pro MacBook Pro | 16 GB | Internal SSD | 61 / 511 | 9.477 tok/s | One submitted run |
-| [Felix Li](https://github.com/dt1dr) · [issue #37](https://github.com/drumih/turbo-fieldfare/issues/37) | M1 Pro MacBook Pro | 16 GB | Internal SSD | 430 / 669 | 8.576 tok/s | One submitted run |
-| [Felix Li](https://github.com/dt1dr) · [issue #37](https://github.com/drumih/turbo-fieldfare/issues/37) | M1 Pro MacBook Pro | 16 GB | Internal SSD | 3,015 / 604 | 7.805 tok/s | One submitted run |
-| [Benjamin Schilling](https://github.com/benjamin-schilling) · [issue #27](https://github.com/drumih/turbo-fieldfare/issues/27) | M3 Pro MacBook Pro | 18 GB | Internal SSD | 61 / 516 | 19.09 tok/s | One submitted run |
-| [Benjamin Schilling](https://github.com/benjamin-schilling) · [issue #27](https://github.com/drumih/turbo-fieldfare/issues/27) | M3 Pro MacBook Pro | 18 GB | Internal SSD | 430 / 780 | 16.50 tok/s | One submitted run |
-| [Benjamin Schilling](https://github.com/benjamin-schilling) · [issue #27](https://github.com/drumih/turbo-fieldfare/issues/27) | M3 Pro MacBook Pro | 18 GB | Internal SSD | 3,015 / 617 | 13.88 tok/s | One submitted run |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | Internal 256 GB SSD | 61 / 516 | 11.38 tok/s | Median of five runs |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | Internal 256 GB SSD | 430 / 780 | 8.43 tok/s | Median of five runs |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | Internal 256 GB SSD | 3,015 / 617 | 8.58 tok/s | Median of five runs |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | External Samsung 990 Pro | 61 / 516 | 11.53 tok/s | Median of five runs |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | External Samsung 990 Pro | 430 / 780 | 10.79 tok/s | Median of five runs |
-| [22f](https://github.com/22f) · [issue #23](https://github.com/drumih/turbo-fieldfare/issues/23) | M4 Mac mini | 16 GB | External Samsung 990 Pro | 3,015 / 617 | 11.21 tok/s | Median of five runs |
-
-These submissions use the public community prompts and generate until the end
-of the model turn. Compare rows only when the prompt and generated-token counts
-match.
+Use medians only across truly identical successful runs. Results are
+measurements of that machine and configuration, not performance ceilings.

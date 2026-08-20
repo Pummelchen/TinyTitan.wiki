@@ -1,33 +1,32 @@
 # Getting Started
 
-This guide installs one Qwen 3.6 35B-A3B quantization and verifies it with the
-CLI. Use the 4-bit model first unless you have a specific quality requirement:
-it uses the least disk space and is the fastest measured option on the base M3.
+Use the 4-bit model first. It is the smallest and fastest supported option;
+choose 8-bit only when its higher weight fidelity is worth the extra storage
+and lower decode speed.
 
 ## 1. Check the Mac
 
-You need Apple Silicon, macOS 26 or later, Xcode 26, Swift 6.3.3 or a newer
-compatible toolchain, and enough free SSD space for the selected installation.
+You need Apple Silicon, macOS 26+, Swift 6.3+, and enough free internal SSD
+space.
 
-| Quantization | Installed size | M3 decode reference | Practical choice |
-| --- | ---: | ---: | --- |
-| 4-bit | about 19.55 GB | 12.41 tok/s | Fastest and smallest |
-| 8-bit | about 37.8 GB | 5.31 tok/s | Highest fidelity; slowest measured |
+| Model | Installed size | Status |
+| --- | ---: | --- |
+| 4-bit | about 19.5 GB | Recommended |
+| 8-bit | about 37.8 GB | Supported, slower |
+| 6-bit | about 29.1 GB | Legacy; withdrawn in 3.9 |
 
-Six-bit support was withdrawn in 3.9. Existing 6-bit installations are not
-corrupt, but the current runtime will not load them; install 4-bit or 8-bit.
-
-Before loading a model, confirm that memory pressure is acceptable and that no
-other NVMAI, TurboFieldfare (upstream), MLX, or local-model process is active.
+Before loading a model, confirm that memory pressure is acceptable and no
+other local-model process is running:
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|mlx_lm|mlx-lm'
+pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
-Do not start a second model process. Stop only a process that you launched.
+Continue only when the process check prints nothing. Do not terminate a process
+you did not start.
 
-## 2. Build NVMAI
+## 2. Build
 
 ```bash
 git clone https://github.com/Pummelchen/NVMAI.git
@@ -35,88 +34,80 @@ cd NVMAI
 swift build -c release
 ```
 
-## 3. Install one quantization
+## 3. Install a model
 
-The repacker downloads verified ranges directly into `.gturbo`; it does not
-stage a second complete checkpoint. Pick one command:
+The installer streams verified ranges directly into the final `.gturbo`
+directory; it does not stage a second full checkpoint.
 
 ```bash
-# 4-bit
+# Recommended 4-bit model
 swift run -c release NVMAIRepack \
   --model qwen36 \
-  --output nvmai/qwen3.6_35B_A3B_4Bit
+  --output models/qwen3.6_35B_A3B_4Bit
 
-# 8-bit
+# Optional 8-bit model
 swift run -c release NVMAIRepack \
   --model qwen36-8bit \
-  --output nvmai/qwen3.6_35B_A3B_8Bit
+  --output models/qwen3.6_35B_A3B_8Bit
 ```
 
-Optional native MTP acceleration uses one reusable tensor-only sidecar for both
-supported target quantizations:
+If the download is interrupted, repeat the same command with `--resume`.
+Use `HF_TOKEN` only when Hugging Face explicitly requests authentication.
+
+To discard an incomplete installation:
 
 ```bash
 swift run -c release NVMAIRepack \
-  --model qwen36-mtp \
-  --output nvmai/qwen3.6_35B_A3B_MTP_4Bit
+  --discard-partial \
+  --output models/qwen3.6_35B_A3B_4Bit
 ```
 
-The sidecar is about 475 MB at the source. It does not duplicate the target's
-embedding, LM head, or tokenizer.
+## 4. Verify and run
 
-If an install is interrupted, repeat its command with `--resume`. Set
-`HF_TOKEN` only when Hugging Face explicitly requires authentication.
-
-Verify the completed installation without loading it:
+Verify without loading the model:
 
 ```bash
 swift run -c release NVMAIRepack \
   --verify-install \
-  --input-gturbo nvmai/qwen3.6_35B_A3B_4Bit
+  --input-gturbo models/qwen3.6_35B_A3B_4Bit
 ```
 
-Use the path matching your selected quantization.
-
-## 4. Run a CLI smoke test
+Run a deterministic smoke test:
 
 ```bash
 .build/release/NVMAICLI \
-  --model nvmai/qwen3.6_35B_A3B_4Bit \
+  --model models/qwen3.6_35B_A3B_4Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
-  --max-context 4096 \
   --temperature 0
 ```
 
-Generated text appears on standard output and the timing footer on standard
-error. A successful run should end normally and report generated-token and
-decode timing.
+Text is written to standard output; timing and token counts are written to
+standard error.
 
 ## 5. Choose an interface
 
-- For OpenCode and API clients, continue with
-  [OpenAI-Compatible Server](OpenAI-Compatible-Server).
-- For interactive local use, build the complete package and launch
-  `.build/release/NVMAIMac`.
-- For scripts and controlled measurements, continue using
-  `NVMAICLI` and read [Runtime Controls](Runtime-Controls).
+- Mac app: `.build/release/NVMAIMac`
+- CLI and scripts: `.build/release/NVMAICLI --help`
+- API and coding CLIs: [Local Server](OpenAI-Compatible-Server)
 
-The Mac app selects its model through the `NVMAI` preference. For example,
-select 8-bit before launching it:
+The Mac app model preference accepts `qwen36` and `qwen36-8bit`:
 
 ```bash
 defaults write NVMAI model qwen36-8bit
 .build/release/NVMAIMac
 ```
 
-Valid Qwen values are `qwen36` and `qwen36-8bit`.
+## If the model directory moves
 
-## Common problems
+The verified receipt is bound to the absolute installation path. Moving or
+renaming the directory causes `trusted receipt invalid: model directory
+mismatch`; it does not mean the model is corrupt. Reissue the receipt in place:
 
-| Symptom | Check |
-| --- | --- |
-| Install will not resume | Use the same `--model` and `--output` values as the interrupted run. |
-| Model process exits during load | Check `memory_pressure -Q`, free disk space, and whether another model process is active. |
-| API client stays in “Thinking” | Use the explicit NVMAI OpenCode profile and inspect server request/prefill diagnostics. |
-| First token is slow | Long prompts require prefill; use exact prompt-state reuse for repeated prefixes. |
-| The 8-bit model is unexpectedly slow | It reads more expert data from SSD per generated token than 4-bit. |
+```bash
+swift run -c release NVMAIRepack \
+  --verify-install \
+  --input-gturbo /new/path/to/model
+```
+
+Never hand-edit `verified-install.json`.

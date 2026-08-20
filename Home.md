@@ -1,58 +1,42 @@
 # NVMAI Wiki
 
-NVMAI is a native Swift and Metal runtime for **Qwen 3.6 35B-A3B** on Apple
-Silicon. It supports pinned 4-bit and 8-bit MLX Community checkpoints,
-converts them to the SSD-streaming `.gturbo` format, and runs them through a
-Mac app, command-line interface, or loopback OpenAI-compatible API.
+NVMAI runs **Qwen 3.6 35B-A3B** locally on Apple Silicon using native Swift,
+Metal, and SSD-streamed mixture-of-experts weights. It provides a Mac app, a
+CLI, and a loopback OpenAI-compatible server.
 
-This Wiki is the canonical documentation for
-[Pummelchen/NVMAI](https://github.com/Pummelchen/NVMAI). Start with
-[Getting Started](Getting-Started), then use the sidebar for task-oriented
-guides and engineering references.
+> [!IMPORTANT]
+> Current releases support 4-bit and 8-bit Qwen installations. Six-bit support
+> was withdrawn in 3.9. Ornith 1.5 is a roadmap target, not yet a supported
+> runtime model.
 
-> **Is NVMAI at the physical limit of Apple Silicon?** On the 24 GB class it
-> is at the limit of the *configuration* — SSD-streaming an expert pool that
-> does not fit in RAM — not the chip's compute or memory bandwidth. Decode
-> extracts ~43 GB/s of a ~100 GB/s DRAM interface because expert reads are
-> served from the internal SSD at ~3.4 GB/s (its measured scattered-read
-> ceiling). Faster storage or a resident pool, not more parallelism, is what
-> would move the number. See
-> [Qwen 3.6 Performance](Qwen-3.6-Performance) and the
-> [FAQ](FAQ).
->
-> NVMAI minimizes resident model memory by keeping routed experts on SSD and
-> loading only the experts selected for each token. Quantization, prompt
-> length, SSD performance, memory pressure, and host load all affect speed.
+## Start here
 
-## Choose a path
+1. Check the requirements and install a model with [Getting Started](Getting-Started).
+2. Run a local prompt with `NVMAICLI` or launch `NVMAIMac`.
+3. To connect Codex, Qwen Code, OpenCode, or another client, use the
+   [local server guide](OpenAI-Compatible-Server).
+4. Keep the defaults first; change them only with [Runtime Controls](Runtime-Controls).
 
-| Goal | Read |
+## Guides
+
+| Goal | Page |
 | --- | --- |
-| Install and run Qwen locally | [Getting Started](Getting-Started) |
-| Connect OpenCode or another OpenAI client | [OpenAI-Compatible Server](OpenAI-Compatible-Server) |
-| Select context, sampling, cache, and prefill settings | [Runtime Controls](Runtime-Controls) |
-| Understand SSD streaming and Qwen's hybrid layers | [System Design](System-Design) |
-| Compare current and historical performance | [Benchmarks](Benchmarks) |
-| Reproduce a result | [Benchmarking Guide](Benchmarking-Guide) |
-| Review accepted and rejected optimizations | [Optimization Journey](Optimization-Journey) |
+| Install and run NVMAI | [Getting Started](Getting-Started) |
+| See supported capabilities | [Features](Features) |
+| Start the API or a coding CLI | [Local Server](OpenAI-Compatible-Server) |
+| Choose context, sampling, and memory settings | [Runtime Controls](Runtime-Controls) |
+| Understand the runtime | [System Design](System-Design) |
+| Read or reproduce measurements | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
+| Solve common problems | [FAQ](FAQ) |
+| Review releases | [Changelog](Changelog) |
 
-## Supported platform
+## Requirements
 
 - Apple M1 through M5
-- macOS 26 or later with Metal 4
-- Apple Swift 6.3.3 or a newer compatible toolchain
-- Qwen 3.6 35B-A3B in 4-bit or 8-bit quantization; 6-bit was withdrawn in 3.9
-- Text and function-tool-call generation; no image or audio input
-- Context choices from 4K through Qwen's full 262,144-token window using FP16
-  KV state
+- macOS 26 or later
+- Swift 6.3 or later
+- SSD space for a 19.5 GB 4-bit or 37.8 GB 8-bit installation
+- One model process at a time
 
-The server binds to `127.0.0.1` and intentionally has no authentication or
-TLS. Never expose it through a proxy or tunnel.
-
-## Attribution
-
-NVMAI is a focused fork of
-[drumih/turbo-fieldfare](https://github.com/drumih/turbo-fieldfare). The
-foundational Qwen integration was authored by
-[NeelM0906](https://github.com/NeelM0906) in
-[upstream pull request #29](https://github.com/drumih/turbo-fieldfare/pull/29).
+The server binds only to `127.0.0.1` and has no authentication or TLS. Never
+proxy, tunnel, or expose it to another host.
