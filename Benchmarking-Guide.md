@@ -76,6 +76,22 @@ generation; deterministic microbenchmarks do the same. Top-P, Top-K, and
 presence penalty remain explicit in those request payloads. Review every saved
 answer; an exit code alone is not a quality result.
 
+To compare Concise Mode on real Python and Swift tool loops, plus a bounded
+self-scaffolding workflow, run:
+
+```bash
+python3 benchmark/ornith_concise_tool_ab.py
+```
+
+This A/B uses the same Ornith 4-bit production profile and changes only
+Concise Mode. Rendered reasoning is off, matching the coding-client benchmark,
+so it does not hide the variable behind a second prompt-mode change. Tool
+execution is restricted to an isolated directory below `.build`; generated
+programs are re-run on held-out inputs. The report distinguishes a correct
+artifact from a completed agent workflow. This test measures whether Ornith can
+participate in a self-scaffolding data-generation loop—it does not train or
+update the model during inference.
+
 For a server or client benchmark, start one server first and reuse it for the
 entire fixed configuration. Do not restart between cache-warm requests unless
 server startup is the behavior being measured.

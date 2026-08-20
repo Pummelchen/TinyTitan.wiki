@@ -134,6 +134,36 @@ Top-K `64`, Top-P `0.95`, and up to 128 generated tokens:
 Prompt-state reuse reduced follow-up prefill and time to first token. It did not
 increase steady-state decode speed.
 
+## Ornith Concise Mode tool qualification
+
+On 2026-08-21, Ornith 1.5 35B 4-bit was tested from runtime commit
+[`aac2ba5`](https://github.com/Pummelchen/NVMAI/commit/aac2ba5), using the harness
+committed as [`022240c`](https://github.com/Pummelchen/NVMAI/commit/022240c), on
+the same M3/24 GB machine with native 262K context, multi-prefix cache
+(256 MiB), an 8 GiB expert cache, 8-bit KV, MTP off, the base model alias, and
+the production sampling policy. Rendered reasoning was off so Concise Mode was
+the only changed variable.
+
+| Case | Concise ON | Concise OFF |
+| --- | --- | --- |
+| Ordinary Swift parser | Passed and ended cleanly in 117 s / 6 calls | Correct file in 221 s / 12 calls, but hit the turn limit |
+| Unicode Swift slugger | Failed held-out diacritic case | Failed to compile |
+| Python statistics tool | Missed held-out empty-array fields | Correct file, but hit the turn limit |
+| Cross-language self-scaffold | Incomplete after useful curriculum/scaffold progress | Incomplete after repeated invalid write arguments |
+
+Across the four single-run qualification cases, Concise ON produced one
+correct artifact and the only clean end-to-end completion. Concise OFF produced
+two correct artifacts, but completed no workflow before the 12-turn limit. OFF
+used 12,024 completion tokens and 1,906 seconds versus 7,615 tokens and 1,251
+seconds for ON—about 58% more output and 52% more wall time.
+
+Keep Concise Mode on for normal interactive coding and tool use. For offline
+self-improvement data generation, neither mode is reliable as one autonomous
+loop: use explicit proposal, scaffold, solution, execution, hidden-evaluation,
+and reflection stages. Concise OFF can be useful for a separate critic/test
+generation pass, while Concise ON is better for the execution loop. These are
+behavioral qualification samples, not multi-run performance medians.
+
 ## Fast alias latency
 
 The same M3 asked “What is the capital of France?” through three coding CLIs.
