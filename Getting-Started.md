@@ -95,7 +95,9 @@ Run a deterministic smoke test:
 ```
 
 Text is written to standard output; timing and token counts are written to
-standard error.
+standard error. The live KV cache defaults to 8-bit regardless of whether the
+installed weights are 4-bit or 8-bit. See [Runtime Controls](Runtime-Controls)
+for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 
 ## 5. Choose an interface
 

@@ -11,6 +11,12 @@ complete source changes and assets.
   and Ornith MTP are deferred.
 - Changed the Mac app, CLI, Chat Completions, and Responses API sampling
   defaults to temperature `0.6` and Top-K `20`.
+- Added 16-, 8-, and 4-bit KV-cache storage with 8-bit as the default. The
+  cache remains bounded and grows on demand independently of model weight
+  precision.
+- Added optional YaRN context scaling for 512K and 1M contexts. Native RoPE is
+  still the default; YaRN defaults to 1M when enabled and currently excludes
+  MTP.
 
 ## 3.9 — Streaming and memory
 

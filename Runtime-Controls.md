@@ -8,7 +8,9 @@ changing a load-time control.
 | Control | CLI | Default | Use |
 | --- | --- | ---: | --- |
 | Response limit | `--max-new` | 1,024 | Maximum generated tokens |
-| Context | `--max-context` | CLI/app: 4K; server: 256K ceiling | Prompt plus response capacity |
+| Context scaling | `--rope-scaling none|yarn` | `none` | Native RoPE or extended YaRN RoPE |
+| Context | `--max-context` | Native: CLI/app 4K, server 256K; YaRN: 1M | Prompt plus response capacity |
+| KV cache | `--kv-bits 16|8|4` | 8-bit | Attention-cache precision; independent of model weight precision |
 | Temperature | `--temperature` | 0.6 | `0` is greedy; positive values sample |
 | Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
 | Top-P | `--top-p` | 0.95 | Nucleus truncation |
@@ -17,9 +19,39 @@ changing a load-time control.
 | Stop text | `--stop` | None | Repeat the flag for multiple strings |
 | Concise answers | `--concise` | Off | Adds the shorter-answer system prompt |
 
-The 256K context setting is a ceiling, not an up-front allocation. FP16 KV
-storage begins at 8,192 tokens and grows as needed. Long requests can still use
-several GiB, so watch memory pressure.
+Native context supports up to 262,144 prompt-plus-response tokens. Enable YaRN
+to select 524,288 or 1,048,576 tokens; enabling it without `--max-context`
+selects 1M. Native RoPE remains the default.
+
+KV storage starts at 8,192 tokens and grows on demand. For the production
+Qwen/Ornith topology, full-length attention KV uses approximately:
+
+| Context | 16-bit KV | 8-bit KV | 4-bit KV |
+| ---: | ---: | ---: | ---: |
+| 512K | 10.0 GiB | 5.31 GiB | 2.81 GiB |
+| 1M | 20.0 GiB | 10.63 GiB | 5.63 GiB |
+
+Use 4-bit KV when 1M must fit on a 24 GB Mac. The model weights keep their
+installed 4-bit or 8-bit format; `--kv-bits` changes only the live attention
+cache. YaRN changes RoPE extrapolation and can affect quality beyond the native
+window. It is not currently compatible with MTP.
+
+Examples:
+
+```bash
+# Native context with the default 8-bit KV cache
+.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_4Bit \
+  --prompt "Summarize this code" --max-context 262144
+
+# 1M YaRN with 4-bit KV; omit --max-context because 1M is the YaRN default
+.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_4Bit \
+  --prompt "Summarize this code" --rope-scaling yarn --kv-bits 4
+
+# Explicit 512K YaRN
+.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
+  --prompt "Summarize this code" --rope-scaling yarn \
+  --max-context 524288 --kv-bits 8
+```
 
 ## Model loading and I/O
 
@@ -40,6 +72,8 @@ measure on the target Mac.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
+| `--rope-scaling` | `none` | Select native RoPE or YaRN |
+| `--kv-bits` | 8 | Select 16-, 8-, or 4-bit KV storage |
 | `--queue-limit` | 4 | Maximum queued requests while one generation runs |
 | `--prompt-cache-mode` | `multi-prefix` | `off`, `single-prefix`, or `multi-prefix` state reuse |
 | `--prompt-cache-entries` | 4 | Retained prefix count |

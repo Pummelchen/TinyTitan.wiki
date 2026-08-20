@@ -50,6 +50,15 @@ can add memory pressure without helping. The server's 8 GiB default derives
 It stores and reads more expert data per generated token. Its value is higher
 weight fidelity, not throughput.
 
+## How do I enable 512K or 1M context?
+
+Enable YaRN with `--rope-scaling yarn`. It selects 1M by default; add
+`--max-context 524288` for 512K. Native RoPE remains capped at 262,144 tokens.
+The KV cache defaults to 8-bit and is independent of the installed model's
+weight precision. At 1M, use `--kv-bits 4` on a memory-constrained Mac. YaRN
+cannot currently be combined with MTP. See [Runtime Controls](Runtime-Controls)
+for commands and memory estimates.
+
 ## The model stopped loading after I moved it. Is it corrupt?
 
 Usually not. The receipt is bound to the original absolute path. Reissue it in

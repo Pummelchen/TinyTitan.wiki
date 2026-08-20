@@ -10,7 +10,7 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 | Models | Verified 4-bit and 8-bit Qwen 3.6 and text-only Ornith 1.5 installations; 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts instead of loading the full model into RAM |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
-| Context | Up to 262,144 prompt-plus-response tokens with FP16 KV state that grows on demand |
+| Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
 | Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and optional reasoning |
 | Prompt reuse | Exact live and multi-prefix state reuse, with an optional private SSD cache |
 | API | Chat Completions and Responses APIs, JSON/SSE streaming, and function-tool calls |
@@ -25,7 +25,8 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 - Tool calls are returned to the client; NVMAI never executes or authorizes
   tools itself.
 - Native Qwen MTP speculative decoding is optional and target-verified, but
-  remains experimental. Ornith MTP is not yet supported.
+  remains experimental. Ornith MTP is not yet supported, and MTP cannot be
+  combined with YaRN.
 
 Start with [Getting Started](Getting-Started), then use
 [Runtime Controls](Runtime-Controls) only when the defaults do not fit the

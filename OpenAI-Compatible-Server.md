@@ -48,13 +48,26 @@ curl --silent http://127.0.0.1:8081/v1/chat/completions \
 
 For Ornith, point `--model` at its installed directory. The server derives
 `ornith-1.5-35b-a3b` from the verified manifest unless `--model-id` overrides
-it:
+it. KV cache precision defaults to 8-bit:
 
 ```bash
 .build/release/NVMAIServer \
   --model models/ornith-1.5_35B_A3B_4Bit \
   --port 8081
 ```
+
+To enable extended context, choose YaRN and optionally override its 1M default
+with 512K. Use 4-bit KV when memory is tight:
+
+```bash
+.build/release/NVMAIServer \
+  --model models/ornith-1.5_35B_A3B_4Bit \
+  --port 8081 \
+  --rope-scaling yarn \
+  --kv-bits 4
+```
+
+See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 
 ## Supported API
 
