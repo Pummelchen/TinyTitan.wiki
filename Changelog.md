@@ -5,6 +5,10 @@ complete source changes and assets.
 
 ## Unreleased
 
+- Added an eight-cell Ornith coding/tooling matrix for 4-bit and 8-bit weights,
+  Concise on/off, and Thinking on/off. Four isolated Swift, Python,
+  TensorFlow, and PyTorch repairs receive up to 25 turns and must pass both
+  public execution and chained hidden validation.
 - Exposed Ornith/Qwen thinking consistently as the models' official binary
   `off|on` switch in the server, CLI, Mac app, launchers, and benchmark profile.
   Low/Medium/High modes are not offered because the model templates define no

@@ -97,6 +97,25 @@ artifact from a completed agent workflow. This test measures whether Ornith can
 participate in a self-scaffolding data-generation loop—it does not train or
 update the model during inference.
 
+To compare 4-bit and 8-bit Ornith across Concise and Thinking modes with one
+chained four-program coding result, run:
+
+```bash
+python3 benchmark/ornith_four_program_matrix.py
+```
+
+The eight-cell matrix gives each Swift, Python 3.14, TensorFlow LSTM, and
+PyTorch attention program a fresh tool conversation with up to 25 assistant
+turns. Each cell also starts a fresh server. Public executions guide repair;
+separate hidden inputs and source-contract checks decide the final pass. The
+four hidden outputs must all match to form the expected chained result.
+
+The harness uses conventional local virtual-environment paths by default. Set
+`NVMAI_BENCH_PYTHON_314`, `NVMAI_BENCH_TENSORFLOW_PYTHON`, or
+`NVMAI_BENCH_PYTORCH_PYTHON` to point to equivalent environments elsewhere.
+Compare full wall time only among passing cells; a faster public-only result
+that fails hidden validation is not a valid winner.
+
 For a server or client benchmark, start one server first and reuse it for the
 entire fixed configuration. Do not restart between cache-warm requests unless
 server startup is the behavior being measured.
