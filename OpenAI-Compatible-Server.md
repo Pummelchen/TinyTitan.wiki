@@ -56,6 +56,11 @@ it. KV cache precision defaults to 8-bit:
   --port 8081
 ```
 
+An optional prepared Ornith MTP sidecar can be supplied with `--mtp-model`.
+It requires greedy requests, native RoPE, and prompt cache off. MTP is
+experimental and disabled by default because current M3 measurements show no
+speed benefit; preparation is documented in [Getting Started](Getting-Started).
+
 To enable extended context, choose YaRN and optionally override its 1M default
 with 512K. Use 4-bit KV when memory is tight:
 

@@ -74,6 +74,8 @@ measure on the target Mac.
 | --- | --- | --- |
 | `--rope-scaling` | `none` | Select native RoPE or YaRN |
 | `--kv-bits` | 8 | Select 16-, 8-, or 4-bit KV storage |
+| `--mtp-model` | Off | Native Qwen/Ornith MTP sidecar; greedy and native RoPE only |
+| `--mtp-memory-mib` | 384 | Strict incremental MTP budget, 256–512 MiB |
 | `--queue-limit` | 4 | Maximum queued requests while one generation runs |
 | `--prompt-cache-mode` | `multi-prefix` | `off`, `single-prefix`, or `multi-prefix` state reuse |
 | `--prompt-cache-entries` | 4 | Retained prefix count |

@@ -53,6 +53,17 @@ command. This example uses greedy generation to remove sampling variation:
 Run only one model process at a time. Preserve standard output and the complete
 standard-error footer for every measured run.
 
+For the resumable Ornith coding-client and feature matrix, use:
+
+```bash
+python3 benchmark/coder_cli_benchmark.py --round coder
+python3 benchmark/coder_cli_benchmark.py --round features
+```
+
+The feature round includes native Ornith MTP off/on for both target weight
+precisions. Review every saved answer; an exit code alone is not a quality
+result.
+
 For a server or client benchmark, start one server first and reuse it for the
 entire fixed configuration. Do not restart between cache-warm requests unless
 server startup is the behavior being measured.

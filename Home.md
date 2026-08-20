@@ -6,8 +6,8 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 
 > [!IMPORTANT]
 > Current installers support text-only Qwen 3.6 and Ornith 1.5 in 4-bit and
-> 8-bit. Six-bit support was withdrawn in 3.9. Ornith vision and MTP are not
-> part of the first integration.
+> 8-bit. Six-bit support was withdrawn in 3.9. Ornith vision is not included;
+> its native MTP draft is optional, experimental, and disabled by default.
 
 ## Start here
 

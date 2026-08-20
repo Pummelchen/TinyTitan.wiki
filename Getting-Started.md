@@ -74,6 +74,51 @@ swift run -c release NVMAIRepack \
   --output models/qwen3.6_35B_A3B_4Bit
 ```
 
+### Optional Ornith MTP sidecar
+
+MTP is experimental and disabled by default. The official MLX text releases
+omit the draft layer, so prepare it from Ornith's pinned original shard. This
+downloads about 4.1 GiB and creates a roughly 454 MiB 4-bit sidecar:
+
+```bash
+python3 -m venv .build/ornith-mtp-venv
+.build/ornith-mtp-venv/bin/pip install numpy safetensors ml_dtypes huggingface_hub
+
+HF_HOME="$PWD/.build/hf-cache" \
+  .build/ornith-mtp-venv/bin/hf download \
+  ornith-ai/Ornith-1.5-35B-A3B \
+  config.json model.safetensors.index.json model-00016-of-00016.safetensors \
+  --revision e4dfb35a93d4b6822a811a7676f3488514abe7e2 \
+  --local-dir .build/ornith-mtp-source
+
+.build/ornith-mtp-venv/bin/python tools/prepare_ornith_mtp.py \
+  --source-shard .build/ornith-mtp-source/model-00016-of-00016.safetensors \
+  --source-config .build/ornith-mtp-source/config.json \
+  --source-index .build/ornith-mtp-source/model.safetensors.index.json \
+  --output .build/ornith-mtp-affine-4bit
+
+swift run -c release NVMAIRepack \
+  --input-snapshot .build/ornith-mtp-affine-4bit \
+  --model-id ornith-1.5-35b-a3b-mtp-4bit \
+  --output models/ornith-1.5_35B_A3B_MTP_4Bit
+```
+
+The preparation tool verifies the pinned index, architecture, all 785 MTP
+tensors, shapes, and dtypes before converting. The local import uses the same
+hashed manifest, trusted receipt, and SSD expert layout as a normal install.
+Enable it only for a measured experiment:
+
+```bash
+.build/release/NVMAIServer \
+  --model models/ornith-1.5_35B_A3B_4Bit \
+  --mtp-model models/ornith-1.5_35B_A3B_MTP_4Bit \
+  --prompt-cache-mode off \
+  --port 8081
+```
+
+MTP requires greedy decoding and native RoPE; it cannot be combined with YaRN
+or prompt-cache reuse. See [Benchmarks](Benchmarks) before enabling it.
+
 ## 4. Verify and run
 
 Verify without loading the model:

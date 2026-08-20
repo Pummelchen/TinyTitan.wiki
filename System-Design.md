@@ -43,8 +43,21 @@ pool does not fit in memory.
 - **Decode** generates one token at a time. Each token runs the model's attention or
   gated-DeltaNet path, routes to the active experts, combines the shared and
   routed branches, and evaluates the output head.
-- **KV state** uses FP16 and grows from 8,192 tokens as the request expands,
-  rather than reserving the maximum context at load.
+- **KV state** uses selectable 16-, 8-, or 4-bit storage (8-bit default) and
+  grows from 8,192 tokens rather than reserving maximum context at load.
+
+## Native MTP
+
+The optional Qwen/Ornith MTP sidecar implements the checkpoint's native
+one-layer draft: normalized next-token embedding plus target hidden state,
+4096-to-2048 projection, one full-attention MoE layer, final norm, and the
+target's shared output head. The target verifies every proposed token. Draft
+routed experts stay SSD-resident behind their own fixed cache, and the draft
+KV/state allocation is included in a strict incremental memory budget.
+
+The graph is shared because both models use the same Qwen3.5-MoE tensor
+contract; model IDs prevent cross-pairing their independently trained weights.
+MTP is optional because benefit depends on acceptance and hardware cost.
 
 ## Prompt-state reuse
 

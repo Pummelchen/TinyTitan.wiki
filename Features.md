@@ -24,9 +24,9 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 - The local server has no remote authentication or TLS.
 - Tool calls are returned to the client; NVMAI never executes or authorizes
   tools itself.
-- Native Qwen MTP speculative decoding is optional and target-verified, but
-  remains experimental. Ornith MTP is not yet supported, and MTP cannot be
-  combined with YaRN.
+- Native one-layer MTP speculative decoding is optional for Qwen and Ornith,
+  target-verified, and experimental. It cannot be combined with YaRN. Current
+  M3 measurements found no Ornith speed benefit, so it remains off by default.
 
 Start with [Getting Started](Getting-Started), then use
 [Runtime Controls](Runtime-Controls) only when the defaults do not fit the

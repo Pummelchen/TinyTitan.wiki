@@ -97,8 +97,10 @@ Do not proxy or tunnel it.
 Yes, for text generation and function calls in 4-bit or 8-bit. NVMAI imports
 the pinned official Ornith MLX text checkpoint into the same bounded,
 SSD-streamed Qwen3.5-MoE runtime used by Qwen 3.6. Ornith's own tokenizer and
-chat template are installed with the model. Vision and Ornith MTP are not yet
-supported, and Qwen 3.6 remains available.
+chat template are installed with the model. Vision is not supported. Ornith's
+native MTP layer can be prepared as an experimental sidecar, but measured M3
+decode did not improve, so MTP is disabled by default. Qwen 3.6 remains
+available.
 
 For installation problems, return to [Getting Started](Getting-Started). For
 server setup, use [Local Server](OpenAI-Compatible-Server).

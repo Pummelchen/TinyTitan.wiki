@@ -7,8 +7,13 @@ complete source changes and assets.
 
 - Added pinned, text-only Ornith 1.5 35B-A3B installers for 4-bit and 8-bit.
   Ornith reuses the existing bounded Qwen3.5-MoE runtime and SSD expert
-  streaming; its tokenizer and chat template remain model-specific. Vision
-  and Ornith MTP are deferred.
+  streaming; its tokenizer and chat template remain model-specific. Vision is
+  deferred.
+- Added reproducible preparation and local import of Ornith's official native
+  one-layer MTP draft. It shares the matching target embedding and head while
+  keeping draft experts SSD-streamed and bounded. Cross-model Qwen/Ornith
+  pairings are rejected. MTP remains experimental and off by default because
+  the first M3 benchmarks found no repeatable speedup.
 - Changed the Mac app, CLI, Chat Completions, and Responses API sampling
   defaults to temperature `0.6` and Top-K `20`.
 - Added 16-, 8-, and 4-bit KV-cache storage with 8-bit as the default. The

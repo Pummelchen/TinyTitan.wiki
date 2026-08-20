@@ -82,6 +82,40 @@ source documents are fixed by the linked commit.
 
 </details>
 
+## Ornith native MTP qualification
+
+On 2026-08-20, the same base M3/24 GB machine qualified Ornith's official
+one-layer MTP draft against commit
+[`982ceb7`](https://github.com/Pummelchen/NVMAI/commit/982ceb7). Both modes used
+greedy decoding, prompt cache off, native RoPE, 8-bit KV, a 4-bit MTP sidecar,
+and the same bounded SSD expert path. Higher is better:
+
+| Target | Scenario | Target only | Native MTP | Acceptance | Result |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 4-bit | Short Fibonacci code | 8.425 tok/s | 6.616 tok/s | 67.1% | -21.5% |
+| 4-bit | Medium `AsyncLRU` code | 10.326 tok/s | 7.480 tok/s | 65.2% | -27.6% |
+| 4-bit | 16,314-token code review | 5.679 tok/s | no response by 900 s | n/a | failed |
+| 8-bit | Predictable 53-token function | 6.416 tok/s | 6.288 tok/s | 92.6% | -2.0% |
+
+The 8-bit row is the strongest acceptance case: one discarded warmup followed
+by three same-process repetitions. MTP emitted 1.926 tokens per target pass;
+the MTP and target-only answers were byte-identical and complete. The reported
+rates are medians of `6.080/6.288/6.540` with MTP and
+`6.210/6.687/6.416` without it.
+
+The 4-bit short and medium rows were qualification probes, not three-run
+medians. Both modes returned context-relevant code, although the capped
+medium answers were incomplete. Short prefill was 2.604 s without MTP and
+2.716 s with it; medium prefill was 2.002 s and 2.546 s. The long target-only
+case prefetched in 743.277 s, completed 256 capped tokens in 788.442 s, and
+returned a sensible but truncated review. The matching MTP request exceeded
+the fixed 900-second timeout and was recorded as failed rather than replaced.
+
+No tested scenario produced a repeatable benefit on this M3. MTP therefore
+remains opt-in and experimental. It may become worthwhile on different
+hardware or longer highly predictable output, but that is not established by
+these measurements.
+
 ## M3 24 GB coding workload
 
 Base 8-core M3 MacBook Pro, macOS 26.6, Swift 6.3.3, ten coding conversations
