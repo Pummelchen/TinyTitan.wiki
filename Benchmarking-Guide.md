@@ -47,7 +47,10 @@ overrides temperature with greedy generation to remove sampling variation:
   --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Explain what a mutex is and when you would use one." \
   --max-new 96 \
-  --max-context 4096 \
+  --max-context 262144 \
+  --rope-scaling none \
+  --kv-bits 8 \
+  --concise \
   --temperature 0 \
   --seed 1234
 ```
@@ -58,12 +61,16 @@ standard-error footer for every measured run.
 For the resumable Ornith coding-client and feature matrix, use:
 
 ```bash
-python3 benchmark/coder_cli_benchmark.py --round coder
+python3 benchmark/coder_cli_benchmark.py
 python3 benchmark/coder_cli_benchmark.py --round features
 ```
 
-The feature round includes native Ornith MTP off/on for both target weight
-precisions. Its ordinary feature cells use the production policy. The paired
+The plain invocation uses Ornith 4-bit, native 262K context, multi-prefix
+cache, 8-bit KV, MTP off, Concise Mode, and the base model alias. Pass
+`--quantizations 8` or select a feature round only when intentionally changing
+that profile. The feature round includes native Ornith MTP off/on for the
+selected weight precision; pass `--quantizations 4 8` to test both. Its
+ordinary feature cells use the production policy. The paired
 MTP cells override temperature to 0 because MTP currently requires pure-greedy
 generation; deterministic microbenchmarks do the same. Top-P, Top-K, and
 presence penalty remain explicit in those request payloads. Review every saved
