@@ -101,7 +101,7 @@ turn it off.
 | Mac app | Concise toggle |
 | CLI | `--concise` |
 | Server | `NVMAI_CONCISE_MODE=1` |
-| Launcher | Fourth argument: `default` or `concise` |
+| Launcher | `concise` by default; use `default` as the 4th positional argument or menu choice for standard responses |
 
 **Reasoning mode** opens the model's thinking branch. It adds tokens and wall
 time. The runtime default is off, while the interactive launchers default to
@@ -114,7 +114,8 @@ time. The runtime default is off, while the interactive launchers default to
 
 ## Practical presets
 
-- General local use: 4-bit, defaults, concise off.
+- General launcher use: Ornith 4-bit, `full`, concise on, native 262K context,
+  multi-prefix cache, 8-bit KV, and MTP off.
 - Direct coding-CLI questions: 4-bit, `fast`, optionally concise and
   `nothink`.
 - Agent tool loops: base model (`full`), not the fast alias.

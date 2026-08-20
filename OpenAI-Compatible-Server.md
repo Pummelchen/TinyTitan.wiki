@@ -111,9 +111,10 @@ tools/cli_launcher.sh qwen fast 4 concise nothink
 tools/server_launcher.sh opencode full 8 default think
 ```
 
-With no arguments, Enter selects `codex / full / 4 / default / think` using
-Ornith 1.5. Launcher ports are 8081 for 4-bit and 8083 for 8-bit. `NVMAI_PORT`
-overrides the port.
+With no arguments, Enter selects `codex / full / 4 / concise / think` using
+Ornith 1.5. The server profile is pinned to native 262,144-token context,
+multi-prefix prompt cache, 8-bit KV storage, and no MTP sidecar. Launcher ports
+are 8081 for 4-bit and 8083 for 8-bit; `NVMAI_PORT` overrides the port.
 
 > [!WARNING]
 > The server helper replaces an NVMAI server already using its selected port.
