@@ -5,9 +5,10 @@ Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
 It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 
 > [!IMPORTANT]
-> Current installers support text-only Qwen 3.6 and Ornith 1.5 in 4-bit and
-> 8-bit. Six-bit support was withdrawn in 3.9. Ornith vision is not included;
-> its native MTP draft is optional, experimental, and disabled by default.
+> Current installers support text-only Ornith 1.5 and Qwen 3.6 in 4-bit and
+> 8-bit. Ornith 1.5 4-bit is the default. Six-bit support was withdrawn in 3.9.
+> Ornith vision is not included; its native MTP draft is optional,
+> experimental, and disabled by default.
 
 ## Start here
 

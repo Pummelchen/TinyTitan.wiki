@@ -11,8 +11,8 @@ space.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
-| Qwen 3.6 4-bit | about 19.5 GB | Default |
-| Ornith 1.5 4-bit | about 19.5 GB | Supported, text-only |
+| Ornith 1.5 4-bit | about 19.5 GB | Default, text-only |
+| Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
 | Ornith 1.5 8-bit | about 36.9 GB | Supported, text-only |
 | 6-bit | about 29 GB | Legacy; withdrawn in 3.9 |
@@ -42,25 +42,24 @@ The installer streams verified ranges directly into the final `.gturbo`
 directory; it does not stage a second full checkpoint.
 
 ```bash
-# Recommended 4-bit model
+# Recommended default 4-bit model; --model ornith15 is optional
 swift run -c release NVMAIRepack \
-  --model qwen36 \
-  --output models/qwen3.6_35B_A3B_4Bit
-
-# Optional 8-bit model
-swift run -c release NVMAIRepack \
-  --model qwen36-8bit \
-  --output models/qwen3.6_35B_A3B_8Bit
-
-# Ornith 1.5 text model, 4-bit
-swift run -c release NVMAIRepack \
-  --model ornith15 \
   --output models/ornith-1.5_35B_A3B_4Bit
 
 # Ornith 1.5 text model, 8-bit
 swift run -c release NVMAIRepack \
   --model ornith15-8bit \
   --output models/ornith-1.5_35B_A3B_8Bit
+
+# Optional Qwen 3.6 model, 4-bit
+swift run -c release NVMAIRepack \
+  --model qwen36 \
+  --output models/qwen3.6_35B_A3B_4Bit
+
+# Optional Qwen 3.6 model, 8-bit
+swift run -c release NVMAIRepack \
+  --model qwen36-8bit \
+  --output models/qwen3.6_35B_A3B_8Bit
 ```
 
 If the download is interrupted, repeat the same command with `--resume`.
@@ -71,7 +70,7 @@ To discard an incomplete installation:
 ```bash
 swift run -c release NVMAIRepack \
   --discard-partial \
-  --output models/qwen3.6_35B_A3B_4Bit
+  --output models/ornith-1.5_35B_A3B_4Bit
 ```
 
 ### Optional Ornith MTP sidecar
@@ -126,14 +125,14 @@ Verify without loading the model:
 ```bash
 swift run -c release NVMAIRepack \
   --verify-install \
-  --input-gturbo models/qwen3.6_35B_A3B_4Bit
+  --input-gturbo models/ornith-1.5_35B_A3B_4Bit
 ```
 
 Run a deterministic smoke test:
 
 ```bash
 .build/release/NVMAICLI \
-  --model models/qwen3.6_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
   --temperature 0

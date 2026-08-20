@@ -5,6 +5,9 @@ complete source changes and assets.
 
 ## Unreleased
 
+- Made Ornith 1.5 35B-A3B 4-bit the default installer, Mac app, launcher,
+  benchmark, fixture, release gate, and real-inference golden baseline. Qwen
+  3.6 remains supported and retains explicit architecture compatibility tests.
 - Added pinned, text-only Ornith 1.5 35B-A3B installers for 4-bit and 8-bit.
   Ornith reuses the existing bounded Qwen3.5-MoE runtime and SSD expert
   streaming; its tokenizer and chat template remain model-specific. Vision is

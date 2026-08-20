@@ -19,8 +19,7 @@ Continue only when the process check prints nothing.
 ```bash
 swift build -c release --product NVMAIServer
 .build/release/NVMAIServer \
-  --model models/qwen3.6_35B_A3B_4Bit \
-  --model-id qwen3.6-35b-a3b \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --port 8081
 ```
 
@@ -39,16 +38,15 @@ Send a request:
 curl --silent http://127.0.0.1:8081/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.6-35b-a3b",
+    "model": "ornith-1.5-35b-a3b",
     "messages": [{"role": "user", "content": "Reply with exactly READY."}],
     "temperature": 0,
     "max_completion_tokens": 16
   }'
 ```
 
-For Ornith, point `--model` at its installed directory. The server derives
-`ornith-1.5-35b-a3b` from the verified manifest unless `--model-id` overrides
-it. KV cache precision defaults to 8-bit:
+The server derives `ornith-1.5-35b-a3b` from the verified manifest unless
+`--model-id` overrides it. KV cache precision defaults to 8-bit:
 
 ```bash
 .build/release/NVMAIServer \
@@ -91,7 +89,7 @@ switching, batching, log probabilities, or structured-output enforcement.
 
 ## Launcher scripts
 
-The repository includes two Qwen-oriented helpers:
+The repository includes two Ornith-default helpers:
 
 - [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh)
   starts the server in the foreground and prints the client settings.
@@ -113,9 +111,9 @@ tools/cli_launcher.sh qwen fast 4 concise nothink
 tools/server_launcher.sh opencode full 8 default think
 ```
 
-With no arguments, Enter selects `codex / full / 4 / default / think`.
-Launcher ports are 8081 for 4-bit and 8083 for 8-bit. `NVMAI_PORT` overrides
-the port. Start Ornith manually with the command above.
+With no arguments, Enter selects `codex / full / 4 / default / think` using
+Ornith 1.5. Launcher ports are 8081 for 4-bit and 8083 for 8-bit. `NVMAI_PORT`
+overrides the port.
 
 > [!WARNING]
 > The server helper replaces an NVMAI server already using its selected port.
@@ -130,15 +128,15 @@ Use this local provider information:
 | --- | --- |
 | Base URL | `http://127.0.0.1:8081/v1` |
 | API key | Any non-empty value when the client requires one |
-| Qwen base model | `qwen3.6-35b-a3b` |
-| Qwen chat-only alias | `qwen3.6-35b-a3b-fast` |
 | Ornith base model | `ornith-1.5-35b-a3b` |
 | Ornith chat-only alias | `ornith-1.5-35b-a3b-fast` |
+| Qwen base model, when served manually | `qwen3.6-35b-a3b` |
+| Qwen chat-only alias | `qwen3.6-35b-a3b-fast` |
 
 Codex configuration:
 
 ```toml
-model = "qwen3.6-35b-a3b"
+model = "ornith-1.5-35b-a3b"
 model_provider = "nvmai"
 
 [model_providers.nvmai]
@@ -175,7 +173,7 @@ budget. To persist compatible prefixes across restarts:
 
 ```bash
 .build/release/NVMAIServer \
-  --model models/qwen3.6_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --port 8081 \
   --prompt-cache-disk "$HOME/Library/Caches/NVMAI/prompt-cache" \
   --prompt-cache-disk-mib 8192

@@ -44,7 +44,7 @@ overrides temperature with greedy generation to remove sampling variation:
 
 ```bash
 .build/release/NVMAICLI \
-  --model models/qwen3.6_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Explain what a mutex is and when you would use one." \
   --max-new 96 \
   --max-context 4096 \

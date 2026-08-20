@@ -3,8 +3,10 @@
 ## Which model should I install?
 
 Start with 4-bit. It uses about 19.5 GB of SSD space and is the fastest
-supported option in the recorded M3 results. Use 8-bit when higher weight
-fidelity is more important than storage and decode speed.
+supported option in the recorded M3 results. Ornith 1.5 4-bit is the default
+installer, app, launcher, benchmark, and real-inference test baseline. Use
+8-bit when higher weight fidelity is more important than storage and decode
+speed; Qwen 3.6 remains available as an explicit selection.
 
 ## Can I still use 6-bit?
 
@@ -27,10 +29,11 @@ continued conversations, or the chat-only fast alias for direct questions.
 
 ## What is the fast alias?
 
-`qwen3.6-35b-a3b-fast` uses the same model weights but removes known coding-CLI
+`ornith-1.5-35b-a3b-fast` uses the same model weights but removes known coding-CLI
 system prompts, tool definitions, and reminder scaffolding before prefill. It
 can answer direct questions much sooner, but it cannot perform the stripped
-agent tool loop. Use `qwen3.6-35b-a3b` for tool-based work.
+agent tool loop. Use `ornith-1.5-35b-a3b` for tool-based work. A manually
+served Qwen model exposes the equivalent `qwen3.6-35b-a3b[-fast]` IDs.
 
 ## Why are cached tokens still zero?
 
