@@ -3,6 +3,11 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- Changed the Mac app, CLI, Chat Completions, and Responses API sampling
+  defaults to temperature `0.6` and Top-K `20`.
+
 ## 3.9 — Streaming and memory
 
 [Release v3.9](https://github.com/Pummelchen/NVMAI/releases/tag/v3.9)

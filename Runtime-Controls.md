@@ -9,8 +9,8 @@ changing a load-time control.
 | --- | --- | ---: | --- |
 | Response limit | `--max-new` | 1,024 | Maximum generated tokens |
 | Context | `--max-context` | CLI/app: 4K; server: 256K ceiling | Prompt plus response capacity |
-| Temperature | `--temperature` | 0.2 | `0` is greedy; positive values sample |
-| Top-K | `--top-k` | 64 | Keeps at most K candidates; `0` disables |
+| Temperature | `--temperature` | 0.6 | `0` is greedy; positive values sample |
+| Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
 | Top-P | `--top-p` | 0.95 | Nucleus truncation |
 | Repetition penalty | `--repetition-penalty` | 1.0 | Penalizes repeated tokens |
 | Seed | `--seed` | Off | Reproducible sampling |
