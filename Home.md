@@ -29,6 +29,7 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 | Choose context, sampling, and memory settings | [Runtime Controls](Runtime-Controls) |
 | Understand the runtime | [System Design](System-Design) |
 | Read or reproduce measurements | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
+| Review v4.2 runtime experiments | [v4.2 Experiments](V4.2-Experiments) |
 | Solve common problems | [FAQ](FAQ) |
 | Review releases | [Changelog](Changelog) |
 

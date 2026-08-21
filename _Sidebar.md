@@ -15,6 +15,7 @@
 - [System Design](System-Design)
 - [Benchmarks](Benchmarks)
 - [Benchmarking Guide](Benchmarking-Guide)
+- [v4.2 Experiments](V4.2-Experiments)
 - [Changelog](Changelog)
 
 [Source repository](https://github.com/Pummelchen/NVMAI)
