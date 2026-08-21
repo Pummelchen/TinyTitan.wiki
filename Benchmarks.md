@@ -134,6 +134,32 @@ Top-K `64`, Top-P `0.95`, and up to 128 generated tokens:
 Prompt-state reuse reduced follow-up prefill and time to first token. It did not
 increase steady-state decode speed.
 
+## Ornith four-program coding/tooling matrix
+
+On 2026-08-21, the M3/24 GB machine ran eight fresh-server cells across Ornith
+4-bit/8-bit, Concise off/on, and Thinking off/on. Each cell repaired and ran
+independent Swift, Python 3.14, two-layer TensorFlow LSTM, and PyTorch attention
+programs. Every program received a fresh conversation with up to 25 assistant
+turns; separate hidden inputs decided the chained final result.
+
+| Weights | Concise | Thinking | Hidden result | Wall time |
+| ---: | :---: | :---: | :---: | ---: |
+| 4-bit | Off | Off | Pass | 14m 17s |
+| 4-bit | Off | On | Fail | 17m 46s |
+| 4-bit | On | Off | Fail | 11m 02s |
+| 4-bit | On | On | Fail | 13m 13s |
+| 8-bit | Off | Off | **Pass** | **13m 37s** |
+| 8-bit | Off | On | Pass | 29m 25s |
+| 8-bit | On | Off | Pass | 18m 27s |
+| 8-bit | On | On | Pass | 23m 22s |
+
+Five of eight cells passed all four hidden checks. All three failed cells were
+4-bit attention failures. The fastest correct configuration was **8-bit,
+Concise off, Thinking off**, which is therefore the 4.0 default. This is one
+stochastic run per cell, not a quality-proof or performance median; the public
+and hidden checks make it a stronger default-selection signal than output rate
+alone.
+
 ## Ornith Concise Mode tool qualification
 
 On 2026-08-21, Ornith 1.5 35B 4-bit was tested from runtime commit
@@ -166,12 +192,13 @@ two correct artifacts, but completed no workflow before the 12-turn limit. OFF
 used 12,024 completion tokens and 1,906 seconds versus 7,615 tokens and 1,251
 seconds for ON—about 58% more output and 52% more wall time.
 
-Keep Concise Mode on for normal interactive coding and tool use. For offline
-self-improvement data generation, neither mode is reliable as one autonomous
-loop: use explicit proposal, scaffold, solution, execution, hidden-evaluation,
-and reflection stages. Concise OFF can be useful for a separate critic/test
-generation pass, while Concise ON is better for the execution loop. These are
-behavioral qualification samples, not multi-run performance medians.
+This earlier 4-bit probe showed that Concise could shorten a bounded execution
+loop, but its small sample did not justify a global default. The later
+four-program matrix above used both weight precisions and hidden checks; 4.0
+therefore defaults to Concise off. For offline self-improvement data generation,
+neither mode should be treated as one reliable autonomous loop: use explicit
+proposal, scaffold, solution, execution, hidden-evaluation, and reflection
+stages. These remain behavioral qualification samples, not multi-run medians.
 
 ## Fast alias latency
 

@@ -5,6 +5,12 @@ complete source changes and assets.
 
 ## Unreleased
 
+No user-facing changes yet.
+
+## 4.0 — Ornith and extended context
+
+[Release v4.0](https://github.com/Pummelchen/NVMAI/releases/tag/v4.0)
+
 - Added an eight-cell Ornith coding/tooling matrix for 4-bit and 8-bit weights,
   Concise on/off, and Thinking on/off. Four isolated Swift, Python,
   TensorFlow, and PyTorch repairs receive up to 25 turns and must pass both
@@ -13,9 +19,9 @@ complete source changes and assets.
   `off|on` switch in the server, CLI, Mac app, launchers, and benchmark profile.
   Low/Medium/High modes are not offered because the model templates define no
   effort levels or thinking-token budgets.
-- Made Ornith 1.5 35B-A3B 4-bit the default installer, Mac app, launcher,
-  benchmark, fixture, release gate, and real-inference golden baseline. Qwen
-  3.6 remains supported and retains explicit architecture compatibility tests.
+- Made Ornith 1.5 35B-A3B 8-bit with Concise off and Thinking off the default
+  installer, Mac app, launcher, benchmark, release gate, and real-inference
+  golden baseline. Qwen 3.6 and Ornith 4-bit remain explicit options.
 - Added pinned, text-only Ornith 1.5 35B-A3B installers for 4-bit and 8-bit.
   Ornith reuses the existing bounded Qwen3.5-MoE runtime and SSD expert
   streaming; its tokenizer and chat template remain model-specific. Vision is

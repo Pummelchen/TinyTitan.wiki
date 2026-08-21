@@ -19,8 +19,8 @@ Continue only when the process check prints nothing.
 ```bash
 swift build -c release --product NVMAIServer
 .build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_4Bit \
-  --port 8081
+  --model models/ornith-1.5_35B_A3B_8Bit \
+  --port 8083
 ```
 
 Keep that terminal open. Stop the server with Control-C.
@@ -28,14 +28,14 @@ Keep that terminal open. Stop the server with Control-C.
 Check it from another terminal:
 
 ```bash
-curl --silent http://127.0.0.1:8081/health
-curl --silent http://127.0.0.1:8081/v1/models
+curl --silent http://127.0.0.1:8083/health
+curl --silent http://127.0.0.1:8083/v1/models
 ```
 
 Send a request:
 
 ```bash
-curl --silent http://127.0.0.1:8081/v1/chat/completions \
+curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
     "model": "ornith-1.5-35b-a3b",
@@ -50,8 +50,8 @@ The server derives `ornith-1.5-35b-a3b` from the verified manifest unless
 
 ```bash
 .build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_4Bit \
-  --port 8081
+  --model models/ornith-1.5_35B_A3B_8Bit \
+  --port 8083
 ```
 
 An optional prepared Ornith MTP sidecar can be supplied with `--mtp-model`.
@@ -64,8 +64,8 @@ with 512K. Use 4-bit KV when memory is tight:
 
 ```bash
 .build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_4Bit \
-  --port 8081 \
+  --model models/ornith-1.5_35B_A3B_8Bit \
+  --port 8083 \
   --rope-scaling yarn \
   --kv-bits 4
 ```
@@ -111,7 +111,7 @@ tools/cli_launcher.sh qwen fast 4 concise off
 tools/server_launcher.sh opencode full 8 default on
 ```
 
-With no arguments, Enter selects `codex / full / 4 / concise / off` using
+With no arguments, Enter selects `codex / full / 8 / default / off` using
 Ornith 1.5. The server profile is pinned to native 262,144-token context,
 multi-prefix prompt cache, 8-bit KV storage, and no MTP sidecar. Launcher ports
 are 8081 for 4-bit and 8083 for 8-bit; `NVMAI_PORT` overrides the port.
@@ -129,7 +129,7 @@ Use this local provider information:
 
 | Setting | Value |
 | --- | --- |
-| Base URL | `http://127.0.0.1:8081/v1` |
+| Base URL | `http://127.0.0.1:8083/v1` |
 | API key | Any non-empty value when the client requires one |
 | Ornith base model | `ornith-1.5-35b-a3b` |
 | Ornith chat-only alias | `ornith-1.5-35b-a3b-fast` |
@@ -144,7 +144,7 @@ model_provider = "nvmai"
 
 [model_providers.nvmai]
 name = "NVMAI"
-base_url = "http://127.0.0.1:8081/v1"
+base_url = "http://127.0.0.1:8083/v1"
 wire_api = "responses"
 ```
 
@@ -176,8 +176,8 @@ budget. To persist compatible prefixes across restarts:
 
 ```bash
 .build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_4Bit \
-  --port 8081 \
+  --model models/ornith-1.5_35B_A3B_8Bit \
+  --port 8083 \
   --prompt-cache-disk "$HOME/Library/Caches/NVMAI/prompt-cache" \
   --prompt-cache-disk-mib 8192
 ```

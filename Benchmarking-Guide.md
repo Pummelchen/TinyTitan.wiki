@@ -44,13 +44,12 @@ overrides temperature with greedy generation to remove sampling variation:
 
 ```bash
 .build/release/NVMAICLI \
-  --model models/ornith-1.5_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Explain what a mutex is and when you would use one." \
   --max-new 96 \
   --max-context 262144 \
   --rope-scaling none \
   --kv-bits 8 \
-  --concise \
   --temperature 0 \
   --seed 1234
 ```
@@ -65,9 +64,9 @@ python3 benchmark/coder_cli_benchmark.py
 python3 benchmark/coder_cli_benchmark.py --round features
 ```
 
-The plain invocation uses Ornith 4-bit, native 262K context, multi-prefix
-cache, 8-bit KV, MTP off, Concise Mode, and the base model alias. Pass
-`--quantizations 8` or select a feature round only when intentionally changing
+The plain invocation uses Ornith 8-bit, native 262K context, multi-prefix
+cache, 8-bit KV, MTP off, standard responses, Thinking off, and the base model
+alias. Pass `--quantizations 4` or select a feature round when intentionally changing
 that profile. The feature round includes native Ornith MTP off/on for the
 selected weight precision; pass `--quantizations 4 8` to test both. Its
 ordinary feature cells use the production policy. The paired
@@ -88,7 +87,7 @@ self-scaffolding workflow, run:
 python3 benchmark/ornith_concise_tool_ab.py
 ```
 
-This A/B uses the same Ornith 4-bit production profile and changes only
+This A/B uses the same Ornith 8-bit production profile and changes only
 Concise Mode. Rendered reasoning is off, matching the coding-client benchmark,
 so it does not hide the variable behind a second prompt-mode change. Tool
 execution is restricted to an isolated directory below `.build`; generated

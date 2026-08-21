@@ -44,12 +44,12 @@ window. It is not currently compatible with MTP.
 Examples:
 
 ```bash
-# Native context with the default 8-bit KV cache
-.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_4Bit \
+# Native context with the default 8-bit weights and KV cache
+.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Summarize this code" --max-context 262144
 
 # 1M YaRN with 4-bit KV; omit --max-context because 1M is the YaRN default
-.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_4Bit \
+.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Summarize this code" --rope-scaling yarn --kv-bits 4
 
 # Explicit 512K YaRN
@@ -103,7 +103,7 @@ turn it off.
 | Mac app | Concise toggle |
 | CLI | `--concise` |
 | Server | `NVMAI_CONCISE_MODE=1` |
-| Launcher | `concise` by default; use `default` as the 4th positional argument or menu choice for standard responses |
+| Launcher | `default` selects standard responses; pass `concise` as the 4th argument to opt in |
 
 **Thinking mode** opens the model's reasoning branch. Ornith 1.5 and the
 compatible Qwen template expose only `off` and `on`; they do not define Low,
@@ -120,9 +120,9 @@ substantial output and wall time. Every NVMAI surface defaults to off.
 
 ## Practical presets
 
-- General launcher use: Ornith 4-bit, `full`, concise on, native 262K context,
+- General launcher use: Ornith 8-bit, `full`, concise off, native 262K context,
   multi-prefix cache, 8-bit KV, and MTP off.
-- Direct coding-CLI questions: 4-bit, `fast`, optionally concise and
+- Direct coding-CLI questions: 8-bit, `fast`, optionally concise and
   thinking off.
 - Agent tool loops: base model (`full`), not the fast alias.
 - Shared Mac: server with `--lazy-load --idle-unload-seconds N` and a private

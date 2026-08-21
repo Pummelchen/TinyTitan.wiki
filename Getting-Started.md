@@ -1,8 +1,9 @@
 # Getting Started
 
-Use the 4-bit model first. It is the smallest and fastest supported option;
-choose 8-bit only when its higher weight fidelity is worth the extra storage
-and lower decode speed.
+Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
+qualification cell in the current matrix, and the fastest correct
+configuration used standard responses with Thinking off. Choose 4-bit when
+its lower storage use and higher raw decode speed matter more than that result.
 
 ## 1. Check the Mac
 
@@ -11,10 +12,10 @@ space.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
-| Ornith 1.5 4-bit | about 19.5 GB | Default, text-only |
+| Ornith 1.5 8-bit | about 36.9 GB | Default, text-only |
+| Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
-| Ornith 1.5 8-bit | about 36.9 GB | Supported, text-only |
 | 6-bit | about 29 GB | Legacy; withdrawn in 3.9 |
 
 Before loading a model, confirm that memory pressure is acceptable and no
@@ -42,14 +43,14 @@ The installer streams verified ranges directly into the final `.gturbo`
 directory; it does not stage a second full checkpoint.
 
 ```bash
-# Recommended default 4-bit model; --model ornith15 is optional
+# Recommended default 8-bit model; --model ornith15-8bit is optional
 swift run -c release NVMAIRepack \
-  --output models/ornith-1.5_35B_A3B_4Bit
-
-# Ornith 1.5 text model, 8-bit
-swift run -c release NVMAIRepack \
-  --model ornith15-8bit \
   --output models/ornith-1.5_35B_A3B_8Bit
+
+# Smaller Ornith 1.5 text model, 4-bit
+swift run -c release NVMAIRepack \
+  --model ornith15 \
+  --output models/ornith-1.5_35B_A3B_4Bit
 
 # Optional Qwen 3.6 model, 4-bit
 swift run -c release NVMAIRepack \
@@ -70,7 +71,7 @@ To discard an incomplete installation:
 ```bash
 swift run -c release NVMAIRepack \
   --discard-partial \
-  --output models/ornith-1.5_35B_A3B_4Bit
+  --output models/ornith-1.5_35B_A3B_8Bit
 ```
 
 ### Optional Ornith MTP sidecar
@@ -109,7 +110,7 @@ Enable it only for a measured experiment:
 
 ```bash
 .build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_8Bit \
   --mtp-model models/ornith-1.5_35B_A3B_MTP_4Bit \
   --prompt-cache-mode off \
   --port 8081
@@ -125,14 +126,14 @@ Verify without loading the model:
 ```bash
 swift run -c release NVMAIRepack \
   --verify-install \
-  --input-gturbo models/ornith-1.5_35B_A3B_4Bit
+  --input-gturbo models/ornith-1.5_35B_A3B_8Bit
 ```
 
 Run a deterministic smoke test:
 
 ```bash
 .build/release/NVMAICLI \
-  --model models/ornith-1.5_35B_A3B_4Bit \
+  --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
   --temperature 0
@@ -153,7 +154,7 @@ The Mac app model preference accepts `qwen36`, `qwen36-8bit`, `ornith15`, and
 `ornith15-8bit`:
 
 ```bash
-defaults write NVMAI model ornith15
+defaults write NVMAI model ornith15-8bit
 .build/release/NVMAIMac
 ```
 

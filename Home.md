@@ -6,7 +6,7 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 
 > [!IMPORTANT]
 > Current installers support text-only Ornith 1.5 and Qwen 3.6 in 4-bit and
-> 8-bit. Ornith 1.5 4-bit is the default. Six-bit support was withdrawn in 3.9.
+> 8-bit. Ornith 1.5 8-bit is the default. Six-bit support was withdrawn in 3.9.
 > Ornith vision is not included; its native MTP draft is optional,
 > experimental, and disabled by default.
 
@@ -16,7 +16,8 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 2. Run a local prompt with `NVMAICLI` or launch `NVMAIMac`.
 3. To connect Codex, Qwen Code, OpenCode, or another client, use the
    [local server guide](OpenAI-Compatible-Server).
-4. Keep the defaults first; change them only with [Runtime Controls](Runtime-Controls).
+4. Start with 8-bit, standard responses, and Thinking off; change one control
+   at a time with [Runtime Controls](Runtime-Controls).
 
 ## Guides
 

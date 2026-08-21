@@ -2,11 +2,12 @@
 
 ## Which model should I install?
 
-Start with 4-bit. It uses about 19.5 GB of SSD space and is the fastest
-supported option in the recorded M3 results. Ornith 1.5 4-bit is the default
-installer, app, launcher, benchmark, and real-inference test baseline. Use
-8-bit when higher weight fidelity is more important than storage and decode
-speed; Qwen 3.6 remains available as an explicit selection.
+Start with Ornith 1.5 8-bit using standard responses and Thinking off. It is
+the default installer, app, launcher, benchmark, and real-inference baseline
+because it passed every 8-bit cell in the current coding/tooling qualification;
+its fastest correct cell also beat the passing 4-bit cell. Choose Ornith 4-bit
+when about 19.5 GB storage and faster raw decode matter more than that result.
+Qwen 3.6 remains available explicitly.
 
 ## Can I still use 6-bit?
 
