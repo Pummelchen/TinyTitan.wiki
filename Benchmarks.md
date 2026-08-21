@@ -8,6 +8,25 @@ examples, not hardware limits.
 > Six-bit rows are historical. Support was withdrawn in 3.9; current releases
 > install and load 4-bit or 8-bit models.
 
+## v4.1 continuous-generation benchmark
+
+On 2026-08-21, a base 8-core M3 MacBook Pro with 24 GB ran Ornith 1.5
+35B-A3B using the v4.1 hit/fixup runtime. The fixed prompt requested continuous
+plain English about an ordinary day in a small town. Each quantization used one
+discarded warmup and three measured fresh processes, generating 512 tokens per
+run:
+
+| Quantization | Decode runs | Median decode | Median wall time | Change from v4.0 |
+| --- | --- | ---: | ---: | ---: |
+| 4-bit | 16.372 / 16.454 / 16.471 tok/s | **16.45 tok/s** | 34.24 s | **+7.5%** |
+| 8-bit | 8.738 / 8.746 / 8.799 tok/s | **8.75 tok/s** | 63.99 s | **+5.2%** |
+
+The settings were temperature `0.6`, Top-P `0.95`, Top-K `20`, presence
+penalty `0.0`, native 262K context, multi-prefix prompt cache on, 8-bit KV,
+an 8 GiB expert-cache budget, MTP off, Concise off, Thinking off, and the base
+model alias. All six measured responses were byte-identical to their matching
+v4.0 responses. These rates are workload measurements, not performance limits.
+
 ## Ornith 1.5 prompt-length benchmark
 
 On 2026-08-20, the base 8-core M3 MacBook Pro with 24 GB ran Ornith

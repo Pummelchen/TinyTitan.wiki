@@ -8,7 +8,7 @@ NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
 | Area | What NVMAI provides |
 | --- | --- |
 | Models | Verified 4-bit and 8-bit Ornith 1.5 and Qwen 3.6 installations; text-only Ornith 8-bit is the default and 6-bit no longer loads |
-| Memory | Bounded SSD streaming for routed experts instead of loading the full model into RAM |
+| Memory | Bounded SSD streaming for routed experts, with v4.1 hit/fixup overlap between cache-hit execution and miss reads |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
 | Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
 | Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and binary thinking off/on |

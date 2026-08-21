@@ -31,9 +31,12 @@ Shared weights remain resident. Routed expert weights are loaded into a bounded
 per-layer cache only when selected.
 
 Expert reads bypass the OS page cache by default, making the configured cache
-budget the actual model working set. Cache misses are filled in parallel, but
-decode speed can still be limited by scattered SSD reads when the active expert
-pool does not fit in memory.
+budget the actual model working set. Cache misses are filled in parallel. During
+decode, v4.1 immediately executes phase 1 for cache hits while those miss reads
+are in flight, then runs a bounded fixup for the newly loaded experts. Slot
+leases prevent the GPU from observing an evicted or overwritten buffer. Decode
+speed can still be limited by scattered SSD reads when the active expert pool
+does not fit in memory.
 
 ## Prefill and decode
 

@@ -7,6 +7,25 @@ complete source changes and assets.
 
 No user-facing changes yet.
 
+## 4.1 — Expert hit/fixup streaming
+
+[Release v4.1](https://github.com/Pummelchen/NVMAI/releases/tag/v4.1)
+
+- Decode now executes phase 1 for already-cached routed experts while missing
+  experts are read from SSD, then runs a bounded fixup for those misses. Shared
+  expert work remains overlapped with routing and I/O.
+- Cache-slot leases prevent in-flight expert buffers from being evicted or
+  overwritten. The default pread path still bypasses the macOS page cache and
+  preserves the configured RAM bound.
+- Added per-run hit/miss, reload, read-latency, hidden-I/O, and hit/fixup-layer
+  telemetry plus a deterministic barrier-versus-hit/fixup benchmark.
+- Kept the Metal expert-I/O backend experimental; production continues to use
+  bounded pread because Metal I/O is not yet a complete faster replacement.
+- Fixed command-buffer completion tracking found during release benchmarking.
+  Golden output remained identical after the scheduling change.
+- On the release M3/24 GB benchmark, median Ornith decode improved from 15.31
+  to 16.45 tok/s at 4-bit and from 8.31 to 8.75 tok/s at 8-bit.
+
 ## 4.0 — Ornith and extended context
 
 [Release v4.0](https://github.com/Pummelchen/NVMAI/releases/tag/v4.0)

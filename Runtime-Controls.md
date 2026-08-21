@@ -68,10 +68,14 @@ Examples:
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
 | Bounded expert I/O | `NVMAI_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
 | Parallel expert fills | `NVMAI_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
+| Decode expert execution | `NVMAI_DECODE_EXPERT_EXECUTION=hit-fixup|barrier` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path |
+| Expert I/O backend | `NVMAI_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
 
 Smaller expert budgets save memory but can slow decode because more routed
 experts must be read from SSD. Larger budgets are not automatically faster;
-measure on the target Mac.
+measure on the target Mac. Hit/fixup changes scheduling, not the RAM budget:
+in-flight cache slots are leased until their Metal command completes and cannot
+be evicted or reused early.
 
 ## Server controls
 
