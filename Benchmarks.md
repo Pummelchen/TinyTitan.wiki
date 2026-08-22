@@ -8,6 +8,41 @@ examples, not hardware limits.
 > Six-bit rows are historical. Support was withdrawn in 3.9; current releases
 > install and load 4-bit or 8-bit models.
 
+## v4.6 continuous-generation benchmark
+
+On 2026-08-22, the same base 8-core M3 MacBook Pro with 24 GB ran Ornith 1.5
+35B-A3B using the v4.6 runtime (tiled Top-K sampling; decode scheduling
+unchanged from v4.1). The fixed prompt requested continuous plain English
+about an ordinary day in a small town. Each quantization used one discarded
+warmup and three measured fresh processes, generating 512 tokens per run:
+
+| Quantization | Decode runs | Median decode | Median wall time | Change from v4.1 |
+| --- | --- | ---: | ---: | ---: |
+| 4-bit | 22.415 / 22.530 / 22.543 tok/s | **22.53 tok/s** | 25.59 s | **+37.0%** |
+| 8-bit | 9.373 / 9.399 / 9.506 tok/s | **9.40 tok/s** | 59.48 s | **+7.4%** |
+
+The settings match the v4.1 protocol: temperature `0.6`, Top-P `0.95`,
+Top-K `20`, presence penalty `0.0`, native 262K context, multi-prefix prompt
+cache on, 8-bit KV, an 8 GiB expert-cache budget, MTP off, Concise off,
+Thinking off, and the base model alias. The gain over v4.1 is the sampler
+path; sampled output at a fixed seed is unchanged token-for-token, and
+`NVMAI_SAMPLER_PATH=generic` reproduces the old speed for comparison.
+
+### v4.6 experimental ANE prefill
+
+With the opt-in sidecar (`NVMAI_PREFILL_ANE=on`, exported once per model with
+`tools/export_ane_prefill.py`), an interleaved gpu/ane/ane/gpu A/B on a
+6,103-token prompt, greedy, prompt cache off, fresh server per run:
+
+| Path | Prefill median | Runs | Decode after prefill |
+| --- | ---: | --- | ---: |
+| GPU | 132.90 s | 132.85 / 132.95 | 8.70 tok/s |
+| ANE | **57.52 s** | 57.58 / 57.46 | 8.68 tok/s |
+
+Prefill improved **2.31x** with decode unchanged. The ANE path's fp16
+attention is not byte-identical to the GPU path, so it stays off by default;
+each arm's greedy output was internally deterministic across its runs.
+
 ## v4.1 continuous-generation benchmark
 
 On 2026-08-21, a base 8-core M3 MacBook Pro with 24 GB ran Ornith 1.5

@@ -7,6 +7,38 @@ complete source changes and assets.
 
 No user-facing changes yet.
 
+## 4.6 — Sampler rewrite and ANE prefill
+
+[Release v4.6](https://github.com/Pummelchen/NVMAI/releases/tag/v4.6)
+
+- Production sampling (Top-K 1...64, which includes the default Top-K 20) now
+  runs through the tiled three-stage GPU reduction instead of a
+  single-threadgroup kernel that re-scanned the full vocabulary once per
+  kept candidate. Sampled output at a fixed seed is unchanged
+  token-for-token; the per-token sampling cost fell from 15.5 ms to 1.4 ms.
+  `NVMAI_SAMPLER_PATH=generic` keeps the old kernel as a measured control.
+- Added the experimental opt-in ANE prefill path (`NVMAI_PREFILL_ANE=on`):
+  full-attention prefill blocks run on the Neural Engine from a Core ML
+  sidecar exported once per model with `tools/export_ane_prefill.py`. A
+  6,103-token prompt measured 2.31x faster prefill (132.90 s to 57.52 s)
+  with decode unchanged. Off by default because its fp16 attention is not
+  byte-identical to the GPU path; the greedy golden baseline runs with it
+  off. Short prompts, prompt-cache resumes, and MTP chunks stay on the GPU
+  automatically.
+- The MTP verify pass now plans both rows' experts as one union, overlaps one
+  parallel miss fetch with the shared expert, and reads the lm_head once per
+  pass. Faster than the old width-4096 tile scheduler at width 2 with
+  byte-identical output; `NVMAI_MTP_VERIFY=tile` retains the old schedule.
+  MTP itself remains off: re-qualification still failed promotion at both
+  quantizations even at 84-86% draft acceptance.
+- Sampling is now visible to `NVMAI_KERNEL_STATS` as its own role, and MTP
+  runs report per-pass phase attribution under `NVMAI_RUNNER_STATS`.
+- Retained the v4.2 control-plane and v4.3 predictive-prefetch experiments as
+  documented, non-default controls; production decode scheduling is
+  unchanged from v4.1.
+- On the release M3/24 GB benchmark, median Ornith decode improved from 16.45
+  to 22.53 tok/s at 4-bit and from 8.75 to 9.40 tok/s at 8-bit.
+
 ## 4.1 — Expert hit/fixup streaming
 
 [Release v4.1](https://github.com/Pummelchen/NVMAI/releases/tag/v4.1)

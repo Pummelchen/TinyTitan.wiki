@@ -70,6 +70,9 @@ Examples:
 | Parallel expert fills | `NVMAI_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
 | Decode expert execution | `NVMAI_DECODE_EXPERT_EXECUTION=hit-fixup|barrier` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path |
 | Expert I/O backend | `NVMAI_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
+| Sampler path | `NVMAI_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
+| MTP verify schedule | `NVMAI_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
+| ANE prefill | `NVMAI_PREFILL_ANE=off|on` | `off` | Experimental: full-attention prefill on the Neural Engine from an exported sidecar; output is not byte-identical to the GPU path |
 
 Smaller expert budgets save memory but can slow decode because more routed
 experts must be read from SSD. Larger budgets are not automatically faster;
