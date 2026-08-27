@@ -34,7 +34,7 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 
 ## Requirements
 
-- Apple M1 through M5
+- Apple M1 through M6
 - macOS 26 or later
 - Swift 6.3 or later
 - SSD space for a roughly 19.5 GB 4-bit or 36.9–37.8 GB 8-bit installation
