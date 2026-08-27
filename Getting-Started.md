@@ -16,7 +16,6 @@ space.
 | Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
-| 6-bit | about 29 GB | Legacy; withdrawn in 3.9 |
 
 Before loading a model, confirm that memory pressure is acceptable and no
 other local-model process is running:

@@ -32,7 +32,7 @@ per-layer cache only when selected.
 
 Expert reads bypass the OS page cache by default, making the configured cache
 budget the actual model working set. Cache misses are filled in parallel. During
-decode, v4.1 immediately executes phase 1 for cache hits while those miss reads
+decode, NVMAI immediately executes phase 1 for cache hits while those miss reads
 are in flight, then runs a bounded fixup for the newly loaded experts. Slot
 leases prevent the GPU from observing an evicted or overwritten buffer. Decode
 speed can still be limited by scattered SSD reads when the active expert pool
@@ -42,10 +42,14 @@ does not fit in memory.
 
 - **Prefill** processes the prompt in chunks, builds model state, and produces
   the first-token state. Larger chunks reduce repeated expert sweeps but need
-  more temporary GPU memory.
+  more temporary GPU memory. An experimental opt-in path
+  (`NVMAI_PREFILL_ANE=on`) runs full-attention prefill blocks on the Neural
+  Engine from an exported Core ML sidecar; short prompts and decode stay on
+  the GPU.
 - **Decode** generates one token at a time. Each token runs the model's attention or
   gated-DeltaNet path, routes to the active experts, combines the shared and
-  routed branches, and evaluates the output head.
+  routed branches, evaluates the output head, and samples the next token with
+  a tiled GPU Top-K reduction.
 - **KV state** uses selectable 16-, 8-, or 4-bit storage (8-bit default) and
   grows from 8,192 tokens rather than reserving maximum context at load.
 

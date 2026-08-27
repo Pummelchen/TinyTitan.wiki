@@ -3,10 +3,6 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
-
-No user-facing changes yet.
-
 ## 4.6 — Sampler rewrite and ANE prefill
 
 [Release v4.6](https://github.com/Pummelchen/NVMAI/releases/tag/v4.6)

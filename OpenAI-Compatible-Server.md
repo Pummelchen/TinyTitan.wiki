@@ -46,13 +46,7 @@ curl --silent http://127.0.0.1:8083/v1/chat/completions \
 ```
 
 The server derives `ornith-1.5-35b-a3b` from the verified manifest unless
-`--model-id` overrides it. KV cache precision defaults to 8-bit:
-
-```bash
-.build/release/NVMAIServer \
-  --model models/ornith-1.5_35B_A3B_8Bit \
-  --port 8083
-```
+`--model-id` overrides it. KV cache precision defaults to 8-bit.
 
 An optional prepared Ornith MTP sidecar can be supplied with `--mtp-model`.
 It requires greedy requests, native RoPE, and prompt cache off. MTP is
