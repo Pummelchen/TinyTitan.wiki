@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # NVMAI Wiki
 
 NVMAI runs compatible **Qwen-based MoE text models** locally on Apple Silicon

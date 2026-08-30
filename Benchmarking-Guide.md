@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Benchmarking Guide
 
 Use this guide for a small, reproducible NVMAI measurement. Do not compare a

@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # System Design
 
 NVMAI runs a model larger than the desired resident working set by separating

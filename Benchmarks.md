@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Benchmarks
 
 NVMAI performance depends on the Mac, available memory, SSD behavior, prompt

@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="26">
+
 **Start**
 
 - [Home](Home)

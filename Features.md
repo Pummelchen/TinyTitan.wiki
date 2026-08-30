@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Features
 
 NVMAI is a native Swift 6 and Metal runtime for compatible Qwen-based MoE text

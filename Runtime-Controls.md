@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Runtime Controls
 
 Start with the defaults. Change one setting at a time and reload the model when

@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Getting Started
 
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling

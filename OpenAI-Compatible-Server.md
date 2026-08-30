@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Local OpenAI-Compatible Server
 
 `NVMAIServer` serves one installed model to local OpenAI-compatible clients.

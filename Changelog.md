@@ -1,3 +1,5 @@
+<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+
 # Changelog
 
 Compact user-facing release history. Follow the linked GitHub releases for
