@@ -59,6 +59,28 @@ where extra slots buy little. The budget is clamped to half of physical memory,
 so a smaller Mac falls back rather than over-committing. Benchmark before
 changing it with `--ram-budget`.
 
+## Does NVMAI need MLX, or an MLX release of a model?
+
+No to both. NVMAI has no MLX dependency: inference is native Swift over
+hand-written Metal kernels, and the package depends only on a tokenizer and an
+HTTP server.
+
+What it needs is a *quantization layout* — affine, group size 64, BF16 scale and
+bias, packed into `u32`. MLX happens to write exactly that, which is why an
+`mlx-community` release can be repacked directly. It is a convenient supply of
+checkpoints, not a requirement.
+
+An ordinary bf16 or fp16 safetensors checkpoint works too, and is usually the
+better source: quantizing once from the original weights beats inheriting
+somebody else's quantization error. The quantizer is in this repository
+(`quantize_affine()` in `tools/prepare_ornith_mtp.py`). GGUF is the weakest
+source, because its k-quants would have to be dequantized and re-quantized —
+lossy twice.
+
+The real cost of adding a model is the architecture, not the file format. A
+model that fits a family NVMAI already implements is largely a conversion job;
+a new architecture needs kernels and a numerical parity pass.
+
 ## Why is 8-bit slower?
 
 It stores and reads more expert data per generated token. Its value is higher

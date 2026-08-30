@@ -8,7 +8,8 @@ always-needed tensors from routed mixture-of-experts weights.
 ## Data flow
 
 ```text
-pinned checkpoint
+pinned checkpoint (safetensors)
+      ↓ affine group-64 quantization   (skipped if already quantized)
       ↓ NVMAIRepack
 verified .gturbo directory
       ↓ model load
@@ -24,6 +25,36 @@ contains aligned tensor data, a manifest, tokenizer assets, and a
 `verified-install.json` receipt. The receipt binds the payload to its absolute
 path. Moving the directory requires a local `--verify-install` pass, not a
 re-download.
+
+### What NVMAI actually requires of a checkpoint
+
+NVMAI does not use MLX, and does not depend on an MLX release existing. It has
+no MLX dependency at runtime: inference is native Swift over hand-written Metal
+kernels, and the only package dependencies are a tokenizer and an HTTP server.
+
+What it requires is a *quantization layout* — affine, group size 64, BF16 scale
+and bias, packed into `u32` words. That happens to be the layout MLX writes,
+which is why an `mlx-community` release can be repacked directly and why the
+tensor names in this project mention MLX. Publishing in that layout is a
+convenience, not a precondition.
+
+`NVMAIRepack` is a repacker rather than a quantizer: it expects `.weight`
+already packed with companion `.scales` and `.biases`. The quantization step is
+separate and lives in this repository — `quantize_affine()` in
+`tools/prepare_ornith_mtp.py`, with a Swift equivalent in
+`Quantization.quantizeInt4Affine`. So an unquantized bf16 or fp16 checkpoint is
+a perfectly good source, and generally a *better* one: quantizing once from the
+original weights avoids inheriting somebody else's quantization error.
+
+GGUF is a poor source by comparison. Its k-quants use super-blocks with a
+different structure, so there is no direct reinterpretation into affine
+group-64; converting means dequantizing and re-quantizing, which is lossy
+twice. Prefer the original weights where they exist.
+
+The expensive part of adding a model is never the weight format. It is the
+architecture: a new family needs its config, its Metal kernels and a numerical
+parity pass against a reference implementation. A model that fits an existing
+family is mostly a conversion job; a new architecture is not.
 
 ## Bounded expert streaming
 
