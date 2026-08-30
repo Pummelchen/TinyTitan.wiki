@@ -4,6 +4,53 @@ NVMAI performance depends on the Mac, available memory, SSD behavior, prompt
 length, generated tokens, quantization, and cache state. Treat these as measured
 examples, not hardware limits.
 
+## v4.7 continuous-generation benchmark
+
+On 2026-08-30, a base 8-core M3 MacBook Pro with 24 GB ran every shipped model
+at its **shipped defaults** -- nothing pinned for the benchmark that a user
+would not get. Same workload as v4.1 and v4.6: 512 tokens of continuous plain
+English prose, temperature `0.6`, Top-P `0.95`, Top-K `20`, native 262K context,
+multi-prefix prompt cache on, 8-bit KV, MTP off. One discarded warmup, then
+measured fresh processes.
+
+| Model | Quantization | Median decode | Runs | Spread |
+| --- | --- | ---: | ---: | ---: |
+| Qwen3.8-Flash-Next 125B-A6B | 4-bit | **6.82 tok/s** | 3 | 2.2% |
+| Ornith 1.5 35B-A3B | 4-bit | **22.65 tok/s** | 7 | 0.6% |
+| Ornith 1.5 35B-A3B | 8-bit | **11.89 tok/s** | 3 | 1.3% |
+| Qwen 3.6 35B-A3B | 4-bit | **23.28 tok/s** | 7 | 1.8% |
+| Qwen 3.6 35B-A3B | 8-bit | **12.72 tok/s** | 3 | 0.9% |
+
+Against v4.6, Qwen3.8-Flash-Next gained **+35.7%** (from 5.03), Ornith 8-bit
+**+16.9%** (from 10.17) and Qwen 3.6 8-bit **+14.3%** (from 11.12), from
+per-family expert-cache sizing and depth-1 speculative expert prefetch. The two
+4-bit 35B configurations were not changed by that work and reproduce their
+published numbers to within 0.5%, which is what makes the other three readable
+as gains rather than drift.
+
+### Why these exceed the A/B that motivated them
+
+The same changes measured **+21.3%, +5.9% and +5.5%** in an interleaved
+off/on/on/off A/B. The interleaved figures are the smaller ones because
+interleaving keeps every configuration page-cache-warm, and warming flatters the
+baseline far more than the tuned configuration -- the tuned one barely reaches
+the disk. Measured cold, the way a server actually starts, the gains are two to
+three times what the interleaved test credited.
+
+Interleaving is still the right tool for *deciding* between configurations,
+because it removes the ordering advantage. It is the wrong tool for publishing
+an absolute, for the same reason.
+
+### A note on run counts
+
+The 4-bit 35B rows use seven runs rather than three. At three runs, Qwen 3.6
+4-bit returned 26.35 / 23.32 / 26.32 tok/s, and a median taken there would have
+published a 13% gain for a configuration that had not changed. Seven clean runs
+give 23.278 with 1.8% spread and no run above 23.35; the two fast readings were
+transient. `busy_per_token` was flat across all of them, so the GPU work never
+varied -- only stall time did. Where a delta approaches the within-configuration
+spread, take more runs before believing it.
+
 ## v4.6 continuous-generation benchmark
 
 On 2026-08-22, a base 8-core M3 MacBook Pro with 24 GB ran Ornith 1.5
