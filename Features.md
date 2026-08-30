@@ -1,15 +1,15 @@
 # Features
 
-NVMAI is a native Swift 6 and Metal runtime for compatible Qwen3.5-MoE
-35B-A3B text models on Apple Silicon.
+NVMAI is a native Swift 6 and Metal runtime for compatible Qwen-based MoE text
+models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 
 ## Core capabilities
 
 | Area | What NVMAI provides |
 | --- | --- |
-| Models | Verified 4-bit and 8-bit Ornith 1.5 and Qwen 3.6 installations; text-only Ornith 8-bit is the default and 6-bit no longer loads |
+| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B and Qwen 3.6 35B-A3B, plus 4-bit Qwen3.8-Flash-Next 125B-A6B; text-only Ornith 8-bit is the default and 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads |
-| Performance | Tiled three-stage GPU Top-K sampling, plus an experimental opt-in Neural Engine prefill path that roughly halves long-prompt time to first token |
+| Performance | Tiled three-stage GPU Top-K sampling; Neural Engine prefill on by default, 2.31x on long prompts, falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
 | Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
 | Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and binary thinking off/on |

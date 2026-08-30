@@ -36,8 +36,10 @@ With the opt-in sidecar (`NVMAI_PREFILL_ANE=on`, exported once per model with
 | ANE | **57.52 s** | 57.58 / 57.46 | 8.68 tok/s |
 
 Prefill improved **2.31x** with decode unchanged. The ANE path's fp16
-attention is not byte-identical to the GPU path, so it stays off by default;
-each arm's greedy output was internally deterministic across its runs.
+attention is not byte-identical to the GPU path; each arm's greedy output was
+internally deterministic across its runs. It was opt-in when measured and has
+since become the default (`NVMAI_PREFILL_ANE=off` opts out), falling back to
+the GPU when a model has no exported sidecar.
 
 ## v4.1 continuous-generation benchmark
 

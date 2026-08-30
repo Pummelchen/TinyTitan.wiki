@@ -1,14 +1,17 @@
 # NVMAI Wiki
 
-NVMAI runs compatible **Qwen3.5-MoE 35B-A3B text models** locally on Apple
-Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
-It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
+NVMAI runs compatible **Qwen-based MoE text models** locally on Apple Silicon
+using native Swift, Metal, and SSD-streamed mixture-of-experts weights. Because
+the experts are streamed rather than resident, it runs models far larger than
+the machine's RAM. It provides a Mac app, a CLI, and a loopback
+OpenAI-compatible server.
 
 > [!IMPORTANT]
-> Current installers support text-only Ornith 1.5 and Qwen 3.6 in 4-bit and
-> 8-bit. Ornith 1.5 8-bit is the default. Six-bit support was withdrawn in 3.9.
-> Ornith vision is not included; its native MTP draft is optional,
-> experimental, and disabled by default.
+> Current installers support text-only Ornith 1.5 35B-A3B and Qwen 3.6 35B-A3B
+> in 4-bit and 8-bit, and Qwen3.8-Flash-Next 125B-A6B in 4-bit. Ornith 1.5
+> 8-bit is the default. Six-bit support was withdrawn in 3.9. Vision is not
+> included for any model; native MTP drafts are optional, experimental, and
+> disabled by default.
 
 ## Start here
 
@@ -37,7 +40,11 @@ It provides a Mac app, a CLI, and a loopback OpenAI-compatible server.
 - Apple M1 through M6
 - macOS 26 or later
 - Swift 6.3 or later
-- SSD space for a roughly 19.5 GB 4-bit or 36.9–37.8 GB 8-bit installation
+- SSD space for the installation: roughly 19.5 GB (35B 4-bit), 36.9–37.8 GB
+  (35B 8-bit), or about 161 GB for Qwen3.8-Flash-Next 4-bit, whose hashed
+  n-gram table alone is 95 GB
+- RAM is not the limit that model size is: the 125B model runs on 24 GiB
+  because only a bounded slice of its experts is resident
 - One model process at a time
 
 The server binds only to `127.0.0.1` and has no authentication or TLS. Never

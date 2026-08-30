@@ -3,6 +3,38 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 4.7 — Qwen3.8-Flash-Next, and per-family decode tuning
+
+- Added **Qwen3.8-Flash-Next 125B-A6B** in 4-bit: 48 layers of gated DeltaNet
+  with sparse-indexed attention, 512 experts at top-10, hyper-connection
+  residual streams, a QSA key indexer, and hashed n-gram embeddings at layer 1.
+  Text-only; the checkpoint's vision tower is not repacked. An install is about
+  161 GB on SSD, of which the n-gram table alone is 95 GB, and it runs on a
+  24 GiB machine because only a bounded slice of its experts is resident.
+- **The expert-cache budget and expert prefetch are now tuned per family and
+  quantization** rather than being one number for the catalogue. Both are
+  governed by how much of the token is expert I/O, and that varies by nearly 3x
+  across the shipped models. Qwen3.8-Flash-Next takes a 12 GiB budget (96 slots)
+  and depth-1 prefetch, worth +21.3% together (5.735 to 6.957 tok/s); Qwen 3.6
+  and Ornith take depth-1 prefetch at 8-bit (+5.5% / +5.9%) and no prefetch at
+  4-bit, where it measured -4.2% / -3.9%. The tuned budget is clamped to half of
+  physical memory, so a 16 GiB Mac is not handed a budget measured on a 24 GiB
+  one. `--ram-budget` and `NVMAI_PREDICTIVE_PREFETCH` override both, in either
+  direction.
+- Speculative prefetch now filters the predicted experts by residency *before*
+  capping the ring rather than after, so the budget is aimed at experts that
+  would otherwise miss instead of being spent on ones already cached. Ring depth
+  is a bandwidth decision and is sharply peaked at one read in flight: depth 1
+  measured +12.2% where depth 4 measured -9.8%.
+- **ANE prefill is now the default** (`NVMAI_PREFILL_ANE=off` opts out). Models
+  without an exported sidecar fall back to the GPU automatically.
+- **Breaking:** API model ids now always end in the routed-expert width, for
+  example `ornith-1.5-35b-a3b_8-Bit`. The width comes from the manifest rather
+  than the name, so two quantizations of the same weights are distinguishable in
+  `/v1/models`. The bare id is no longer accepted.
+- `NVMAICLI` now derives its expert-cache slots the way the server does instead
+  of defaulting to a flat 64 for every model, so the two front ends agree.
+
 ## 4.6 — Sampler rewrite and ANE prefill
 
 [Release v4.6](https://github.com/Pummelchen/NVMAI/releases/tag/v4.6)

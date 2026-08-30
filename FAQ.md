@@ -30,11 +30,13 @@ continued conversations, or the chat-only fast alias for direct questions.
 
 ## What is the fast alias?
 
-`ornith-1.5-35b-a3b-fast` uses the same model weights but removes known coding-CLI
+`ornith-1.5-35b-a3b_8-Bit-fast` uses the same model weights but removes known coding-CLI
 system prompts, tool definitions, and reminder scaffolding before prefill. It
 can answer direct questions much sooner, but it cannot perform the stripped
-agent tool loop. Use `ornith-1.5-35b-a3b` for tool-based work. A manually
-served Qwen model exposes the equivalent `qwen3.6-35b-a3b[-fast]` IDs.
+agent tool loop. Use `ornith-1.5-35b-a3b_8-Bit` for tool-based work. A manually
+served Qwen 3.6 model exposes the equivalent `qwen3.6-35b-a3b_8-Bit[-fast]` IDs.
+Every id ends in the routed-expert width, so check `/v1/models` rather than
+assuming the bare name.
 
 ## Why are cached tokens still zero?
 
@@ -46,8 +48,14 @@ compatible state must survive restarts.
 ## Can more RAM make it faster?
 
 Sometimes, when the expert cache is too small. Beyond that point, more slots
-can add memory pressure without helping. The server's 8 GiB default derives
-128 slots for 4-bit or 64 for 8-bit. Benchmark before changing it.
+add memory pressure without helping. The default is chosen per family from the
+model's own expert stride: 8 GiB for the 35B models, which is 128 slots at
+4-bit and 64 at 8-bit, and 12 GiB for Qwen3.8-Flash-Next, which is 96. That
+model is the one still climbing at 96 because 512 experts at top-10 spread far
+wider than 128 at top-8; the 35B families have flattened above a 90% hit rate,
+where extra slots buy little. The budget is clamped to half of physical memory,
+so a smaller Mac falls back rather than over-committing. Benchmark before
+changing it with `--ram-budget`.
 
 ## Why is 8-bit slower?
 

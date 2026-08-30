@@ -38,15 +38,23 @@ Send a request:
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "ornith-1.5-35b-a3b",
+    "model": "ornith-1.5-35b-a3b_8-Bit",
     "messages": [{"role": "user", "content": "Reply with exactly READY."}],
     "temperature": 0,
     "max_completion_tokens": 16
   }'
 ```
 
-The server derives `ornith-1.5-35b-a3b` from the verified manifest unless
+The server derives `ornith-1.5-35b-a3b_8-Bit` from the verified manifest unless
 `--model-id` overrides it. KV cache precision defaults to 8-bit.
+
+**The model id always ends in the routed-expert width** (`_4-Bit`, `_8-Bit`).
+The width is read from the manifest's routed-expert slot rather than parsed from
+the name, so a 4-bit and an 8-bit install of the same weights are distinguishable
+in `/v1/models` instead of both answering to one id. This is a breaking change:
+the bare `ornith-1.5-35b-a3b` is no longer accepted. Ask the server rather than
+assuming -- `curl -s http://127.0.0.1:8083/v1/models` lists exactly what it
+serves.
 
 An optional prepared Ornith MTP sidecar can be supplied with `--mtp-model`.
 It requires greedy requests, native RoPE, and prompt cache off. MTP is
@@ -125,15 +133,16 @@ Use this local provider information:
 | --- | --- |
 | Base URL | `http://127.0.0.1:8083/v1` |
 | API key | Any non-empty value when the client requires one |
-| Ornith base model | `ornith-1.5-35b-a3b` |
-| Ornith chat-only alias | `ornith-1.5-35b-a3b-fast` |
-| Qwen base model, when served manually | `qwen3.6-35b-a3b` |
-| Qwen chat-only alias | `qwen3.6-35b-a3b-fast` |
+| Ornith base model | `ornith-1.5-35b-a3b_8-Bit` (or `_4-Bit`) |
+| Ornith chat-only alias | `ornith-1.5-35b-a3b_8-Bit-fast` |
+| Qwen 3.6 base model, when served manually | `qwen3.6-35b-a3b_8-Bit` (or `_4-Bit`) |
+| Qwen 3.6 chat-only alias | `qwen3.6-35b-a3b_8-Bit-fast` |
+| Qwen3.8-Flash-Next, when served manually | `qwen3.8-flash-next_4-Bit` |
 
 Codex configuration:
 
 ```toml
-model = "ornith-1.5-35b-a3b"
+model = "ornith-1.5-35b-a3b_8-Bit"
 model_provider = "nvmai"
 
 [model_providers.nvmai]

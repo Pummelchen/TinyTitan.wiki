@@ -62,9 +62,19 @@ target's shared output head. The target verifies every proposed token. Draft
 routed experts stay SSD-resident behind their own fixed cache, and the draft
 KV/state allocation is included in a strict incremental memory budget.
 
-The graph is shared because both models use the same Qwen3.5-MoE tensor
-contract; model IDs prevent cross-pairing their independently trained weights.
-MTP is optional because benefit depends on acceptance and hardware cost.
+The graph is shared between Ornith and Qwen 3.6 because they use the same
+Qwen3.5-MoE tensor contract; model IDs prevent cross-pairing their
+independently trained weights. Qwen3.8-Flash-Next has its own draft adapter,
+which fuses the target's wide hyper-connection residual with the next token's
+embedding rather than a 4096-to-2048 projection.
+
+MTP is optional because the benefit depends on acceptance and hardware cost,
+and under SSD streaming it currently does not pay. A width-2 verify must hold
+the union of both rows' experts, which measures 1.62x the experts and 1.81x
+the reads; at 71% acceptance a step yields 1.71 tokens, so the read cost
+exceeds what the extra token returns. The same technique wins on machines that
+hold the whole model in RAM, where a verify re-reads weights that are already
+resident.
 
 ## Prompt-state reuse
 

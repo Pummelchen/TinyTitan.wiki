@@ -62,8 +62,8 @@ Examples:
 
 | Control | Values | Default | Notes |
 | --- | --- | --- | --- |
-| Server expert RAM | `--ram-budget 8G` or another positive size | 8 GiB | Derives 128 slots for 4-bit or 64 for 8-bit |
-| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 64, 96, 128 | CLI/app: 64 | Explicit server slots override its RAM budget |
+| Server expert RAM | `--ram-budget 8G` or another positive size | Per family (see below) | Overrides the tuned default; the runtime otherwise derives slots from the family and expert stride |
+| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 64, 96, 128 | Derived; app: 64 | Server and CLI both derive from the budget; an explicit count overrides it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
 | Bounded expert I/O | `NVMAI_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
@@ -72,7 +72,31 @@ Examples:
 | Expert I/O backend | `NVMAI_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
 | Sampler path | `NVMAI_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
 | MTP verify schedule | `NVMAI_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
-| ANE prefill | `NVMAI_PREFILL_ANE=off|on` | `off` | Experimental: full-attention prefill on the Neural Engine from an exported sidecar; output is not byte-identical to the GPU path |
+| ANE prefill | `NVMAI_PREFILL_ANE=off\|on` | `on` | Full-attention prefill on the Neural Engine from an exported sidecar, 2.31x prefill. Falls back to the GPU when no sidecar is present. Output is not byte-identical to the GPU path. Keep one model resident: the Core ML arenas evict the expert slot cache |
+| Speculative expert prefetch | `NVMAI_PREDICTIVE_PREFETCH=0\|1`, `NVMAI_PREFETCH_TOP_M=1…topK` | Per family (see below) | Reads the next layer's predicted experts during the current layer. Forces on or off in either direction |
+
+### Per-family defaults
+
+Both the expert-cache budget and the prefetch switch are governed by the same
+quantity: how much of the token is spent on expert I/O. That varies by nearly
+3x across the shipped families, so neither is one number.
+
+| Family | Expert RAM | Prefetch | Measured |
+| --- | --- | --- | --- |
+| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | depth 1 | 5.735 -> 6.957 tok/s (+21.3%) |
+| Qwen 3.6 / Ornith 8-bit | 8 GiB (64 slots) | depth 1 | +5.5% / +5.9% |
+| Qwen 3.6 / Ornith 4-bit | 8 GiB (128 slots) | off | prefetch measured -4.2% / -3.9% |
+
+The 4-bit 35B row is the instructive one. Expert I/O there is only about 7 ms of
+a 44 ms token, so a speculative read has almost nothing to recover and still
+consumes SSD service a demand read needed; it measures a regression. At 8-bit the
+same families stream twice the bytes and it pays. Prefetch depth is likewise a
+bandwidth decision rather than a coverage one, and is sharply peaked at one read
+in flight: on Qwen3.8-Flash-Next, depth 1 is +12.2% where depth 4 is -9.8%.
+
+The tuned budget is clamped to half of physical memory, so a 16 GiB Mac loading
+Qwen3.8-Flash-Next gets 64 slots rather than the 96 that measured fastest on a
+24 GiB machine.
 
 Smaller expert budgets save memory but can slow decode because more routed
 experts must be read from SSD. Larger budgets are not automatically faster;
