@@ -13,37 +13,61 @@ unmeasured says so.
 
 ---
 
-## 1. In flight
+## 1. Recently closed
 
 | | |
 | --- | --- |
-| **Qwen3.8-Flash-Next built from Qwen's bf16 original** | Converts, installs (162 GB), loads, and emits fluent nonsense. |
+| **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
 
-The install has been verified equivalent to the MLX-sourced build that
-previously answered correctly: every dense tensor across all 48 layers, routed
-experts (14 distinct indices including the ten the router actually selects),
-`embed_tokens`, `lm_head`, the 95.4 GiB n-gram table (shard starts, random deep
-rows, and the 80 rows the probe prompt actually reads), config, PLE constants
-against the buffers the checkpoint itself ships, identical per-tensor bit
-widths across 1,079 tensors, and an identical `gate_up` split. Every
-architectural block has been checked numerically against `transformers`' own
-modules — GDN, hyper-connections, PLE and QSA all at cosine 1.000000, single
-and multi-position.
+The converter is now the supported path, so NVMAI no longer depends on a
+third-party MLX repack for this model.
 
-**Everything blocks on this.** Nothing else in section 2 is worth starting
-while the model is wrong, and Item 10 would actively tune against garbage.
+The cause was a convention, not arithmetic. `Qwen3_5RMSNorm` initialises its
+parameter to zeros and computes `normalized * (1.0 + weight)`, so the
+checkpoint stores the *offset from one*, not the gain. The runtime multiplies
+by the stored value, so the +1 must be folded at conversion -- which MLX does
+and we did not, leaving gamma wrong by one on 148 tensors: all 97
+hyper-connection norms, the three PLE norms, and QSA's `q_norm`/`k_norm` and
+indexer layernorms. `linear_attn.norm` is correctly excluded, being
+`Qwen3NextRMSNormGated`, which uses `weight` directly.
 
-### Two defects found while investigating, not yet fixed
+The same commit fixed the MTP `pre_fc` norms, which were being quantised where
+the working build passes them through and needed the same fold.
+`3cc8a59`'s stray `NVMAI_ABLATE_HC` / `NVMAI_HC_REPEAT` diagnostics were
+removed in `13bbcb1`; both Ornith goldens stayed byte-identical.
 
-- `mtp.pre_fc_norm_embedding` / `mtp.pre_fc_norm_hidden` are **quantized** by
-  `tools/prepare_qwen38.py` where the working build passes them through. Only
-  reachable through the MTP draft head, so it does not affect decode, but it
-  would break MTP.
-- Commit `3cc8a59` (a wordmark commit) swept leftover diagnostic code into
-  `sources/NVMAI/Kernels/Primitives/HyperConnection.swift` —
-  `NVMAI_ABLATE_HC` and `NVMAI_HC_REPEAT`. Both are gated behind unset
-  environment variables so behaviour is unchanged, but it is cruft that landed
-  by accident and should come out.
+**Verified after the fix:** " Paris. The capital of Germany is Berlin. The
+capital of Italy is Rome."; `"1 2 3 4 5 6 7"` -> `" 8 9 10 11"`; full-stack
+position-0 parity across all 48 layers with stack-out cosine 0.99998; stateful
+sequence parity 0.998-0.99998 where it had been 0.96, now predicting the
+prompt's own next tokens.
+
+**Why every check had passed** -- this is the part worth keeping. The install
+matched the checkpoint at cosine 1.000000 because the checkpoint genuinely
+stores that form; the weights were never wrong, the interpretation was. Names,
+per-tensor bit widths, the `gate_up` split, the 95.4 GiB n-gram table and the
+PLE constants all matched the known-good build because none of them is the
+affected quantity. Even running `transformers`' own modules on our weights
+passed, because the hyper-connection, PLE and QSA ground truths were built from
+*transcribed* norm classes that carried the same assumption.
+
+What isolated it was running the numpy reference on the known-good build's
+weights over HTTP range requests -- identical code, different weights,
+` Paris` -- and then comparing the two installs **directly**, which had never
+been done because both had been compared against the checkpoint instead.
+
+`tools/reconcile_snapshot.py --check` now reports the fold state (`ad5525e`),
+so an unfolded snapshot is caught rather than repacked.
+
+### Left over
+
+- `.build/qwen38-affine` (72.9 GB of shards) predates the fix and is
+  **unfolded across all 17 shards**. It carries a `STALE-README.txt`, and the
+  verifier flags it. It is not needed for the 8-bit build, which re-runs the
+  converter against the original.
+- `models/qwen3.8-flash-next_125B_A6B_4Bit/model_weights.bin.prefold` is a
+  3.2 GB backup of the broken state, kept only until someone is satisfied and
+  safe to delete.
 
 ---
 
