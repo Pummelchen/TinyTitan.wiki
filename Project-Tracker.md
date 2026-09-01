@@ -133,7 +133,7 @@ our problem is prediction, not bounded full scans.
 | --- | --- |
 | Validation on M1, M2, M4, M5, M6 | those machines |
 | ANE behaviour across chip generations | same |
-| Qwen3.8-Flash-Next 8-bit build | ~39 GiB more free space, or an external SSD |
+| Qwen3.8-Flash-Next 8-bit build | *not* disk -- see section 6, the runtime cannot execute it |
 | Long-context parity beyond the exactness window | a machine that can hold the bf16 reference (~360 GB) |
 
 **The chip-range claim is the one to watch.** The README and wiki state M1
@@ -221,6 +221,56 @@ Each of these produced a confident wrong conclusion at least once.
   worth not re-chasing: a "layer 0 GDN cosine 0.803" that compared a
   first-token reference against a position-1 dump, and a "PLE conv 2.6x
   magnitude" that compared a pre-silu value against a post-silu buffer.
+
+---
+
+## 5b. 8-bit is not available for Qwen3.8-Flash-Next
+
+Built 2026-09-01 and **refused at load since `3e86f78`**. `HyperConnection`,
+`PLEBlock` and `QSAIndexer` each construct a `DequantInt4GEMV` with no affine
+variant and no bit-width parameter, so an 8-bit install hands them 8-bit gates
+that they read as nibbles. It does not throw: the install built, passed the
+snapshot verifier, loaded, answered " Paris" and then degenerated.
+
+The guard keys on hyper-connections rather than a family name, because that is
+the actual reason -- anything reaching those kernels inherits it.
+`install_models.sh` no longer offers the combination. Making it work means
+giving those three kernels an affine path; not scheduled.
+
+**The build pipeline itself is verified by that exercise**, which was the point
+of running 8-bit before the 4-bit rebuild. It also found five defects, four of
+them latent in code predating the day: an argument-parser loop that never
+terminated, a tokenizer requirement that refused draft heads, an `entryKind`
+double-optional that made a "file exists" test true for absent files, and a
+converter that had **never** fetched tokenizer files -- every snapshot it ever
+produced would have been rejected at repack, hidden because the 4-bit one was
+hand-repaired. Only one defect was in code written that day.
+
+The lesson is not "be more careful". These paths had one caller and one
+hand-held run; every assumption in them went unchallenged until a second
+consumer arrived.
+
+---
+
+## 5c. Decode throughput has a hard ceiling
+
+`docs/qwen38-decode-20tps-concept.md`. Decode reads 480 expert records of
+2.77 MB per token -- 1.33 GB if every read missed. The cache measured
+saturating at **78% around 128 slots**, and effective read bandwidth measured
+**3.6 GB/s**, so 292 MB / 3.6 GB/s = **81 ms of I/O alone: a 12.3 tok/s
+ceiling** for perfect engineering at the shipped geometry.
+
+Overlap, prefetch depth, dispatch fusion and kernel work hide latency. **None
+reduces bytes, and the floor is bytes over bandwidth.** Engineering is worth
+6.82 -> ~12 tok/s (+75%); 20 tok/s needs an 86.5% hit rate at that bandwidth,
+or 7.2 GB/s at that hit rate, and only three things cross it: more resident
+memory, faster storage, or reading fewer experts -- the last of which changes
+the model's output.
+
+**Provisional.** The decode split for this model has never been measured;
+everything but the cache curve and the 3.6 GB/s is derived. The concept states
+what would falsify it, and this project has twice designed against estimates
+wrong by more than an order of magnitude.
 
 ---
 
