@@ -224,6 +224,35 @@ Each of these produced a confident wrong conclusion at least once.
 
 ---
 
+## 5a. Renaming an install invalidates its receipt, and re-issuing loses the source
+
+Two facts about `verified-install.json` that cost time on 2026-09-01 and will
+confuse a provenance audit later.
+
+**The receipt binds to an absolute path.** Renaming or moving an installed
+model makes it refuse to load: *"the receipt was issued for &lt;old&gt; but the
+model is now at &lt;new&gt;"*. The runtime is right to refuse -- it will not run an
+unverified payload -- and the error names both paths and the exact fix. Repair
+is `NVMAIRepack --verify-install --input-gturbo &lt;dir&gt;`, which re-hashes in
+place with no re-download: a few minutes for a 162 GiB install, seconds for a
+1.4 GiB draft head. **Plan the re-issue as part of any rename**, not as a
+discovery at load.
+
+**A re-issued receipt drops `sourceRepoID`.** After re-issue the field reads
+`None` and `toolVersion` becomes `NVMAIRepack verify-install`. This is not
+damage from the re-issue path being wrong -- Ornith installs nobody has touched
+show the same, having been verified at some point too -- but it means a
+re-issued receipt records *what the payload hashes to* and no longer *where it
+came from*. Provenance survives in `sourceRevision`, which keeps the snapshot
+hash, and in `manifest.json`'s own `sourceSnapshotHash`.
+
+Practical consequence: **do not read `sourceRepoID` as evidence of origin.**
+For the Qwen3.8 pair it is `None` on both the target and the draft head, and
+both were nevertheless built from Qwen's own bf16 release -- the snapshot
+hashes are what prove it.
+
+---
+
 ## 5b. 8-bit is not available for Qwen3.8-Flash-Next
 
 Built 2026-09-01 and **refused at load since `3e86f78`**. `HyperConnection`,
