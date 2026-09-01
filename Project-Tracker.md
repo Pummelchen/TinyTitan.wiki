@@ -253,31 +253,95 @@ hashes are what prove it.
 
 ---
 
-## 5b. 8-bit is not available for Qwen3.8-Flash-Next
+## 5b. 8-bit for Qwen3.8-Flash-Next, and the seven families kept at 16-bit
 
-Built 2026-09-01 and **refused at load since `3e86f78`**. `HyperConnection`,
-`PLEBlock` and `QSAIndexer` each construct a `DequantInt4GEMV` with no affine
-variant and no bit-width parameter, so an 8-bit install hands them 8-bit gates
-that they read as nibbles. It does not throw: the install built, passed the
-snapshot verifier, loaded, answered " Paris" and then degenerated.
+**Shipped.** 8-bit was refused at load from `3e86f78` until the kernels were
+given a path for it; it is now the model's *golden* build.
 
-The guard keys on hyper-connections rather than a family name, because that is
-the actual reason -- anything reaching those kernels inherits it.
-`install_models.sh` no longer offers the combination. Making it work means
-giving those three kernels an affine path; not scheduled.
+### Why it was refused, and what fixed it
 
-**The build pipeline itself is verified by that exercise**, which was the point
-of running 8-bit before the 4-bit rebuild. It also found five defects, four of
-them latent in code predating the day: an argument-parser loop that never
-terminated, a tokenizer requirement that refused draft heads, an `entryKind`
-double-optional that made a "file exists" test true for absent files, and a
-converter that had **never** fetched tokenizer files -- every snapshot it ever
-produced would have been rejected at repack, hidden because the 4-bit one was
-hand-repaired. Only one defect was in code written that day.
+`HyperConnection`, `PLEBlock` and `QSAIndexer` each constructed a
+`DequantInt4GEMV` with no affine variant and no bit-width parameter, so an
+8-bit install handed them 8-bit weights that they read as nibbles. It did not
+throw: the install built, passed the snapshot verifier, loaded, answered
+" Paris" and then degenerated. Each kernel now dispatches on width.
+
+**The build pipeline was verified by that exercise**, which was the point of
+running 8-bit before the 4-bit rebuild. It also found five defects, four latent
+in code predating the day: an argument-parser loop that never terminated, a
+tokenizer requirement that refused draft heads, an `entryKind` double-optional
+that made a "file exists" test true for absent files, and a converter that had
+**never** fetched tokenizer files -- every snapshot it ever produced would have
+been rejected at repack, hidden because the 4-bit one was hand-repaired.
 
 The lesson is not "be more careful". These paths had one caller and one
 hand-held run; every assumption in them went unchallenged until a second
-consumer arrived.
+consumer arrived. The same shape recurred four more times during the promotion
+work below.
+
+### The 16-bit promotion, and why
+
+8-bit exists for a different user than 4-bit does: someone with a correctness-
+sensitive, time-insensitive job -- reviewing a design, fixing a subtle bug --
+who will run the model overnight or on a dedicated machine and needs to trust
+the output. For that user, speed is the cheap currency and quality is the dear
+one. So eight tensor suffixes across seven families are carried at **bf16**
+even in the 8-bit build, chosen by per-tensor error from
+`tools/precision_probe.py` -- the tensors where quantisation error changes a
+*decision* rather than nudging a value:
+
+| family | params | what it decides |
+|---|---|---|
+| `mlp.gate` | 62.91M | which experts run |
+| `ple.key_proj` | 26.21M | n-gram retrieval keys |
+| `indexer.index_q_proj` / `index_k_proj` | 19.66M | which KV entries QSA attends to |
+| `linear_attn.in_proj_a` / `in_proj_b` | 8.85M | GDN gating |
+| `*_hyper_connection.block_inject_weight` | 3.93M | the write gate on every layer |
+| `mlp.shared_expert_gate` | 0.12M | 1 row; highest measured error |
+| **total** | **121.7M** | |
+
+Every one of these is a **resident** weight. `model_weights.bin` grows by about
+114 MB and the streamed expert files are byte-for-byte unchanged, so this does
+not touch the decode I/O floor in 5c at all -- the cost is RAM and a little
+compute, not bytes.
+
+Promotion is decided in `prepare_qwen38.py:PROMOTE_TO_BF16_AT_8BIT`, checked
+**before** the slot rules, because the runtime reads a promoted tensor's width
+from its own dtype rather than from the slot it nominally belongs to.
+
+### What promotion cost in defects
+
+Four separate consumers had to be taught the same lesson, each found only after
+the previous fix: `encodePrimaryGEMV` (8-bit builds skip the fused GDN path
+entirely), `encodeAffineProjection`'s batched MPP/QMM, the `prefillGateProjection`
+closure, and the PLE batched projection closure. Each one read scale and bias
+pointers out of a struct that a promoted tensor does not populate.
+
+Three of the four surfaced as NaN at `L0_attn_out` and were quick. **The fourth
+was not**: it produced fluent output on most prompts and truncated on some.
+"What is a mutex?" and a haiku both answered correctly while "Explain what a
+mutex is and when you would use one." ended the turn after one token -- a
+corrupted PLE injection does not always overwhelm a strong prior. Probe count
+did not find it; **prompt diversity** did. Sequential prefill was correct
+throughout, which localised it to the batched path both times.
+
+### Verification standing behind the golden
+
+- install audit: 497 8-bit entries, 582 bf16, 0 problems
+- full-stack parity against the numpy reference, all 48 layers, **stack-out
+  cosine 0.99999**
+- 10-prompt sweep on the batched path, all coherent (arithmetic, code,
+  translation, factual recall)
+- `qwen38-8` golden captured and re-checked identical; `qwen38-4` golden still
+  reproduces, so the shared-kernel changes did not regress 4-bit
+
+**Not measured:** the decode throughput cost of the promotion, and the
+end-to-end quality gain. The first is predicted small (compute-only, no extra
+bytes) but the machine has been contended for days and this project has a
+standing rule against timings taken under contention. The second was argued
+from per-tensor error, not benchmarked -- there is no coding-quality harness
+here yet, and section 4's conventions say to label that rather than imply a
+number.
 
 ---
 
