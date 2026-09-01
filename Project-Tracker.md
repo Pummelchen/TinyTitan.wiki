@@ -224,16 +224,113 @@ Each of these produced a confident wrong conclusion at least once.
 
 ---
 
+## 6. Closed by measurement — do not re-propose
+
+Three cheap-looking ways to raise 4-bit quality, each measured and each
+rejected. The numbers are here so the ideas are not re-derived from first
+principles a third time.
+
+### Reference points
+
+Quantizing real checkpoint tensors with NVMAI's own quantiser, affine group-64:
+
+| | 4-bit | 8-bit |
+| --- | ---: | ---: |
+| weight error (mean\|err\|/mean\|w\|) | 10.8-12.0% | 0.64-0.72% |
+| cosine vs bf16 | 0.9936-0.9949 | 0.99990-0.99998 |
+
+The shipped "4-bit" build is already mixed precision -- `router` and
+`embedding` (which carries `lm_head`) are 8-bit, `attention`, `routedExpert`
+and `sharedExpert` are 4-bit. The parts whose error does *not* average away are
+already protected.
+
+### A smarter quantisation range · REJECTED, 3.9%
+
+Min/max per group wastes levels when one outlier stretches the range, so search
+a clip factor that minimises MSE instead. Zero runtime cost, same format, same
+kernels -- a change to `quantize_affine` alone.
+
+Measured across five real tensors: **10.92% -> 10.49%, a 3.9% reduction.**
+Real weights inside a 64-group are well-conditioned enough that min/max is
+already near-optimal. Not worth the change.
+
+### 8-bit QSA indexer · REJECTED, 2.4 points on marginal keys
+
+The indexer is the only *ranking* still at 4 bits. A synthetic test on random
+Gaussian input suggested a large effect -- 90.0% top-8 agreement at 4-bit
+against 99.3% at 8-bit -- which is what made this look worth building.
+
+On **real activations** it is much smaller. Driving the numpy reference through
+layer 3 for 110 real tokens at budget 32 (keeping 32% of keys, a reasonable
+proxy for a ~6k-token context at the production 2048 budget):
+
+| keep-set agreement with bf16 | mean | worst position |
+| --- | ---: | ---: |
+| 8-bit indexer | 99.77% | 91.43% |
+| 4-bit indexer (shipped) | **97.41%** | 85.71% |
+
+**2.4 points**, and the keys that differ are by construction the marginal ones
+at the selection boundary -- the lowest-scoring blocks, where swapping one for
+another is close to a no-op. Real activations separate the block scores far
+better than random input does, which is why the synthetic number was
+misleading.
+
+The cost side is not small either. `QSAIndexer` unconditionally constructs
+`DequantInt4GEMV` with no bits parameter, where every other call site uses the
+`weightBits == 4 ? int4 : affine` pattern -- so this is a kernel-selection
+change, a new manifest slot to carry the width, a converter change, and a
+rebuilt install. And a second install does not fit: 128 GB free against a
+165 GB install, so it would need the unimplemented hardlink sharing.
+
+**The lesson worth keeping:** measure ranking stability on real activations,
+never on synthetic input. The two answers differed by 7 points and pointed to
+opposite decisions.
+
+### 8-bit attention slot · NOT REJECTED, but constrained by RAM
+
+The one option that needs no code change: the runtime already supports the slot
+at 8 bits (Ornith 8-bit runs `attention=8`), so it is a converter policy
+change. It is also the largest lever, because dense is resident rather than
+streamed:
+
+| active params per token | |
+| --- | ---: |
+| routed experts (10 of 512, 48 layers) | 2.36 B (39%) |
+| dense / attention slot | **3.68 B (61%)** |
+
+Taking 61% of the active computation from 11% error to 0.7% costs **no SSD
+bandwidth**, which is what bounds decode. It costs +2.10 GB resident.
+
+The measured RAM is what constrains it. Qwen3.8 4-bit on the 24 GB M3, 3093-token
+context: RSS 3.66 GB after load, peak RSS 15.12 GB, **phys_footprint peak
+18 GB**. That is 3.2 GB of resident weights plus a 12 GiB expert-cache budget,
+so the cache is essentially all of it. Adding 2.10 GB pushes peak to ~20 GB of
+24 GB, and the only way to claw it back is shrinking the expert cache -- which
+is what buys the throughput.
+
+Worth revisiting on a machine with more memory, or against a measured
+cache-size/quality trade. Not free on this one.
+
+### What none of this establishes
+
+There is still **no end-to-end quality measurement at any width** -- no pass@k,
+no coding benchmark, no A/B on real tasks. Every number above is weight-space
+fidelity or selection stability. They bound how much the model *could* differ;
+they do not say how much the answers do.
+
+---
+
 ## 6. Parked ideas
 
 - **CPU co-execution** (`docs/cpu-coexecution-plan.md`). The GPU is idle over
   half of every decode token — occupancy 39.5–48.5% across six runs — and
   inter-command-buffer gaps are 18.9 ms of that, 53% of the idle. One thread
   orchestrates and seven sit idle; roughly half the memory bus is unused.
-- **Per-tensor bit widths in the resident index.** Measured precision wins for
-  the QSA indexer, `block_inject_weight` and `in_proj_a`/`in_proj_b` are
-  currently unreachable: the runtime binds one pipeline per quantization slot
-  and rejects per-tensor overrides. About 10 MB of tensors are involved.
+- **Per-tensor bit widths in the resident index.** The runtime binds one
+  pipeline per quantization slot and rejects per-tensor overrides, so ~10 MB of
+  precision-sensitive tensors cannot be promoted. Note that the headline
+  motivation for this -- the QSA indexer -- is now measured and rejected
+  (section 6), so anyone reviving it should have a different reason.
 - **Share `ngram_table.bin` between quantizations**
   (`docs/ngram-table-sharing-plan.md`). The table is 95.4 GiB and byte-identical
   across widths; sharing it saves 95 GiB of disk and about 102 GB of download
