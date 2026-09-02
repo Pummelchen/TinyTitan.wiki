@@ -367,6 +367,53 @@ wrong by more than an order of magnitude.
 
 ---
 
+## 5d. The goldens only ever drove the CLI
+
+Found 2026-09-02 while checking whether the 4-bit MTP head pairs with the
+promoted 8-bit target. The pairing failed with
+
+    tensor ...layers.0.mlp.gate.weight size 2621440 does not match expected 1310720
+
+which is exactly the promoted bf16 router -- 512 x 2560 at 2 bytes against the
+8-bit slot's 1. It looked like a fifth unpatched consumer of a promoted tensor.
+
+**It was a stale binary.** `NVMAIServer` was 15 hours older than the last
+promotion fix: the whole four-bug loop in 5b had rebuilt `NVMAICLI` and nothing
+else. On a rebuild the server loads the promoted model, and the 4-bit sidecar
+attaches to it and speculates correctly (`mtp=on:384MiB`,
+`emitted_per_pass=2.000`). Mixed-width pairing is supported by design --
+`sharingTargetWeights` checks family, hidden size, vocab and lineage, never
+width.
+
+The reason it went unnoticed is structural, not careless. `golden-baseline.sh`
+ran `NVMAICLI` exclusively, and its contention guard *refuses to run while a
+server is up*, so no gate in the repository had ever executed a line of the
+server path. It could drift arbitrarily far behind and every check would still
+be green.
+
+`tools/golden-baseline.sh --server` now closes it, and deliberately **stores
+nothing**. A recorded server baseline would need re-capturing after every
+intentional numerics change and could go stale exactly as the binary did.
+Instead it renders one message list through both front ends at the same
+settings and requires the text to match, so:
+
+| mode | catches |
+|---|---|
+| the stored file | the runtime changed, against its own past output |
+| `--server` | the two front ends diverged, on one build |
+
+Both legs go through `--messages-file`: the server has no raw completions route
+and always applies the chat template, so comparing it against raw `--prompt`
+output would have compared two different prompts. Verified on `qwen38-8` --
+agrees, 439 bytes. The comparator was checked separately to actually fail on
+differing text, because a gate that can only print "ok" is worse than none.
+
+**The generalisation, third instance now:** verification that drives one caller
+proves one caller. It was true of the family kernels in 5b, of the four
+promoted-tensor call sites, and now of an entire front end.
+
+---
+
 ## 6. Closed by measurement — do not re-propose
 
 Three cheap-looking ways to raise 4-bit quality, each measured and each
