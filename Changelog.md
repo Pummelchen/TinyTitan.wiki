@@ -5,6 +5,40 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.1 — the 35B models decode 10-13% faster at 8-bit
+
+[Release v5.1](https://github.com/Pummelchen/NVMAI/releases/tag/v5.1)
+
+- **The expert prefetch ring was clogged and is now repaired.** A reclaim
+  rule introduced in 5.0.2 freed a speculative slot only once its layer
+  index had passed, so a prediction made for the last layer of a token was
+  never freed and the ring ran with almost no free slots. Every prefetch
+  measurement since compared variants of a mechanism that was not running.
+- **Prefetch is on again for the 35B models**, one read deep, measured per
+  install: Qwen 3.6 +1.8% at 4-bit and +11.3% at 8-bit, Ornith 1.5 +1.8% /
+  +12.6%, Qwen-AgentWorld +1.4% / +11.4%. Qwen3.8-Flash-Next keeps it off,
+  where the repaired ring loses at every setting: its experts are larger
+  and arrive after the layer that would have used them.
+- **The expert cache stays wired through prefill.** It used to be released
+  at prefill, swapped out under memory pressure, and faulted back in by the
+  first decode token, costing 1.6-4.7 s per request. Short answers gain
+  5-7%; long ones about 1%; prefill is unaffected.
+- **A start script per model and quantization**, eight in all, each on its
+  own port so two can run at once. The interactive launchers and the start
+  scripts now share one catalogue of models, paths and ports, and both read
+  the served model id from the running server rather than assuming it.
+- **The Mac app recognizes the models you have installed.** Its catalogue
+  listed only MLX repacks, so after 5.0.1 moved installs to bf16-sourced
+  builds it treated all of them as foreign checkpoints. It now fingerprints
+  each of the eight, and where it cannot download a build itself it prints
+  the installer command instead of a Download button.
+- New decode diagnostics, and three levers measured and left off by
+  default: early expert hits, a probe-weight prefetch gate, and a
+  decayed-frequency cache policy.
+- Story benchmark, base M3 24 GB: AgentWorld 21.74 / 12.28 tok/s
+  (4 / 8-bit), Ornith 21.65 / 11.93, Qwen 3.6 21.41 / 12.37, Qwen 3.8
+  5.46 / 2.10.
+
 ## 5.0.2 — per-model tuning profiles, bigger expert caches for the 35B family
 
 [Release v5.0.2](https://github.com/Pummelchen/NVMAI/releases/tag/v5.0.2)
