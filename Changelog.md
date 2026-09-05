@@ -5,7 +5,50 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## 4.7 — Qwen3.8-Flash-Next, and per-family decode tuning
+## 5.0.2 — per-model tuning profiles, bigger expert caches for the 35B family
+
+[Release v5.0.2](https://github.com/Pummelchen/NVMAI/releases/tag/v5.0.2)
+
+- **Every installed model and width has its own tuning row** (expert-cache
+  budget, prefetch depth and disk I/O tier, prefill chunk, sampling defaults,
+  kernel switches), resolved family default, then row, then environment.
+  Editing one install never moves another; `NVMAI_*` variables still override.
+- **The 35B-A3B models get bigger expert caches.** A per-role split showed a
+  fifth of the 4-bit token and over a third of the 8-bit token waiting on
+  expert reads at the old 128 / 64 slots per layer. Qwen 3.6, Ornith 1.5 and
+  Qwen-AgentWorld now ship 160 slots at 4-bit (10 GiB) and 96 at 8-bit
+  (12 GiB), measured on each install with swap sampled: +9% at 4-bit and +15%
+  at 8-bit, output byte-identical. 192 slots at 4-bit measured +4% more but
+  starts paging on a 24 GB machine; `--ram-budget 12G` selects it.
+- **Qwen3.8-Flash-Next:** 4-bit prefetch runs two deep on the utility disk
+  I/O tier (+3%); 8-bit takes 40 slots (+8%). Two-layer-ahead prefetch and
+  the fused hyper-connection gates measured washes and stay opt-in.
+- Ornith 1.5 is rebuilt from its bf16 release through the shared converter;
+  no third-party quantization remains in the installer.
+- Story benchmark, base M3 24 GB: AgentWorld 21.28 / 11.16 tok/s (4 / 8-bit),
+  Ornith 20.99 / 10.89, Qwen 3.6 20.95 / 11.23, Qwen 3.8 5.40 / 2.06.
+
+## 5.0.1 — 35B decode regression fix, Qwen-AgentWorld
+
+[Release v5.0.1](https://github.com/Pummelchen/NVMAI/releases/tag/v5.0.1)
+
+- Fixed a 5.0 decode regression on the 35B models: per-kernel environment
+  reads (about 800 per token) cost most of a 45 ms token. Qwen 3.6 4-bit went
+  from 6.67 back to 19.21 tok/s; output unchanged on every golden.
+- Added **Qwen-AgentWorld 35B-A3B** (4-bit and 8-bit), installed straight
+  from Qwen's bf16 release: one download quantized a shard at a time into
+  both widths, router, shared-expert gate, DeltaNet gating projections and
+  every norm kept at bf16.
+- Every install now comes from its own bf16 release through one converter;
+  the embedding and head stay 8-bit for quality (`--head-bits 4` exists and
+  is worth about 20% on 35B 4-bit builds).
+- Top-8 routing uses the one-simdgroup selector (byte-identical, a few
+  percent on the 35B family).
+
+## 5.0 — Qwen3.8-Flash-Next, and per-family decode tuning
+
+[Release v5.0](https://github.com/Pummelchen/NVMAI/releases/tag/v5.0)
+
 
 - Added **Qwen3.8-Flash-Next 125B-A6B** in 4-bit: 48 layers of gated DeltaNet
   with sparse-indexed attention, 512 experts at top-10, hyper-connection
