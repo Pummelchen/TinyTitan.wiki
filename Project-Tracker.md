@@ -43,17 +43,31 @@ Verified against the running 9B (an on/off model): `xhigh`, `ultra`, `none`,
 `extra high`, `minimal`, `max` and a nonsense word all returned 200 with a
 log line saying what was applied; every one was a 400 before.
 
-**What is still load-time, and why it matters.** Thinking and effort are baked
-into the session's tokenizer when the model loads: the template renders the
-think block and the effort sentence, and the think-block token IDs come from
-the same configuration. So a request can be *mapped*, but a mid-session switch
-— including turning thinking **off** — does not yet change what the model
-renders. The server says so in the log rather than claiming a level it is not
-running. Making the switch real needs the effective level carried into
-`ServerModelSession.generate`, a per-request tokenizer resolved through the
-existing `(folder, thinking, effort)` cache, and effort-keyed prompt-cache
-entries. That is the next step here, and it is architecture rather than a
-flag: worth doing, worth doing with a real model in the loop.
+**Mid-session switches are real** (`main`). The level is carried on the
+request as `RequestReasoning` and the session resolves a tokenizer for it
+through the existing `(folder, thinking, effort)` cache instead of reusing the
+loaded one. The resolved tokenizer carries its own think-block and stop token
+IDs, so the decoder follows the switch and not only the prompt text. A repeat
+switch is a cache lookup, not a load.
+
+The prompt cache needed no change, and that was checked rather than assumed:
+`ServerPromptCache.match` compares *rendered* token IDs, and two levels render
+different prompts, so a cached KV range from one level cannot be spliced onto
+another — a switch is simply a miss and re-prefills. That is the documented
+cost.
+
+Verified on the running 9B, both directions, no restart:
+
+| server loaded | request | result |
+| --- | --- | --- |
+| `--reasoning off` | omit | direct answer, no think block |
+| `--reasoning off` | `reasoning_effort: "xhigh"` | `reasoning_content` present |
+| `--reasoning on` | omit | `reasoning_content` present |
+| `--reasoning on` | `reasoning_effort: "off"` | direct answer, no think block |
+
+The fourth row is the one that was missing before: turning thinking off inside
+a live session. Exact levels log nothing; only a clamp or an unrecognised word
+writes a line.
 
 ### Qwen 3.5 9B: two places assumed a tied output
 

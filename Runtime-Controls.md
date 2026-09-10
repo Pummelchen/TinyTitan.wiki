@@ -183,10 +183,36 @@ uses, so a request and a launch flag cannot disagree. A level that means
 nothing on any ladder is also not fatal: the model's own default applies and
 the log says it was not recognised.
 
-One case is reported rather than faked. If the server loaded with thinking
-off, an effort level cannot be honoured — thinking is a load-time switch and
-the prompt is rendered without a think block — so the request is served
-without thinking and the log says the level needs thinking on.
+the log says it was not recognised.
+
+### Mid-session switches
+
+A request that names a level the model does not offer is mapped, as above. A
+request that names one it **does** offer is honoured, and that includes
+changing it while the session is live: **the level takes effect on the very
+next request, with no restart.**
+
+This matters most for turning thinking off. A coding agent that finds a model
+over-thinking a simple turn sends `reasoning_effort: "off"` and gets a direct
+answer from the same server, then turns it back on for the next hard question.
+Both directions work — off→on and on→off — and so does moving between effort
+levels on a model that defines them.
+
+Mechanically, thinking and effort are baked into a tokenizer when it loads, so
+a switch resolves a tokenizer for the requested configuration rather than
+reusing the loaded one. That tokenizer also carries the think-block and stop
+token IDs for its own mode, so decode follows the switch and not only the
+prompt text. The shared `(folder, thinking, effort)` cache makes a repeat
+switch a lookup rather than a load.
+
+Two consequences worth knowing:
+
+- **A switch re-prefills.** The prompt renders differently, so it is a cache
+  miss and the first request after a switch pays full prefill. Stable levels
+  keep every cache benefit; this is only the cost of changing one.
+- **An unrecognised level is not a switch.** A word that means nothing on the
+  ladder leaves the loaded level in place, rather than guessing, and says so
+  in the log.
 
 ## Practical presets
 
