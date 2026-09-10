@@ -49,10 +49,24 @@ So no install is migrated until the same model loaded through both paths
 produces token-for-token identical greedy output, 2B first and 9B last. The 9B
 is last on purpose: it re-proves the `lm_head` mapping survives a repack.
 
-**One design decision is open**: whether `manifest.json -> arch.family` gains a
-dense value or reuses `qwen36` with the CPU engine chosen by directory shape.
-`ModelFamily` is what the GPU loader dispatches on, so this should be chosen
-deliberately.
+**Decided: a new family value.** `ModelFamily.qwen35Dense = "qwen3_5_dense"`
+joins the enum and is mirrored into `manifest.json -> arch.family`, matching
+the `model_type` the converter already writes. Reusing `qwen36` was the cheaper
+wiring and is wrong: `ModelFamily` is what the GPU loader dispatches on, so a
+dense model wearing the MoE family's name would reach `Model.load` and the
+`qwen36` schema checks — which demand affine MoE-shaped tensors — before the
+CPU engine saw it. Nine sites ask about a family; the plan lists which four
+must learn the answer and which five must not mistake it for a GPU one. The
+line that actually routes a `.gturbo` dense install to the CPU engine is
+`ModelCatalog.probeInstall`'s hard-coded `kind: .gpu(identity.family)`.
+
+**Ordered by risk, and the risk is byte-level rather than architectural**, so
+the first stage tests the bytes before anything is migrated: repack the 2B and
+diff its resident bytes against the snapshot they came from. A repack is a byte
+copy, so that is an exact comparison and it exercises the whole planner and
+writer path; if it is wrong, nothing downstream matters and no install has been
+touched. Only then does the CPU engine learn to read the format, and only then
+do the 4B and 9B migrate.
 
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
