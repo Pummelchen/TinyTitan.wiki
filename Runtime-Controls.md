@@ -139,18 +139,47 @@ turn it off.
 | Server | `NVMAI_CONCISE_MODE=1` |
 | Launcher | `default` selects standard responses; pass `concise` as the 4th argument to opt in |
 
-**Thinking mode** opens the model's reasoning branch. Ornith 1.5 and the
-compatible Qwen template expose only `off` and `on`; they do not define Low,
-Medium, High, `reasoning_effort`, or a thinking-token budget. Thinking can add
+**Thinking mode** opens the model's reasoning branch. Thinking can add
 substantial output and wall time. Every NVMAI surface defaults to off.
+
+What each family actually renders:
+
+| Family | Levels |
+| --- | --- |
+| Ornith 1.5, Qwen 3.6, AgentWorld, Qwen 3.5 (CPU) | `off`, `on` — the binary switch |
+| Qwen3.8-Flash-Next | `off`, `low`, `medium`, `xhigh` (template default `xhigh`) |
 
 | Surface | Control |
 | --- | --- |
 | Mac app | Thinking picker; reload the model after changing it |
-| CLI | `--thinking off|on` |
-| Server | `--thinking off|on`; `NVMAI_THINKING_MODE=off|on` remains compatible |
-| Launcher | Fifth argument: `off` or `on` |
+| CLI | `--thinking off|on`, plus `--reasoning-effort low|medium|xhigh` on a family that defines them |
+| Server | `--reasoning <off|on|minimal|low|medium|high|xhigh|max>`; the older `--thinking` and `--reasoning-effort` still work |
+| Launcher | `off`, `on`, or any level the chosen model lists |
 | Benchmarks | `NVMAI_THINKING_MODE=off|on` (default `off`) |
+
+### Reasoning requests are best-effort, never fatal
+
+A server-wide level is also the level a request may *name*, and coding agents
+send vocabularies this project never defined — `xhigh` on an on/off model,
+`high` on a model with only low/medium/xhigh, `ultra`, `none`, `extra-high`.
+Those used to be a `400`, which ended an agent's turn mid-work. They are now
+mapped onto the nearest level the served model can render, the request is
+served, and the server logs what it applied:
+
+```
+request ornith-1.5-35b-a3b_8-Bit reasoning: reasoning level 'xhigh' is not
+supported by this model; applied on instead (supports: off, on)
+```
+
+Ties go to the cheaper level, the same rule the server-wide `--reasoning`
+uses, so a request and a launch flag cannot disagree. A level that means
+nothing on any ladder is also not fatal: the model's own default applies and
+the log says it was not recognised.
+
+One case is reported rather than faked. If the server loaded with thinking
+off, an effort level cannot be honoured — thinking is a load-time switch and
+the prompt is rendered without a think block — so the request is served
+without thinking and the log says the level needs thinking on.
 
 ## Practical presets
 

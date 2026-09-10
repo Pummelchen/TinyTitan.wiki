@@ -17,8 +17,70 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
+| **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
+
+### Reasoning levels: accepted, mapped, and what is still load-time
+
+The failure was narrow and total: OpenCode, Zed and Qoder send
+`reasoning_effort`, and the server rejected anything the served template did
+not name exactly. `xhigh` on an on/off model, `high` on a model that defines
+only low/medium/xhigh, `ultra`, `none` — each was a `400`, which ends the
+agent's turn and often the session. Agents cannot be expected to know which
+of four families is loaded.
+
+What now happens: the requested value is turned into a level
+(`ReasoningLevel.requested(_:)` maps the free-text spellings, including
+`extra-high`, `thinking`, `auto`, `highest`, `ultra`, `none`), mapped through
+`ReasoningFallback.effectiveLevel` — the same function the server-wide
+`--reasoning` already used, so a request and a launch flag cannot disagree —
+and served. The difference is logged, not returned. Ties go to the cheaper
+level. A word that means nothing on any ladder is not fatal either.
+
+Verified against the running 9B (an on/off model): `xhigh`, `ultra`, `none`,
+`extra high`, `minimal`, `max` and a nonsense word all returned 200 with a
+log line saying what was applied; every one was a 400 before.
+
+**What is still load-time, and why it matters.** Thinking and effort are baked
+into the session's tokenizer when the model loads: the template renders the
+think block and the effort sentence, and the think-block token IDs come from
+the same configuration. So a request can be *mapped*, but a mid-session switch
+— including turning thinking **off** — does not yet change what the model
+renders. The server says so in the log rather than claiming a level it is not
+running. Making the switch real needs the effective level carried into
+`ServerModelSession.generate`, a per-request tokenizer resolved through the
+existing `(folder, thinking, effort)` cache, and effort-keyed prompt-cache
+entries. That is the next step here, and it is architecture rather than a
+flag: worth doing, worth doing with a real model in the loop.
+
+### Qwen 3.5 9B: two places assumed a tied output
+
+The 9B is the vision-language build. Its config nests the text model under
+`text_config` and carries a `model.visual.*` tower — both already handled —
+but it also does **not** tie its output to the embedding, where the 2B and 4B
+do. Two independent assumptions broke:
+
+- the converter hard-coded `tie_word_embeddings: true` and had no mapping for
+  a root-level `lm_head.weight`, so 9B would not even plan;
+- `CPUQwen35.head` read `embed_tokens.weight` as the output projection
+  unconditionally. An untied model would have **loaded, run, and produced
+  fluent nonsense** — the same failure shape as the AgentWorld norm bug.
+
+Both now follow the size's flag. The engine test fails if the head is ignored:
+the untied head is a distinct matrix, so the logits must differ from the tied
+ones and must move when only the head moves.
+
+These install as **snapshots, not `.gturbo` installs**, and that is a
+deliberate trade. The CPU engine serves an affine snapshot directory directly;
+`NVMAIRepack`'s `ArchInfo` understands only the MoE shapes and refuses a dense
+model with `no text_config`. Reaching a receipt would mean teaching the
+repacker a fourth architecture to duplicate a loader that already exists. The
+cost is real: no verification receipt, and `--verify-install` does not apply.
+Revisit if a receipt for CPU models is wanted — the honest fix then is a dense
+branch in `ArchInfo`, not a second loader.
+
 
 ### The launcher consolidation
 
