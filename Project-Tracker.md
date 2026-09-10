@@ -17,7 +17,60 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
+
+### The launcher consolidation
+
+The eight `tools/start-<model>-<bits>.sh` wrappers held no logic — each was a
+one-line `exec` into the launcher with fixed answers. The retired-branch
+commit that compared all eight dry runs against the launcher called directly
+found them **byte-identical**, which is the evidence that removing them lost
+nothing. `tools/cli_launcher.sh` was where the real client knowledge lived,
+and all of it moved: the Codex TOML and Qwen Code JSON configs, the dedicated
+config homes that leave a user's real setup untouched, Qwen Code's
+stream-timeout disables, and Claude Code's model variables — including the two
+whose absence makes it request a `claude-*` id for its own background tasks
+and get a 404.
+
+Zed is new, via an `openai_compatible` provider. OpenCode previously got only
+a warning that its global config did not point at NVMAI; the provider block is
+now written, **in OpenCode's own schema** — the first attempt wrote Zed's
+schema into OpenCode's file, which is the kind of error that looks like it
+worked because the JSON is valid and the keys are simply ignored. Both JSONC
+merges preserve every other key, keep a `.nvmai-backup`, and leave an
+unparseable file alone rather than truncating it.
+
+The `--ram` limit (1/2/4/8/16/32 GB) the request asked for maps to
+`--ram-budget`, with the install's measured profile as the default, and the
+launcher says so when the chosen model is a CPU one that has no expert cache.
+
+**Verified:** every client path dry-run, every positional form including the
+old five-argument and `openai|anthropic` forms the benchmark harness uses, the
+RAM tiers and their rejection, a full Codex run against a stand-in server, and
+both JSONC merges against copies of a real Zed config and OpenCode config.
+`tools/lint.sh` and `benchmark/test_nvmai_profile.py` pass.
+
+### Documentation defects found and fixed in the same pass
+
+Three stale claims, each of which a reader would have believed:
+
+- **The wiki's Runtime Controls table listed `ANE prefill` as default `on`.**
+  That is correct — `RuntimePrefillANE.environmentValue` returns `.on` when
+  the variable is unset, and the runner degrades quietly to the GPU — but
+  `docs/v4.5-ane-prefill.md` still says "Off by default; nothing changes
+  without `NVMAI_PREFILL_ANE=on`", and the enum's own doc comment says "off by
+  default". The code and the wiki agree; the two design notes are stale. No
+  shipped install carries the sidecar, so the fallback is what users get.
+- **`--expert-cache-slots`' accepted set is wider than its help text.**
+  `RuntimeConfiguration.allowedExpertCacheSlots` accepts
+  8/16/24/32/40/48/64/96/112/128/160/192/256; the `--help` text stops at 128.
+  The wiki now lists the accepted set and notes the discrepancy.
+- **The launcher section of `OpenAI-Compatible-Server` documented the old
+  per-model argument positions** (`[codex|qwen|opencode] [fast|full] [4|8] …`)
+  and a per-quantization port scheme (8081 for 4-bit, 8083 for 8-bit) that the
+  one-port catalog launcher replaced. Rewritten.
+
 
 The converter is now the supported path, so NVMAI no longer depends on a
 third-party MLX repack for this model.
@@ -91,16 +144,44 @@ detail for each.
 GPU, one model, one quantization pair and one server slot; none of its
 benchmark numbers are reproduced here or relied on.
 
-Item 9 is the one that removes a shipped limitation: `599d454` refuses contexts
-past the window where dense attention is exact, and keeping each block's
-partial result as `{max_logit, normalizer, unnormalized numerator}` and merging
-by max-rescaling makes attention over arbitrarily long KV exact in bounded
-memory. It is arithmetic, not CUDA, so it ports to Metal. It complements QSA
-rather than replacing it — the 2,048-token indexer budget is the model's own
-design, not our approximation.
+Item 9 was written to remove a limitation that no longer exists. `599d454`
+refused contexts past the window where dense attention is exact, but the QSA
+indexer was implemented the same day — `f5b1720` on decode, `23eb4c4` on
+prefill — and the gate is now unreachable: `requireQSAExact` throws only when
+`qsaIndexer` is nil, and `qsaIndexer` is non-nil exactly when the sparse
+indexer is enabled, which is the same condition that makes `qsaExactness`
+non-nil. So **nothing is refused today** for this reason. Exact block-wise
+merging is still worth having on its own merits — it would make attention over
+arbitrarily long KV exact in bounded memory, and it is arithmetic rather than
+CUDA, so it ports to Metal — but it is no longer unblocking a shipped refusal.
+The doc comment at `RealForwardRunner` says the same thing: the gate "only
+fires for a family that declares a sparse indexer without one being built —
+which nothing does today".
 
 Item 10's minimum-gain threshold in the source is 0.5%, which is far inside our
 noise floor and **must be re-derived** before the tuner decides anything.
+
+### The CPU side-engine, as memory's resident helper
+
+The memory **store and its guard ship**; the Qwen 3.5 2B is not yet wired in
+as the resident service that proposes and checks facts. What exists is the
+measurement that decides the design: with a 35B generating, one CPU thread
+costs it **3%** (inside the noise) and still yields ~7 tok/s of 2B, two threads
+cost 13%, and past that the two engines take turns at the memory controller.
+So engine width is a *scheduling* decision — one thread while a person waits,
+four in the gaps — which is the opposite of what "the CPU is idle" predicts.
+
+What a 2B can be trusted with is also measured, and it is narrow: asked to
+decompose a 1,500-character fact and return the surviving clauses it echoed
+its input in **38 of 47** answers, but asked **one clause at a time** —
+"did the person state this?" — it scored **92%**, kept 28 of 30 of the person's
+clauses and rejected 7 of 8 model inventions. One decision per call, a closed
+answer set, and no lazy branch; the five prompt rules are in
+`docs/side-engine-tasks.md`.
+
+Still missing before it ships: the resident service, the scheduler that reads
+whether a client generation is in flight, and T2–T5 (durability, contradiction,
+supersession, duplication), which are designed but unmeasured.
 
 ### Also planned, from the Qwen 3.8 port
 
@@ -510,7 +591,7 @@ they do not say how much the answers do.
 
 ---
 
-## 6. Parked ideas
+## 7. Parked ideas
 
 - **CPU co-execution** (`docs/cpu-coexecution-plan.md`). The GPU is idle over
   half of every decode token — occupancy 39.5–48.5% across six runs — and

@@ -65,7 +65,8 @@ Examples:
 | Control | Values | Default | Notes |
 | --- | --- | --- | --- |
 | Server expert RAM | `--ram-budget 8G` or another positive size | Per family (see below) | Overrides the tuned default; the runtime otherwise derives slots from the family and expert stride |
-| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 64, 96, 128 | Derived; app: 64 | Server and CLI both derive from the budget; an explicit count overrides it |
+| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived; app: 64 | Server and CLI both derive from the budget; an explicit count overrides it. The `--help` list is narrower than the accepted set |
+| Launcher RAM limit | `tools/server_launcher.sh --ram 1\|2\|4\|8\|16\|32` | Model default | Convenience tiers over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
 | Bounded expert I/O | `NVMAI_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |

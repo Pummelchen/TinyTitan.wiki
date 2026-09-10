@@ -149,7 +149,15 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 
 - Mac app: `.build/release/NVMAIMac`
 - CLI and scripts: `.build/release/NVMAICLI --help`
-- API and coding CLIs: [Local Server](OpenAI-Compatible-Server)
+- API and coding CLIs: `tools/server_launcher.sh`, which starts the server on
+  its own or opens Codex, Claude Code, Qwen Code, OpenCode or Zed against it —
+  see [Local Server](OpenAI-Compatible-Server)
+
+```bash
+tools/server_launcher.sh                                   # asks everything
+tools/server_launcher.sh --client server --model ornith 4   # API only
+tools/server_launcher.sh --client codex  --model ornith 4   # API + client
+```
 
 The Mac app model preference accepts `qwen36`, `qwen36-8bit`, `ornith15`, and
 `ornith15-8bit`:

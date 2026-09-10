@@ -91,41 +91,71 @@ sampling controls; stop strings; seeds; usage reporting; and function tools.
 It does not provide embeddings, multimodal input, legacy Completions, model
 switching, batching, log probabilities, or structured-output enforcement.
 
-## Launcher scripts
+## Launcher
 
-The repository includes two Ornith-default helpers:
+One script starts everything: [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh).
 
-- [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh)
-  starts the server in the foreground and prints the client settings.
-- [`tools/cli_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/cli_launcher.sh)
-  starts a fresh server and opens Codex, Qwen Code, or OpenCode.
+Run it with no arguments and it asks, in plain language and with a default on
+every question:
 
-Run either interactively with no arguments, or pass all choices:
+1. **What to launch** — the API server on its own, or the server plus
+   **Codex**, **Claude Code**, **Qwen Code**, **OpenCode** or the **Zed**
+   editor. The server speaks OpenAI and Anthropic at once, so this choice
+   selects the client setup to write, not what the server runs.
+2. **Full agent loop or fast chat** — `fast` strips coding-CLI boilerplate
+   before prefill and serves the model's `<id>-fast` alias.
+3. **Which model**, from the server's own catalog: every installed model and
+   quantization, GPU and CPU, with its size.
+4. **Answer style** — standard or concise.
+5. **Reasoning level** — only the levels the chosen model's template
+   implements. A level the model does not define is refused rather than mapped
+   to a neighbour.
+6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
+   model's own measured profile (the default).
+
+The same choices can be passed positionally or as flags:
 
 ```bash
-tools/server_launcher.sh [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [off|on]
-tools/cli_launcher.sh    [codex|qwen|opencode] [fast|full] [4|8] [default|concise] [off|on]
+tools/server_launcher.sh [<client>] [fast|full] [<model> [4|8]] \
+                         [default|concise] [<thinking>] [<ram>]
+
+tools/server_launcher.sh --client codex --model ornith 4 --ram 8
+tools/server_launcher.sh --client zed   --model qwen38 4 --context 524288 --yarn
 ```
 
-Examples:
+`--client server` (or `server`/`ornith 4` positionally) starts the API alone.
+Flags: `--client`, `--model`, `--bits`, `--mode`, `--answers`, `--thinking`,
+`--ram`, `--context`, `--kv`, `--yarn`, `--port`, `--memory`, `--dry-run`,
+`--help`.
 
-```bash
-tools/cli_launcher.sh codex full 4 default on
-tools/cli_launcher.sh qwen fast 4 concise off
-tools/server_launcher.sh opencode full 8 default on
-```
+What it does per client:
 
-With no arguments, Enter selects `codex / full / 8 / default / off` using
-Ornith 1.5. The server profile is pinned to native 262,144-token context,
-multi-prefix prompt cache, 8-bit KV storage, and no MTP sidecar. Launcher ports
-are 8081 for 4-bit and 8083 for 8-bit; `NVMAI_PORT` overrides the port.
-The fifth choice is binary because Ornith's official template exposes only
-thinking off/on, not Low/Medium/High effort levels.
+| Client | Configured by |
+| --- | --- |
+| Codex | `~/.codex-nvmai/config.toml` (a dedicated home; `wire_api = "responses"`) |
+| Claude Code | `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_KEY` / `ANTHROPIC_*_MODEL` in the environment |
+| Qwen Code | `~/.qwen-nvmai/settings.json`, with its stream timeouts disabled |
+| OpenCode | an `nvmai` provider merged into `~/.config/opencode/opencode.jsonc` |
+| Zed | an `openai_compatible` provider merged into `~/.config/zed/settings.json` |
+
+Both JSONC merges keep every other key in the file, tolerate comments and
+trailing commas, and write a `.nvmai-backup` beside the original before they
+rewrite it. A file they cannot parse is left untouched.
+
+Server profile: every installed model is reachable by name (`--models-dir`,
+one resident at a time); GPU models are pinned to native 262,144-token
+context, a 256 MiB multi-prefix prompt cache, 8-bit KV and MTP off. The
+expert-cache budget, prefetch, prefill chunk and sampling defaults come from
+the install's own `ModelProfile` row, clamped to this machine's RAM, so the
+launcher overrides a measured optimum only when `--ram` is passed. CPU models
+take none of the pinned flags: that backend has no prompt cache and no
+quantized KV.
 
 > [!WARNING]
-> The server helper replaces an NVMAI server already using its selected port.
-> The CLI helper stops existing processes named `NVMAIServer` before starting
-> a fresh one. Start manually when another session must remain available.
+> The launcher stops an NVMAIServer already listening on its port so it can
+> bind, and it never touches a process on that port that is not NVMAIServer.
+> Start the server by hand when another session must stay up; `NVMAI_PORT`
+> overrides the port (default 8080).
 
 ## Connect a client
 
