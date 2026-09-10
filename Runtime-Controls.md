@@ -13,7 +13,7 @@ changing a load-time control.
 | Context scaling | `--rope-scaling none|yarn` | `none` | Native RoPE or extended YaRN RoPE |
 | Context | `--max-context` | Native: CLI/app 4K, server 256K; YaRN: 1M | Prompt plus response capacity |
 | KV cache | `--kv-bits 16|8|4` | 8-bit | Attention-cache precision; independent of model weight precision |
-| Temperature | `--temperature` | 0.6 | `0` is greedy; positive values sample |
+| Temperature | `--temperature` | 0.6; **1.0 on Qwen3.8-Flash-Next** | `0` is greedy; positive values sample. A family whose model card specifies otherwise overrides the house value |
 | Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
 | Top-P | `--top-p` | 0.95 | Nucleus truncation |
 | Presence penalty | API `presence_penalty` | 0.0 | Neutral; nonzero values are not currently implemented |
@@ -27,8 +27,15 @@ Native context supports up to 262,144 prompt-plus-response tokens. Enable YaRN
 to select 524,288 or 1,048,576 tokens; enabling it without `--max-context`
 selects 1M. Native RoPE remains the default.
 
-Temperature 0.6, Top-P 0.95, Top-K 20, and presence penalty 0.0 apply through
-the shared runtime to Qwen and Ornith at every supported weight precision.
+Top-P 0.95, Top-K 20, and presence penalty 0.0 apply through the shared
+runtime to every supported model at every weight precision. Temperature is the
+one sampling value that differs by family: **0.6 for Qwen 3.5 and 3.6** (and
+Ornith 1.5, AgentWorld, and the CPU Qwen 3.5 dense models) and **1.0 for
+Qwen3.8-Flash-Next**, which is specified that way on its card.
+
+These are gap-fillers, not overrides: an explicit `--temperature`, a request
+field, or a change in the Mac app always wins. The Mac app's temperature
+tracks the loaded model while its "sampling follows model" toggle is on.
 
 KV storage starts at 8,192 tokens and grows on demand. For the production
 Qwen/Ornith topology, full-length attention KV uses approximately:
