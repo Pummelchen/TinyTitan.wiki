@@ -22,6 +22,38 @@ unmeasured says so.
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
 
+### The dense Qwen 3.5 models are the only installs without a receipt
+
+**Planned; design and evidence in `docs/plan-dense-gturbo-installs.md`.**
+
+The 2B, 4B and 9B install as affine snapshots, not `.gturbo`, so they carry no
+manifest and no `verified-install.json`, and `--verify-install` does not apply
+to them. That is the one inconsistency left in the install tree, and it was a
+deliberate trade rather than an oversight: `NVMAIRepack --input-snapshot`
+refuses a dense model with `config.json invalid: no text_config`, because
+`ArchInfo` accepted only the MoE shapes.
+
+Reconnaissance on 2026-09-11 says the repacker can express it after all:
+the planner already writes `expertsPerLayer: 0` for a source with no routed
+experts (`RepackPlanner.swift:301-307`), a repack is a byte copy because both
+quantizers are group-64 affine, a source `u32 .weight` maps to resident `u32`
+in the four-levels-per-word layout the CPU engine already reads, and
+`ResidentIndexEntry` carries exactly the shape and weight/scale/bias offsets
+that `AffineSnapshot.Matrix` needs.
+
+**The gate is stated before the code, and that is the point.** The failure
+mode is silent wrongness — a subtly wrong resident-index mapping produces a
+model that loads, runs and talks fluent nonsense — which is the shape this
+project has shipped twice, in the AgentWorld norm fold and the 9B untied head.
+So no install is migrated until the same model loaded through both paths
+produces token-for-token identical greedy output, 2B first and 9B last. The 9B
+is last on purpose: it re-proves the `lm_head` mapping survives a repack.
+
+**One design decision is open**: whether `manifest.json -> arch.family` gains a
+dense value or reuses `qwen36` with the CPU engine chosen by directory shape.
+`ModelFamily` is what the GPU loader dispatches on, so this should be chosen
+deliberately.
+
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
 The failure was narrow and total: OpenCode, Zed and Qoder send
