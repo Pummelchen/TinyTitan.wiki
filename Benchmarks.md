@@ -6,6 +6,14 @@ NVMAI performance depends on the Mac, available memory, SSD behavior, prompt
 length, generated tokens, quantization, and cache state. Treat these as measured
 examples, not hardware limits.
 
+## One prompt, every served model
+
+A different question from throughput: what each install *answers*, and what
+the engine choice costs, measured on one deliberately ambiguous prompt with
+thinking off, on both engines where an install has two. Every reply is quoted
+verbatim, and the page records which installs think even with the switch off.
+See **[One Prompt, Every Model](Capital-of-Paris-Smartness)**.
+
 ## v4.7 continuous-generation benchmark
 
 On 2026-08-30, a base 8-core M3 MacBook Pro with 24 GB ran every shipped model

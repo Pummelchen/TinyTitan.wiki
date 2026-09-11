@@ -196,7 +196,7 @@ RAM-limited machines -- measured on the same install, the GPU decodes at
 fault-in is the expensive moment: one matrix run recorded 167 s to first token
 with a 53.8 s load under memory pressure, and five later measurements of the
 same row put TTFT at 1.5 s (GPU) and 2.9-4.0 s (CPU). The per-run numbers are
-in `benchmark/capital_of_paris_smartness.md`.
+in [One Prompt, Every Model](Capital-of-Paris-Smartness).
 
 ### The structure pass: what was too big, and what that measurement found
 
@@ -1200,7 +1200,7 @@ L3's `v` matched exactly. Greedy decoding needs only one near-tie to diverge,
 and at 4-bit this one diverges into a repetition on the GPU path. What is
 unexplained is which near-tie, and how close a tie has to be for the two engines
 to disagree; the gate compares dumps, not the argmax of the final logits.
-Measurements: `benchmark/capital_of_paris_smartness.md`, prompt 1, rows 1-2.
+Measurements: [One Prompt, Every Model](Capital-of-Paris-Smartness), prompt 1, rows 1-2.
 
 ### AgentWorld 8-bit thinks with the switch off
 
@@ -1234,7 +1234,7 @@ this install as for every other Qwen 3.6-family one, and for the 8-bit install
 sharper: the thought appears on the ambiguous prompt only (3/3, 477 characters
 each time), never on the plain control question, and never on the 4-bit install
 of the same family. No cause is accepted; the report is
-`benchmark/capital_of_paris_smartness.md` and the raw rows are in
+[One Prompt, Every Model](Capital-of-Paris-Smartness) and the raw rows are in
 `benchmark/benchmark-results/capital-of-paris-20260911T1935/`.
 
 ### The ANE decode gap

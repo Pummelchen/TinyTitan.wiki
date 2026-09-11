@@ -16,6 +16,7 @@
 
 - [System Design](System-Design)
 - [Benchmarks](Benchmarks)
+- [One Prompt, Every Model](Capital-of-Paris-Smartness)
 - [Benchmarking Guide](Benchmarking-Guide)
 - [Changelog](Changelog)
 

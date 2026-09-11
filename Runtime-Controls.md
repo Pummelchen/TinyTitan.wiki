@@ -222,7 +222,7 @@ Three consequences worth knowing:
   characters of reasoning` on the request's line. So a capped request that
   comes back with an empty `content` has an answer in the log: raise
   `max_tokens` or turn thinking on. The measurements are in
-  `benchmark/capital_of_paris_smartness.md`.
+  [One Prompt, Every Model](Capital-of-Paris-Smartness).
 
 ## Practical presets
 
