@@ -190,7 +190,12 @@ numbers match.
 model at a time, so switching a dense install between engines reloads it; the
 alias chooses an engine, it does not keep two copies warm. The 9B's untied head
 is a real 4096-wide projection, so its 8-bit install is the one to watch on
-RAM-limited machines.
+RAM-limited machines -- measured on the same install, the GPU decodes at
+8.7 tok/s and the CPU at 3.1-4.4, both with the same answer. Its first CPU
+fault-in is the expensive moment: one matrix run recorded 167 s to first token
+with a 53.8 s load under memory pressure, and five later measurements of the
+same row put TTFT at 1.5 s (GPU) and 2.9-4.0 s (CPU). The per-run numbers are
+in `benchmark/capital_of_paris_smartness.md`.
 
 ### The structure pass: what was too big, and what that measurement found
 
