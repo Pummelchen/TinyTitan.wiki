@@ -933,7 +933,7 @@ so an unfolded snapshot is caught rather than repacked.
 
 ## 2. Planned work
 
-### The dense Qwen 3.5 models on the GPU engine — planned, not implemented
+### The dense Qwen 3.5 models on the GPU engine — in progress (S1a landed)
 
 **Asked for 2026-09-11; design and step plan in
 `docs/plan-dense-gpu-engine.md`.** The three dense models (2B/4B/9B at 4 and 8
@@ -962,6 +962,19 @@ baselines.
 Nothing user-visible changes until step S4, and S4 does not happen until S2's
 numbers match. Until then the launcher's statement ("CPU only, and here is the
 family that decides it") is the truthful one.
+
+**S1a landed 2026-09-11** (`066b364`): the dense tensor schema, per-tensor
+width resolution (`ManifestQuant.slot(forTensorNamed:overrides:fallback:)` --
+the dense MLP is 4-bit while its `sharedExpert` slot says 8, and the CPU engine
+was the only reader of `quantOverrides` before this), the validating dense
+branch, a dense-aware layer check, and the routed-layout cross-check skipped
+when there are no experts. Build, lint and the 1458-test suite are green and
+nothing user-visible changed. **S1b is next**: the runtime resolves a family's
+architecture from `ArchConfig.knownArchitectures`, which has no dense entry and
+could not hold one (one enum case, three geometries), so the dense family must
+take its `ArchConfig` from the manifest's `arch` block at the CLI and server
+call sites. Until then `Model.load` is not reached for a dense install and the
+S1a validation is not yet exercised by a load.
 
 
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
