@@ -110,6 +110,56 @@ staging directory gone: the installer staged it, repacked, passed
 `--verify-install`, and produced a `.gturbo` byte-identical across all 320
 resident tensors. A second run says "already installed" and touches nothing.
 
+### The verifier now checks that a manifest describes its payload
+
+**Fixed 2026-09-11** (`f8d33b0`).
+
+Both bugs above were the same shape, and this is the part worth keeping: a
+manifest that is internally consistent and lies about the bytes beside it.
+Everything `--verify-install` did was hash well-formed files. Nothing asked
+whether the manifest's *description* of the payload was true, and the second bug
+was caught only by reading `--catalog` output by hand.
+
+It does not have to be trusted. A packed u32 weight's byte extent determines its
+width exactly — `sizeBytes = rows * columns * bits / 8` — so the payload is the
+authority and the manifest is the thing that gets checked. `--verify-install` now
+does that for every packed tensor, resolving the width the way the CPU reader
+does and requiring it to match the bytes. The reader's rule is reproduced
+deliberately: that rule *is* the contract being verified, and it is why the
+failure names the tensors that would be dequantized wrongly rather than every
+tensor the writer happened not to annotate.
+
+Scoped so it cannot invent a contract: the slot fallback applies only to an
+install with no packed experts, which is the shape the CPU reader serves by name.
+A packed-expert install keeps its routed-expert widths in
+`packed_experts/layout.json`, so only its explicit entries are checked — every
+existing MoE install verifies unchanged, which was confirmed against
+Ornith, Qwen 3.6 and AgentWorld at 4-bit.
+
+The `routedExpert` slot is checked separately, because with no routed experts it
+describes no tensor and is derived from nothing: it must name a width the payload
+actually uses. Ties resolve as a *set*, not by picking a maximum — an earlier
+draft used `max(by:)` over a dictionary, which made the verdict depend on
+iteration order.
+
+Enforcement is install-time, which is enough and avoids a second copy of the
+rule in the runtime: the check runs before the receipt is written, a receipt
+cannot be issued by a run that failed, and the runtime validates the receipt and
+binds it to the manifest by hash. An install that serves has passed it.
+
+Twelve tests, no model, under a second
+(`tests/NVMAIRepack/Core/Verification/QuantManifestPayloadAgreementTests.swift`).
+Two go end to end through a real repack of the synthetic snapshot: the writer
+must record the per-tensor widths, and a manifest edited to lie must fail
+verification. Reintroducing the writer bug makes them fail, which is how the
+tests were checked rather than assumed.
+
+**What is still not automatic**, and it is the honest gap: the *logit*
+equivalence gate loads real models, so it cannot be part of `swift test` and
+stays opt-in behind `tools/repack_dense.sh`. A regression that keeps the manifest
+honest but changes *which tensor is read* — an offset, a name, a stride — would
+pass every automatic check.
+
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
 The failure was narrow and total: OpenCode, Zed and Qoder send
