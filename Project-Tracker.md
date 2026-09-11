@@ -98,6 +98,18 @@ The staging snapshots are kept in `.build/qwen35-*-affine-*bit` so the gate can
 be re-run without re-downloading; they are intermediate build artifacts and are
 safe to delete, at about 24.5 GB for all six.
 
+**Anyone who installed these before has to be migrated, not skipped.** The
+installer treats "the directory exists" as "installed", so a legacy snapshot at
+`models/qwen3.5_2B_4Bit` would have been reported as installed and left without
+a manifest and receipt forever — the exact inconsistency this removed, kept
+alive for everyone who installed first. A dense directory with no manifest is now
+recognised as a legacy snapshot and moved into the converter's staging area
+rather than being downloaded and quantized again; it is already the same bytes
+(`1cd9fb8`). Verified by planting a snapshot at `models/qwen3.5_2B_8Bit` with the
+staging directory gone: the installer staged it, repacked, passed
+`--verify-install`, and produced a `.gturbo` byte-identical across all 320
+resident tensors. A second run says "already installed" and touches nothing.
+
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
 The failure was narrow and total: OpenCode, Zed and Qoder send
