@@ -17,11 +17,79 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **Deep audit of the whole tree** | **24 findings fixed 2026-09-11** (`fe46e82`, `f04cdb6`, `4bd83dc`, `16dd0c6`, `8ba9a1e`, `42d8387`, `dd539b3`, `cf3f553`). Seven read-only passes over every module, then verification of each finding against the source before any fix. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, including the 27 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
+
+### The deep audit: what is fixed, and the two things it needs from a human
+
+**Fixed 2026-09-11** across eight commits (`fe46e82` … `cf3f553`). Seven
+read-only passes covered every module: kernels and quantization, the format and
+model IO, the HTTP server, the forward runner and KV cache, tokenization and
+sampling, the repacker and memory, and the app/CLI/decode service. Every finding
+was verified against the source before it was fixed — a subagent's word is not
+evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 24
+fixes, the 27 that remain open, the false-documentation list, what is deliberate
+and why, and a separate list of claims that still need their mechanism read.
+
+The two worst were both on pinned models, and both were the silent-wrongness
+class this project refuses:
+
+- **An out-of-bounds router write on Qwen3.8-Flash-Next.** `MoE.routerLogits` was
+  allocated at 256 floats while `encodeRouter`'s guard had been raised to 512
+  "for Qwen3.8-Flash-Next", in a comment that called the old 256 *"a conservative
+  guard rather than a width limit"*. The buffer was never resized, so the router
+  GEMV wrote 2048 bytes through a 1024-byte `MTLBuffer` and the selector read them
+  back — every layer, every token. It did not fault only because the driver's
+  allocation is page-granular: undefined behaviour that happens to work. The
+  allocation and the guard now share one constant, and a length precondition
+  would have caught them drifting apart.
+- **A prompt-cache restore that left the sparse indexer holding the previous
+  conversation's keys.** `reset()` clears the indexer and the PLE block;
+  `restoreInferenceState` called only `resetTransientState()`, which does not. A
+  restored prefix then ranked blocks from pooled keys never rebuilt for it and
+  hashed n-grams from the wrong predecessors. Carrying those buffers in the
+  snapshot is the real fix and is not small — the indexer's state lives in Metal
+  buffers, so it needs readback, a payload layout and a version bump. Rather than
+  write that quickly in the area whose subtlety caused the bug, the restore is
+  now **refused** when either subsystem is live: the caller re-prefills, which
+  costs time and cannot produce a wrong answer. The MoE families are unaffected.
+
+Two verification gaps, stated plainly:
+
+1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
+   check that exercises real inference, and it refused to start because another
+   checkout's `swiftpm-testing-helper` was running; this project never terminates
+   a process it did not start. Three fixes therefore have unit-test and lint
+   coverage but **no real-inference verification**: the router-scratch bound,
+   the restore refusal, and the indexer's bf16 prefill branch. Run
+   `tools/golden-baseline.sh --check ornith-4` and `--check qwen38-4` before
+   trusting them. The first should be numerically inert (it removes an
+   out-of-bounds access without changing which values are read or written).
+2. **The indexer's bf16 prefill branch cannot be reached here.** It fires only
+   for an 8-bit Qwen3.8 install past ~2048 visible keys, which needs a 360 GB
+   convert to produce. It is gated on `dtype == 1`, so the shipped 4-bit path
+   cannot enter the new code.
+
+**One finding is left for a human decision, not for me to impose.** The app's
+`AppLoadedRuntimeKey` omits `prefillEnabled`, `prefillChunkTokens` and
+`conciseMode`, while the decode helper's `DecodeRuntimeOptions` is `Equatable`
+over all its fields and rejects a generation that differs. So changing Prefill or
+Concise at request time leaves the session "not stale": no Reload appears, the
+generation fails with *"generation runtime options do not match the loaded
+session"*, and the control silently does nothing. Adding the three fields to the
+key fixes that, but it fails two tests that state the opposite intent
+(`loadedRuntimeKeyTracksOnlyLoadTimeChoices`,
+`requestTimePrefillChangeDoesNotMarkReadySessionStale`) — the app believes prefill
+is request-time and the *helper* is the side that is wrong. The right answer is
+per field: `conciseMode` is plainly request-time, but `prefillChunkTokens` may
+size the prefill scratch at load, in which case letting a request raise it
+without a reload would overrun it. That fact is not in the code to read, so the
+change was reverted rather than a design decision made and two deliberate tests
+rewritten to match.
 
 ### The dense Qwen 3.5 models are `.gturbo` installs now
 
