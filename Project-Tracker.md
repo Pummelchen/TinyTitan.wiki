@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **74 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `92940dd`, forty-eight batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **75 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `08e3688`, forty-nine batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -205,6 +205,12 @@ Then four more, each a contract that held only by coincidence or by comment:
   the first time anything asked for the count. Validated once, with reporting
   arithmetic, at load.
 
+- **The attention scratch's two ceilings were never checked against the config.**
+  `Attention.maxQHeads` (32) and `kAttnMaxHeadDim` (512, which declares `q_smem`)
+  size the kernels' scratch, and nothing bounded a model against either: too many
+  query heads aborts the process at the first attention encode, a head dimension
+  above the kernel constant overruns threadgroup memory silently. Both refused at
+  load now, beside the hidden-size bound C31 added.
 - **A stride from a `.gturbo` layout reached a trapping narrowing.** The expert
   streamer's slot allocation began `Int(layout.expertStride)`, which traps above
   `Int.max` -- on a value that arrives in a layout file. It converts exactly now
