@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **33 findings fixed 2026-09-11** (`fe46e82` … `52d7b33`, eleven batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 18 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **36 code findings fixed, plus 7 false documents, 2026-09-11** (`fe46e82` … `1c8fe10`, fourteen batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 15 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -32,8 +32,8 @@ model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
 evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 33
-fixes, the 18 that remain open, the false-documentation list, what is deliberate
-and why, and a separate list of claims that still need their mechanism read.
+fixes, the 15 that remain open, the false-documentation list (all seven now
+corrected), what is deliberate and why, and a separate list of claims that still need their mechanism read.
 
 Beyond the two above, the ones worth knowing about, because each was live rather
 than theoretical:
@@ -63,6 +63,32 @@ than theoretical:
   so the intended 429 was undeliverable on every streaming surface. NIO's own
   protocol handler preconditions on that if you revert the guard, which is how
   the test proves itself.
+
+Later batches added, in the same "silent wrongness made loud" vein:
+
+- **`--verify-install` skipped the format layer's structural validation**, so it
+  could certify a directory the runtime refuses — and a manifest naming its own
+  `verified-install.json` was hashed by the tool and then overwritten by the
+  receipt the same run wrote. It runs the same validation the runtime does now;
+  the old code is shown to accept that manifest by the test.
+- **The CPU affine GEMVs never checked their input width**, and both kernels
+  derive the row stride *and* the scale/bias group count from it, so a width that
+  is not a whole number of 64-element groups mis-strides every row after the
+  first — silently wrong, not short.
+- **The repetition penalty only ever folded the last appended token**, so a
+  speculative path adding two left the first unpenalized entirely (the frequency
+  count does not scale the penalty; being in the table is the whole effect).
+- **The grouped-query SWA attention span could silently produce garbage**: the
+  kernel returns without writing its partials above two queries per KV head, and
+  only a clause in `splitGeometry` kept it off that path.
+- **The n-gram reader trapped on `ple_constants.json`** and its size arithmetic
+  wrapped, defeating the geometry check; **the PLE sidecar's geometry was never
+  compared with the architecture** at all, so a foreign one wrote past the
+  embedding buffer; and **a hidden size wider than the MoE/GDN threadgroup tiles
+  was unbounded**.
+- **All seven false-documentation items are corrected**, including a `ConcisePrompt`
+  function that claimed to select per quantization and returned one prompt for
+  every width, plus the manifest reads that computed the value it ignored.
 
 The two worst were both on pinned models, and both were the silent-wrongness
 class this project refuses:
