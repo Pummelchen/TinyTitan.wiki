@@ -933,6 +933,37 @@ so an unfolded snapshot is caught rather than repacked.
 
 ## 2. Planned work
 
+### The dense Qwen 3.5 models on the GPU engine — planned, not implemented
+
+**Asked for 2026-09-11; design and step plan in
+`docs/plan-dense-gpu-engine.md`.** The three dense models (2B/4B/9B at 4 and 8
+bits) are CPU-only today, and not by omission: the GPU runtime refuses their
+family by name, because the decode and prefill pipelines encode the
+router, the prefetch probes, the residency classification and the streamed
+routed FFN *unconditionally* -- clamping with `cfg.numExperts - 1`, which is
+`-1` for a dense model. Running the dense tensors through that stage is the
+silent-fluent-nonsense failure this project has shipped once before, so the
+refusal is the correct behaviour until the stage is conditional.
+
+What makes it a port rather than a rewrite: **every structural feature the
+family needs is already implemented and exercised by Ornith/Qwen 3.6** -- GDN
+linear attention, full attention every 4th layer (`fullAttentionLayerMask`),
+partial RoPE 0.25 with NeoX subdim, the attention output gate, a dense
+`gate/up/down` FFN (the shared-expert runtime), and a tied or separate LM head.
+The dense installs carry the full geometry and per-tensor quantization. The gap
+is: no dense schema validation (`TensorSchema` maps the family to qwen36's
+names, and `validateLayerTensors` requires a `router` with `numExperts` rows),
+no dense branch in the two stage files, no `ModelProfile` row, and the catalog's
+forced CPU routing. Six steps, each passing the full gates; the acceptance bar
+is **logit equivalence against the CPU engine** on the real install before the
+refusal is lifted, then the three oracle continuations, then the golden
+baselines.
+
+Nothing user-visible changes until step S4, and S4 does not happen until S2's
+numbers match. Until then the launcher's statement ("CPU only, and here is the
+family that decides it") is the truthful one.
+
+
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.
 
