@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **69 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `f3b064a`, forty batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **70 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fa0a23`, forty-one batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -32,7 +32,7 @@ model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
 evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 53
-code fixes, the 8 documentation corrections, the 3 that remain open, the 1 that
+code fixes, the 8 documentation corrections, the 2 that remain open, the 1 that
 reading disproved, what is deliberate and why, and a separate list of claims that
 still need their mechanism read.
 
@@ -205,6 +205,12 @@ Then four more, each a contract that held only by coincidence or by comment:
   the first time anything asked for the count. Validated once, with reporting
   arithmetic, at load.
 
+- **A Stop pressed inside the generation-start window was dropped.** The cancel
+  targets the active generation on purpose (so a late cancel cannot hit a later
+  one), but the service's untargeted cancel only stops a generation it already
+  has running -- so a press in the microseconds before the id was published let
+  the whole answer run. It is latched and re-sent targeted after the generate
+  frame now.
 - **The intermittent full-suite abort was a test killing its own test run.** The
   register carried it as "a run can end without a summary" for several rounds; it
   was the termination-signal suite sending a second signal, which the production
