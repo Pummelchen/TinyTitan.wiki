@@ -265,11 +265,15 @@ Two verification gaps, stated plainly:
    The register now carries a coverage section: 15 of 15 modules read once, 293
    files / 76,753 lines, 59 files (20%) and 43% of lines carrying a recorded
    finding, 79 of 82 findings resolved, 6 fixes explicitly read-verified. A
-   second pass over the largest never-cited files
+   second and third passes over the largest never-cited files
    (`RealForwardRunner+Prefill.swift`, `moe.metal`, `gdn.metal`,
-   `OpenAIModels.swift`) produced no findings, and the section names what each
-   suspicious pattern turned out to be. The remaining depth is the 234 files
-   read once but not re-read.
+   `OpenAIModels.swift`, then `RealForwardRunner+MTP.swift`, `QSAIndexer.swift`,
+   `attention.metal`) produced no findings, and the section names what each
+   suspicious pattern turned out to be. File-by-file scanning is now low-yield,
+   so the remaining depth audits by *invariant* across the tree instead: no
+   file-derived value reaches arithmetic unvalidated, no precondition is
+   reachable from request or manifest input, every silent fallback is documented
+   or reports.
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
