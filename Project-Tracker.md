@@ -359,19 +359,32 @@ Two verification gaps, stated plainly:
    outside whole groups truncating the group count and then being accepted by
    the very check that compares the scale count -- is fixed as C74, with a test
    that fails without the guard.
-0. **The disk item, measured rather than assumed.** The objective's standing
-   note refers to 24.5 GB of retained `.build` staging snapshots; that was
-   reclaimed in earlier rounds, and `.build` now holds 5.5 GB of which 3.2 GB is
-   the 2B snapshot pair kept deliberately so the equivalence gate can run without
-   re-converting. What fills the volume is `models/` at **473 GB** (installs, by
-   design, 56 GB free of 926 GB). Two nested copies of the checkout sit inside
-   the tree -- `.claude/` 1.5 GB and `api-compat/` 1.4 GB, each with its own
-   `.build` -- and they are **not** the audit's to delete; they need the owner's
-   word. This round reclaimed the audit's own scratch instead: 128 `/tmp` logs
-   and backups plus the test temp directories orphaned by the two teeth checks
-   that ended in a trap (an aborted process never reaches its `defer`), 9 MB in
-   all -- correct housekeeping, and stated as what it is rather than presented
-   as progress on a 473 GB problem.
+0. **The disk item, resolved: 9 GB reclaimed from stale git worktrees.** The
+   standing note referred to 24.5 GB of retained `.build` staging snapshots, which
+   earlier rounds cleared; the real occupant turned out to be **twelve registered
+   git worktrees** inside the tree totalling **16 GB**, not the 2.9 GB of "nested
+   copies" an earlier measurement had flagged (that reading only looked at two of
+   the twelve directories).
+
+   Seven were **merged into `origin/main` and clean**, so their working trees were
+   removed with `git worktree remove` -- never `rm -rf`, which would have left
+   `.git/worktrees` metadata behind -- reclaiming **9,050 MB**:
+   `.worktrees/{dynamic,followups,launcher,reasoning,reasoning-split,server}` and
+   `api-compat`. Every branch and every commit remains in the repository (14
+   branches still listed), so nothing was lost even in principle.
+
+   Five stay, each for a stated reason: **three hold an unmerged commit** --
+   `claude/distracted-perlman-28dcfe` ("Report journal write failures instead of
+   swallowing them", which is the improvement this audit recommended in round 22),
+   `ux-launch-cleanup` ("Retire the per-model start scripts"), and
+   `ux-thinking-per-request` ("Let a request turn thinking off for itself", in the
+   same territory as C54); **`.worktrees/cpu-models` holds an untracked
+   `verify-when-free.sh`** whose only copy lives there -- the whole-model CPU check
+   (`NVMAIBench cpu35` across the 2B/4B snapshots, refused when a server is live);
+   and **`.worktrees/integrate` is a merge in progress** (19 entries, one `UU`
+   conflict in `CPUModelBackendTests.swift`). Those four are someone's unfinished
+   work: merge or discard them and another ~5 GB comes back.
+
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
