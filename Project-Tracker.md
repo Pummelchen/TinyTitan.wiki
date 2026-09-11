@@ -17,7 +17,8 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **The CPU models' engine, and their thinking levels** | **2026-09-11**. The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) run **CPU-only** -- the GPU runtime refuses their family `qwen3_5_dense` by name -- so the launcher now states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
+| **The dense Qwen 3.5 models on the GPU engine** | **2026-09-11** (S1a `066b364` … the port's own commit). Family `qwen3_5_dense` is implemented on the GPU path, so the six dense installs (2B/4B/9B at 4 and 8 bits) are **no longer CPU-only**: decode and prefill skip the router, the prefetch probe, the residency classification and the streamed routed FFN when a model has no routed experts, and the dense `gate/up/down` FFN rides the shared-expert stage. The engine is now a *choice* for these installs and is selected per request — `<id>@cpu` or `<id>@gpu` beside the bare id, which stays GPU. Acceptance was **logit equivalence against the CPU engine on the real install**, layer by layer, before the refusal was lifted; then the three oracle continuations, both byte-identical golden baselines, 1461 tests in 227 suites and a clean lint. The port's real cost was not the FFN stage but five load- and dispatch-path assumptions that had never run without a mixture (**C85**–**C89**), the worst being `k_proj`/`v_proj` read through the attention slot's 4-bit kernel while the install stores them at 8 — a plausible-looking wrong attention output rather than an error. |
+| **The CPU models' engine, and their thinking levels** | **2026-09-11; the CPU-only part superseded the same day** (see the row above). The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) ran **CPU-only** at the time -- the GPU runtime refused their family `qwen3_5_dense` by name -- so the launcher states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
 | **Swift language standard enforced** | **2026-09-11** (`6bcd298`). The tree was already Swift 6.3.3 / tools-6.3 / Swift 6 language mode, but the three remaining upcoming features the tree is clean under were only *measured*, never enabled. `Package.swift` now declares `nvmaiLanguageStandard` once and applies it to all 28 targets: `InferIsolatedConformances` (0 diagnostics), `ImmutableWeakCaptures` (0) and `MemberImportVisibility` (12 files that used a module's members without importing it -- NVMAI in five, NIOCore in four, Metal in two, Tokenizers in two). `ExistentialAny` (63 errors / 32,332 warnings), `InternalImportsByDefault` (918 errors) and `NonisolatedNonsendingByDefault` (79 errors plus a semantics change) are recorded as deliberate, with their cost, in `docs/swift-language-standard.md`. Verified with the flags from the manifest: build 0/0, lint clean, 1458 tests, golden baseline byte-identical. |
 | **Structure pass: oversized files split, naming made uniform, warnings cleared** | **2026-09-11**. `HTTPServer.swift` (2,599 lines: an actor, a 2,111-line handler and five support types) is now eight files, the largest 604 lines. The bench went 1,153 → 3 files, `Model.swift` 1,472 → 878 + a 608-line loading file, `PreadExpertStreamer.swift` 1,590 → 1,391 + its 217 lines of value types. Two files named `main.swift` while holding `@main` are named after their type now — that layout stops compiling the moment a second file joins the target, which is how `NVMAIBench` was caught — and the runtime's test target moved from `tests/NVMAI/Core` to `tests/NVMAI` so the test tree mirrors the source tree. Eight compiler warnings were fixed, including a `defer` inside an `if` in `ContinuityDemo` that deleted its scratch directory *before* the journal was written to it. Layout, conventions and the file-size policy: `docs/repository-layout.md`. |
 | **Deep audit of the whole tree** | **83 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fcdd66`). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 a reading disproved and nothing open or unconfirmed: `docs/audit-2026-09-11-findings.md`. |
@@ -42,10 +43,17 @@ $ NVMAIServer --model models/qwen3.5_2B_4Bit            # the GPU path
 error: model declares family qwen3_5_dense, which this runtime does not implement
 ```
 
-So they are **CPU-only**, and there is no GPU option to offer -- the engine is a
-property of the family, and the server routes on it. The mirror is true of the
-35B-A3B and 125B-A6B families, which the CPU engine does not implement. Their
-thinking levels are **`off` and `on`**: `CPUModelFamily.qwen35Dense` carries
+So they were **CPU-only** *at that point*, and there was no GPU option to offer
+-- the engine was a property of the family, and the server routed on it. The
+mirror is true of the 35B-A3B and 125B-A6B families, which the CPU engine does
+not implement. **That part was superseded later the same day**: the dense family
+is implemented on the GPU path now, and these installs are the one shape where
+the engine is a per-request choice -- see
+[the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) below. Everything
+else in this section stands unchanged: the binary `off|on` thinking levels,
+C82/C83, and what the launcher asks and reports.
+
+Their thinking levels are **`off` and `on`**: `CPUModelFamily.qwen35Dense` carries
 `reasoningControl == .binaryThinking`, the Qwen 3.5 template defines only the
 binary `enable_thinking` switch, and the catalog advertises exactly that (the
 Qwen3.8-Flash-Next family is the one with `off, low, medium, xhigh`). `off` is
@@ -76,6 +84,113 @@ replaced; and the no-catalog fallback no longer calls an installed CPU model
 `NVMAI_LAUNCHER_ASSUME_TTY=1` seam, which answers the questions from a pipe
 under `--dry-run`: the six dense installs and the GPU models were driven through
 the interactive flow, and the flag refusals were checked by exit status.
+
+### The dense Qwen 3.5 models on the GPU engine
+
+**Asked for, designed and finished 2026-09-11.** The design and the step plan
+are `docs/plan-dense-gpu-engine.md`; this is what it took and what verifies it.
+The three dense models (2B/4B/9B at 4 and 8 bits) were CPU-only not by omission
+but by refusal: the GPU path encoded the router, the prefetch probes, the
+residency classification and the streamed routed FFN *unconditionally*,
+clamping with `cfg.numExperts - 1` -- which is `-1` for a model with no experts.
+Running dense tensors through that stage is the silent-fluent-nonsense failure
+this project has shipped once before, so the refusal was correct until the stage
+was made conditional.
+
+**Why it was a port and not a rewrite.** Every structural feature the family
+needs was already implemented and exercised by Ornith and Qwen 3.6: Gated-DeltaNet
+linear attention, full attention every 4th layer (`fullAttentionLayerMask`),
+partial RoPE 0.25 with NeoX subdim, the attention output gate, a dense
+`gate/up/down` FFN, and a tied or separate LM head. The dense installs carry the
+full geometry and per-tensor quantization. What was missing was the dense
+*branch*: a tensor schema with the family's real names, a dense layer check, and
+conditional stages.
+
+**What the port changed.**
+
+- **Schema and configuration.** A dense tensor schema (the LM head is
+  `language_model.lm_head.weight` for the 9B, which does not tie), and
+  `ArchConfig` now comes from the manifest's `arch` block
+  (`ArchConfig.resolved(forFamily:directoryURL:)`), so the layer conventions are
+  *required* rather than assumed -- GDN on the first layer, full attention every
+  fourth, partial RoPE 0.25, the attention gate. A wrong convention is fluent
+  nonsense, not a shape error, so it is read and checked.
+- **The two stages.** Decode and prefill grew a dense branch that skips the
+  router, the probes, the residency classification and the routed FFN entirely,
+  and prefill grew `encodeDenseFFNPrefill` so the dense MLP runs through the
+  shared-expert block and adds back through the residual.
+
+**The one conceptual finding: a role is not a width.** Quantization overrides
+are keyed by tensor *stem*, and they are not uniform within a role -- a dense
+install's MLP is 4-bit while its `sharedExpert` slot says 8, and its
+`k_proj`/`v_proj` are 8-bit while the rest of attention is 4. Validation resolved
+those widths; the runner did not, so `k_proj`/`v_proj` were read through the
+attention slot's 4-bit kernel: a plausible-looking wrong attention output rather
+than an error (**C89**). The fix is the shape of the port -- widths resolve per
+tensor stem, and the runtime builds **one affine dispatcher per width** the
+model's roles need (`affineByWidth`), with each projection routed by its own
+role width and the fused-qkv path taken only when both roles agree. The first
+layer of a dense model is a Gated-DeltaNet layer with no `k_proj` at all, so
+asking layer 0 is how the original lookup missed; that is why role-based
+resolution, not per-layer resolution, is the right unit.
+
+**Five assumptions that had never run without a mixture** (all in the register):
+
+- **C85** -- the prefill attention kernel's keep-mask placeholder was one byte
+  against a 4-byte argument; Metal validation refused it. It is a zeroed 4-byte
+  placeholder now.
+- **C86** -- `MoE`'s `(1...16)` precondition trapped a construction with
+  `topK == 0`, which is every dense model.
+- **C87** -- the prefetch ring's `(1..<topK)` guard had the same shape
+  (`Range requires lowerBound <= upperBound` at `RealForwardRunner.swift:428`).
+- **C88** -- four load-path places demanded packed expert layers: the manifest
+  required `packed_experts/layer_NN.bin` for every layer, the layout validator
+  required `expertsPerLayer > 0`, its cross-check demanded a size for files the
+  repacker never writes for a dense model, and the trusted-install receipt wanted
+  the same files.
+- **C89** -- the role-versus-slot widths above.
+
+Plus two smaller ones with teeth: the checkpoints keep `A_log` and the gated norm
+in fp32 while `gdn.metal` reads `bfloat`, so the runtime now promotes them once
+at load to bf16 read views (the same rounding the MoE installs already ship);
+and the Gated-DeltaNet staging tile covered 2816 elements while the 9B is 4096
+wide -- the tile is named (`kGDNActivationMaxD`) and the geometry guard is
+family-aware, because a dense model never dispatches the MoE kernels.
+
+**One bug of our own, recorded as a hazard.** The dense prefill branch did not
+commit the command buffer carrying the layer's attention work, so that work never
+ran: buffers stayed zero, the stack produced a zero hidden state, and the model
+emitted fluent nonsense. The activation-dump comparison found it in a single run.
+It is exactly why the port's rule is that the refusal is lifted only after the
+numbers match.
+
+**What verifies it, in the order it was required.**
+
+1. **Logit equivalence against the CPU engine** on the real install, layer by
+   layer (`NVMAI_DENSE_GPU_EQUIV=1`,
+   `tests/NVMAI/CPUEngine/DenseGPUEquivalenceTests.swift`; dump positions drive
+   both engines from the same prompt). L0-L2 matched the Python reference to
+   bf16 rounding; **L3 -- the first full-attention layer -- exposed C89**: after
+   the fix `v` matched exactly, and `k` differed only because the dump reads
+   post-norm/post-RoPE in place.
+2. **The three oracle continuations** on the real install through the GPU:
+   `Once upon a` → " time", `The capital of France is` → " Paris", `…lazy` →
+   " dog".
+3. **All six installs answer correctly on the GPU** (2B/4B/9B × 4/8-bit).
+4. **The engine is selectable per request**: the server registers
+   `<id>@cpu`/`<id>@gpu` beside each dense install, the bare id stays GPU, and
+   `@cpu` is listed as the alternative. Verified on the wire -- `/v1/models`
+   lists bare + `@cpu`, `count_tokens` works on `@cpu`, and the load log names
+   the engine (`model loaded qwen3.5-2b_4-Bit@cpu on the cpu`). The acceptance
+   test was proven to fail when the width fix is reverted.
+5. **Both golden baselines are byte-identical** (`ornith-4`, `qwen38-4`) and the
+   suite is 1461 tests in 227 suites with a clean `tools/lint.sh`.
+
+**The trade-off that remains, stated rather than hidden.** Residency is still one
+model at a time, so switching a dense install between engines reloads it; the
+alias chooses an engine, it does not keep two copies warm. The 9B's untied head
+is a real 4096-wide projection, so its 8-bit install is the one to watch on
+RAM-limited machines.
 
 ### The structure pass: what was too big, and what that measurement found
 
@@ -934,57 +1049,11 @@ so an unfolded snapshot is caught rather than repacked.
 
 ## 2. Planned work
 
-### The dense Qwen 3.5 models on the GPU engine — in progress (S1a landed)
-
-**Asked for 2026-09-11; design and step plan in
-`docs/plan-dense-gpu-engine.md`.** The three dense models (2B/4B/9B at 4 and 8
-bits) are CPU-only today, and not by omission: the GPU runtime refuses their
-family by name, because the decode and prefill pipelines encode the
-router, the prefetch probes, the residency classification and the streamed
-routed FFN *unconditionally* -- clamping with `cfg.numExperts - 1`, which is
-`-1` for a dense model. Running the dense tensors through that stage is the
-silent-fluent-nonsense failure this project has shipped once before, so the
-refusal is the correct behaviour until the stage is conditional.
-
-What makes it a port rather than a rewrite: **every structural feature the
-family needs is already implemented and exercised by Ornith/Qwen 3.6** -- GDN
-linear attention, full attention every 4th layer (`fullAttentionLayerMask`),
-partial RoPE 0.25 with NeoX subdim, the attention output gate, a dense
-`gate/up/down` FFN (the shared-expert runtime), and a tied or separate LM head.
-The dense installs carry the full geometry and per-tensor quantization. The gap
-is: no dense schema validation (`TensorSchema` maps the family to qwen36's
-names, and `validateLayerTensors` requires a `router` with `numExperts` rows),
-no dense branch in the two stage files, no `ModelProfile` row, and the catalog's
-forced CPU routing. Six steps, each passing the full gates; the acceptance bar
-is **logit equivalence against the CPU engine** on the real install before the
-refusal is lifted, then the three oracle continuations, then the golden
-baselines.
-
-Nothing user-visible changes until step S4, and S4 does not happen until S2's
-numbers match. Until then the launcher's statement ("CPU only, and here is the
-family that decides it") is the truthful one.
-
-**S1a landed 2026-09-11** (`066b364`): the dense tensor schema, per-tensor
-width resolution (`ManifestQuant.slot(forTensorNamed:overrides:fallback:)` --
-the dense MLP is 4-bit while its `sharedExpert` slot says 8, and the CPU engine
-was the only reader of `quantOverrides` before this), the validating dense
-branch, a dense-aware layer check, and the routed-layout cross-check skipped
-when there are no experts. Build, lint and the 1458-test suite are green and
-nothing user-visible changed. **S1b is partly landed** (`3f5cc87`): the dense family now takes its
-`ArchConfig` from the manifest's `arch` block (`ArchConfig.resolved(forFamily:directoryURL:)`
-at the CLI and server), including the layer conventions, which the format
-struct now decodes instead of discarding -- and which are *required* rather
-than assumed, because a wrong attention gate or RoPE convention is fluent
-nonsense rather than a shape error. Following the load path turned up three
-MoE-shaped assumptions, all fixed: the manifest demanded
-`packed_experts/layer_NN.bin` for every layer, the layout validator rejected a
-zero-expert document, and its cross-check demanded a size for files the
-repacker never wrote. **Still open:** the trusted-install receipt wants the same
-packed layer files -- the next assumption in the chain -- after which
-`Model.load` reaches S1a's validation and the S2 boundary. The MoE path is
-unaffected (Ornith loads and generates; both golden baselines byte-identical). Until then `Model.load` is not reached for a dense install and the
-S1a validation is not yet exercised by a load.
-
+**The dense-GPU item that used to open this section is closed** — the dense
+Qwen 3.5 models run on both engines now, and the engine is a per-request
+choice for them; the full account is
+[the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
+closed.
 
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.

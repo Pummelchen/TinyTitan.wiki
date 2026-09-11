@@ -106,11 +106,12 @@ every question:
    before prefill and serves the model's `<id>-fast` alias.
 3. **Which model**, from the server's own catalog: every installed model and
    quantization, with its size, the engine that serves it and the thinking
-   levels it renders. The engine is a property of the model rather than a
-   choice: the dense **Qwen 3.5 2B / 4B / 9B** installs (4- and 8-bit) run on
-   the **CPU engine**, because the GPU runtime does not implement their family
-   (`qwen3_5_dense`) and refuses it by name, while every 35B-A3B / 125B-A6B
-   family is GPU-only because the CPU engine does not implement those.
+   levels it renders. For almost every install the engine is a property rather
+   than a choice: every 35B-A3B / 125B-A6B family is GPU-only, because the CPU
+   engine does not implement those. The dense **Qwen 3.5 2B / 4B / 9B** installs
+   (4- and 8-bit) are the exception -- **both** engines implement their family
+   (`qwen3_5_dense`), so they show `GPU+CPU` and the engine is asked for, with
+   the GPU as the default.
 4. **Answer style** — standard or concise.
 5. **Reasoning level** — only the levels the chosen model's template
    implements, `off` first and default. The dense Qwen 3.5 models define the
@@ -133,16 +134,32 @@ tools/server_launcher.sh [<client>] [fast|full] [<model> [4|8]] \
 
 tools/server_launcher.sh --client codex --model ornith 4 --ram 8
 tools/server_launcher.sh --client zed   --model qwen38 4 --context 524288 --yarn
-tools/server_launcher.sh --model qwen35-2b --bits 4 --thinking on
+tools/server_launcher.sh --model qwen35-2b --bits 4 --thinking on --engine cpu
 ```
 
 `--client server` (or `server`/`ornith 4` positionally) starts the API alone.
 Flags: `--client`, `--model`, `--bits`, `--engine`, `--mode`, `--answers`,
 `--thinking`, `--ram`, `--context`, `--kv`, `--yarn`, `--port`, `--memory`,
-`--dry-run`, `--help`. `--engine cpu|gpu` asserts the engine the model
-declares; the other one is refused with the reason, because the runtime routes
-on the install's family rather than on a request. Starting a dense install
-directly works too, without the catalog:
+`--dry-run`, `--help`. `--engine cpu|gpu` **picks** the engine for the one
+install shape that both engines serve (the dense Qwen 3.5 models); for every
+other install it asserts the single engine that implements the family and
+refuses the other with that family as the reason.
+
+On a running server the same choice is a **model-id suffix**. The catalog id is
+the GPU spelling, and `<id>@cpu` / `<id>@gpu` name an engine explicitly, so a
+client selects one per request:
+
+```bash
+curl -s http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model": "qwen3.5-2b_4-Bit@cpu", "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+`/v1/models` lists the bare id and the `@cpu` alternative for a dense install
+(and only an alternative that is a real choice -- a single-engine install gets
+no second entry). Residency is still one model at a time, so switching a dense
+install between engines reloads it. Starting a dense install directly works too,
+without the catalog:
 
 ```bash
 swift run -c release NVMAIServer --model models/qwen3.5_2B_4Bit --cpu --reasoning on
@@ -167,9 +184,11 @@ one resident at a time); GPU models are pinned to native 262,144-token
 context, a 256 MiB multi-prefix prompt cache, 8-bit KV and MTP off. The
 expert-cache budget, prefetch, prefill chunk and sampling defaults come from
 the install's own `ModelProfile` row, clamped to this machine's RAM, so the
-launcher overrides a measured optimum only when `--ram` is passed. CPU models
-take none of the pinned flags: that backend has no prompt cache and no
-quantized KV.
+launcher overrides a measured optimum only when `--ram` is passed. A model
+served on the **CPU** backend takes none of the pinned flags: that backend has
+no prompt cache and no quantized KV. That is the backend, not the install -- a
+dense Qwen 3.5 model served on the GPU gets the GPU profile, and the same
+install served as `<id>@cpu` gets the CPU one.
 
 > [!WARNING]
 > The launcher stops an NVMAIServer already listening on its port so it can
