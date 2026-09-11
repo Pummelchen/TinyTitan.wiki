@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **77 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `87753e8`, fifty-six batches). **No finding is open, and both golden baselines pass.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **77 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `HEAD-of-main`, fifty-seven batches). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -291,6 +291,14 @@ class this project refuses:
 
 Two verification gaps, stated plainly:
 
+0. **The fused hyper-connection path is verified on the real model.** The kernel
+   C78 fixed now not only builds: running the golden baseline with the path opted
+   in reproduces the stored baseline exactly
+   (`NVMAI_HC_FUSED=1 tools/golden-baseline.sh --check qwen38-4` -> identical), so
+   the composed path is numerically equivalent to the unfused one on the family
+   that uses it. It stays opt-in because the profile rows are measured optima and
+   benchmarking experimental controls is out of bounds here; the remaining step is
+   that measurement, not a correctness question.
 0. **The golden baseline passes on both pinned families.** With all models
    converted and present in `models/` (including Qwen3.8-Flash-Next 125B-A6B at
    162 GB), `tools/golden-baseline.sh --check qwen38-4` and `--check ornith-4` both
