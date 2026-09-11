@@ -205,7 +205,7 @@ token IDs for its own mode, so decode follows the switch and not only the
 prompt text. The shared `(folder, thinking, effort)` cache makes a repeat
 switch a lookup rather than a load.
 
-Two consequences worth knowing:
+Three consequences worth knowing:
 
 - **A switch re-prefills.** The prompt renders differently, so it is a cache
   miss and the first request after a switch pays full prefill. Stable levels
@@ -213,6 +213,16 @@ Two consequences worth knowing:
 - **An unrecognised level is not a switch.** A word that means nothing on the
   ladder leaves the loaded level in place, rather than guessing, and says so
   in the log.
+- **A model can think anyway.** The switch is a prompt-side instruction, and
+  one shipped install ignores it: **Qwen AgentWorld 35B-A3B 8-bit**, asked a
+  false-premise question with thinking off, opens a reasoning block of its own
+  and spends the whole `max_tokens` inside it (measured; the 4-bit install of
+  the same family answers in 8 tokens). That text is `reasoning_content`,
+  never `content`, and the server logs `thinking off, but the model wrote N
+  characters of reasoning` on the request's line. So a capped request that
+  comes back with an empty `content` has an answer in the log: raise
+  `max_tokens` or turn thinking on. The measurements are in
+  `benchmark/capital_of_paris_smartness.md`.
 
 ## Practical presets
 
