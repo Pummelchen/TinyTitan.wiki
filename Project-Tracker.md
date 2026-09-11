@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **76 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `e4f48e2`, fifty-four batches, forty-five rounds covered). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **77 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `765e9f0`, fifty-five batches). **No finding is open.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -32,7 +32,7 @@ model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
 evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 53
-code fixes, the 8 documentation corrections, the 1 that remains open, the 1 that
+code fixes, the 8 documentation corrections, no finding left open, the 1 that
 reading disproved, what is deliberate and why, and a separate list of claims that
 still need their mechanism read.
 
@@ -205,6 +205,15 @@ Then four more, each a contract that held only by coincidence or by comment:
   the first time anything asked for the count. Validated once, with reporting
   arithmetic, at load.
 
+- **The fused hyper-connection read kernel could not be built at all**, so the
+  path was dead code and every measurement of it measured the unfused path: two
+  live 10,240-half threadgroup arrays came to 40,992 bytes against Apple's
+  32,768-byte limit. The staging copy bought nothing -- each thread reads only
+  what it wrote -- so the second vector is read from device memory now, the
+  kernel builds, and the driver's own refusal ("Threadgroup memory size (40992)
+  exceeds the maximum threadgroup memory allowed (32768)") is the test's teeth.
+  The fused path stays opt-in via `NVMAI_HC_FUSED=1` and still wants a Qwen3.8
+  measurement; the convert is a resourcing question, not a capability one.
 - **The consumer trusted a sampled token id to be in range.** The sampler's tests
   pin that every draw is inside the vocabulary, yet an out-of-range id has been
   seen intermittently under full-suite GPU load and never identified. A token id
