@@ -105,13 +105,25 @@ every question:
 2. **Full agent loop or fast chat** — `fast` strips coding-CLI boilerplate
    before prefill and serves the model's `<id>-fast` alias.
 3. **Which model**, from the server's own catalog: every installed model and
-   quantization, GPU and CPU, with its size.
+   quantization, with its size, the engine that serves it and the thinking
+   levels it renders. The engine is a property of the model rather than a
+   choice: the dense **Qwen 3.5 2B / 4B / 9B** installs (4- and 8-bit) run on
+   the **CPU engine**, because the GPU runtime does not implement their family
+   (`qwen3_5_dense`) and refuses it by name, while every 35B-A3B / 125B-A6B
+   family is GPU-only because the CPU engine does not implement those.
 4. **Answer style** — standard or concise.
 5. **Reasoning level** — only the levels the chosen model's template
-   implements. A level the model does not define is refused rather than mapped
-   to a neighbour.
+   implements, `off` first and default. The dense Qwen 3.5 models define the
+   binary `enable_thinking` switch, so their levels are exactly `off` (a direct
+   answer) and `on` (reason before answering); Qwen3.8-Flash-Next renders
+   `off, low, medium, xhigh`. A level the model does not define is refused
+   rather than mapped to a neighbour, and a client can still switch it per
+   request with `reasoning_effort`.
 6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
-   model's own measured profile (the default).
+   model's own measured profile (the default). A CPU model has no
+   routed-expert cache, so it does not ask: the step is skipped, and `--ram`,
+   `--kv`, `--context` and `--yarn` are reported as not applying rather than
+   passed along or dropped in silence.
 
 The same choices can be passed positionally or as flags:
 
@@ -121,12 +133,20 @@ tools/server_launcher.sh [<client>] [fast|full] [<model> [4|8]] \
 
 tools/server_launcher.sh --client codex --model ornith 4 --ram 8
 tools/server_launcher.sh --client zed   --model qwen38 4 --context 524288 --yarn
+tools/server_launcher.sh --model qwen35-2b --bits 4 --thinking on
 ```
 
 `--client server` (or `server`/`ornith 4` positionally) starts the API alone.
-Flags: `--client`, `--model`, `--bits`, `--mode`, `--answers`, `--thinking`,
-`--ram`, `--context`, `--kv`, `--yarn`, `--port`, `--memory`, `--dry-run`,
-`--help`.
+Flags: `--client`, `--model`, `--bits`, `--engine`, `--mode`, `--answers`,
+`--thinking`, `--ram`, `--context`, `--kv`, `--yarn`, `--port`, `--memory`,
+`--dry-run`, `--help`. `--engine cpu|gpu` asserts the engine the model
+declares; the other one is refused with the reason, because the runtime routes
+on the install's family rather than on a request. Starting a dense install
+directly works too, without the catalog:
+
+```bash
+swift run -c release NVMAIServer --model models/qwen3.5_2B_4Bit --cpu --reasoning on
+```
 
 What it does per client:
 

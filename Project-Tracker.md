@@ -17,13 +17,64 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **The CPU models' engine, and their thinking levels** | **2026-09-11**. The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) run **CPU-only** -- the GPU runtime refuses their family `qwen3_5_dense` by name -- so the launcher now states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
 | **Structure pass: oversized files split, naming made uniform, warnings cleared** | **2026-09-11**. `HTTPServer.swift` (2,599 lines: an actor, a 2,111-line handler and five support types) is now eight files, the largest 604 lines. The bench went 1,153 → 3 files, `Model.swift` 1,472 → 878 + a 608-line loading file, `PreadExpertStreamer.swift` 1,590 → 1,391 + its 217 lines of value types. Two files named `main.swift` while holding `@main` are named after their type now — that layout stops compiling the moment a second file joins the target, which is how `NVMAIBench` was caught — and the runtime's test target moved from `tests/NVMAI/Core` to `tests/NVMAI` so the test tree mirrors the source tree. Eight compiler warnings were fixed, including a `defer` inside an `if` in `ContinuityDemo` that deleted its scratch directory *before* the journal was written to it. Layout, conventions and the file-size policy: `docs/repository-layout.md`. |
-| **Deep audit of the whole tree** | **80 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fcdd66`). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 a reading disproved and nothing open or unconfirmed: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **83 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fcdd66`). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 a reading disproved and nothing open or unconfirmed: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
+
+### The CPU models: which engine, and which thinking levels
+
+**2026-09-11.** The three dense Qwen 3.5 models -- 2B, 4B and 9B, each at 4 and
+8 bits -- are the only CPU models this project ships, and the launcher treated
+that as a fact to display rather than to explain.
+
+**What is true, measured rather than assumed.** All six installs are `.gturbo`
+with family `qwen3_5_dense`, and the runtime refuses that family on the GPU path
+by name:
+
+```
+$ NVMAIServer --model models/qwen3.5_2B_4Bit            # the GPU path
+error: model declares family qwen3_5_dense, which this runtime does not implement
+```
+
+So they are **CPU-only**, and there is no GPU option to offer -- the engine is a
+property of the family, and the server routes on it. The mirror is true of the
+35B-A3B and 125B-A6B families, which the CPU engine does not implement. Their
+thinking levels are **`off` and `on`**: `CPUModelFamily.qwen35Dense` carries
+`reasoningControl == .binaryThinking`, the Qwen 3.5 template defines only the
+binary `enable_thinking` switch, and the catalog advertises exactly that (the
+Qwen3.8-Flash-Next family is the one with `off, low, medium, xhigh`). `off` is
+the default and the first option, a client can switch it per request with
+`reasoning_effort`, and the reasoning reaches it as `reasoning_content`.
+
+**Two bugs came out of verifying that**, both in the server and both fixed:
+**C82** -- the two paths that re-render a prompt for a switched thinking mode
+handed `GFTokenizer.load(from:)` the *model directory*, which has no
+`tokenizer.json` for a `.gturbo` install, so every thinking switch on an
+installed CPU model was an HTTP 500 with
+`HubClientError.configurationMissing("tokenizer.json")`; and **C83** -- a
+single-model `--cpu` server could not open an installed dense model at all,
+dying with a raw `NSCocoaErrorDomain` "config.json couldn't be opened" instead
+of naming the family, which also meant the single-model form of CPU serving did
+not work. Both have tests whose teeth are the production error verbatim.
+
+**What the launcher does now.** The model list shows each install's engine and
+its thinking levels; the choice is followed by the engine and the family that
+decides it; `--engine cpu|gpu` asserts the engine and refuses the other with
+that reason (`--engine gpu` on a dense model and `--engine cpu` on a 35B both
+exit 2); a CPU model skips the expert-cache RAM question and `--ram`, `--kv`,
+`--context` and `--yarn` are reported as not applying; the thinking question
+names the binary switch, `off` first and default, with what each level does; an
+`NVMAI_THINKING_MODE` the model cannot render is reported instead of silently
+replaced; and the no-catalog fallback no longer calls an installed CPU model
+"not installed" -- it names both ways to start one. Verification used the new
+`NVMAI_LAUNCHER_ASSUME_TTY=1` seam, which answers the questions from a pipe
+under `--dry-run`: the six dense installs and the GPU models were driven through
+the interactive flow, and the flag refusals were checked by exit status.
 
 ### The structure pass: what was too big, and what that measurement found
 
