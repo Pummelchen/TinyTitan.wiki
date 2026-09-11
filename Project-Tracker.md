@@ -60,13 +60,31 @@ must learn the answer and which five must not mistake it for a GPU one. The
 line that actually routes a `.gturbo` dense install to the CPU engine is
 `ModelCatalog.probeInstall`'s hard-coded `kind: .gpu(identity.family)`.
 
-**Ordered by risk, and the risk is byte-level rather than architectural**, so
-the first stage tests the bytes before anything is migrated: repack the 2B and
-diff its resident bytes against the snapshot they came from. A repack is a byte
-copy, so that is an exact comparison and it exercises the whole planner and
-writer path; if it is wrong, nothing downstream matters and no install has been
-touched. Only then does the CPU engine learn to read the format, and only then
-do the 4B and 9B migrate.
+**Stage 1 is done and verified** (`ea4cb5e`). `NVMAIRepack --input-snapshot`
+accepts a dense snapshot and the 2B repacks byte-identically; the comparison
+was made rather than assumed, across all 320 resident tensors including their
+scale and bias spans, by `tools/gturbo_diff_snapshot.py`.
+
+**Stage 2 is blocked, and the blocker is precise** (`d28af1a`). The CPU engine
+reading a dense `.gturbo` loads, is fast, and produces fluent nonsense, so it
+now refuses the install instead of serving it. The resident index's `shape[1]`
+is neither the packed nor the logical width, and for `gate_proj` the scale span
+implies 32 groups/row (2048 logical columns at group 64) while its weight bytes
+per row at 4 bits give 512 -- those cannot both be true, so one reading is
+wrong. `docs/gturbo-format.md` is referenced by `GTurboEncoders.swift` and does
+not exist, and no dense `.gturbo` exists in the wild, so reading
+`ResidentBuffer`'s consumer is the way to settle it.
+
+Three findings from building the reader, each of which cost time and none of
+which should be rediscovered: the resident index stores the **logical** width
+where a snapshot stores the packed word count; the scale and bias spans are
+offsets on the weight's **own** entry rather than entries of their own; and
+mapping `model_weights.bin` per tensor access pages the whole payload in
+repeatedly -- mapping once took generation from never finishing to 2 seconds.
+
+Nothing has been migrated. The shipped 2B, 4B and 9B are still snapshots and
+still work; full detail is in `docs/plan-dense-gturbo-installs.md` in the
+repository.
 
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
