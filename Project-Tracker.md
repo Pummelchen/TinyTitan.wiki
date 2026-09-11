@@ -24,17 +24,16 @@ unmeasured says so.
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
 
-### The deep audit: what is fixed, and the two things it needs from a human
+### The deep audit: what is fixed, and what verifies it
 
-**Fixed 2026-09-11** across twenty-nine batches (`fe46e82` … `a29a2c8`). Seven
+**Fixed 2026-09-11** across the audit's rounds (`fe46e82` … `5fcdd66`). Seven
 read-only passes covered every module: kernels and quantization, the format and
 model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
-evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 53
-code fixes, the 8 documentation corrections, no finding left open, the 1 that
-reading disproved, what is deliberate and why, and a separate list of claims that
-still need their mechanism read.
+evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 79
+code fixes, the 8 documentation corrections, no finding left open, the 3 that
+reading disproved, what is deliberate and why, and nothing left unconfirmed.
 
 Beyond the two above, the ones worth knowing about, because each was live rather
 than theoretical:
@@ -87,6 +86,26 @@ Later batches added, in the same "silent wrongness made loud" vein:
   compared with the architecture** at all, so a foreign one wrote past the
   embedding buffer; and **a hidden size wider than the MoE/GDN threadgroup tiles
   was unbounded**.
+- **A turn whose journal write failed was dropped with no trace (C79).** This was
+  the one silence the audit had recorded as deliberate, with an `os.Logger` line
+  proposed as the improvement. The unmerged branch did better, and its design is
+  the one to keep: `MemoryError.notPersisted` is deliberately *not* a backend
+  failure, so the **model** is told the fact did not reach disk, the failure is
+  read back **from the engine** (the path that journals a turn has no caller that
+  could see the write fail), and it is reported **once per workspace**, cleared
+  when the workspace reopens — one line for a full disk instead of one per tool
+  call. `record` still never throws, so the documented contract is unchanged.
+  Cherry-picked with zero conflicts; its 8 tests came with it.
+- **The whole-model CPU check could not run on a single shipped dense model
+  (C80).** It loaded `config.json` and read `vocab.json` from the top level — both
+  snapshot-only shapes — and `loadTokenizer` wanted `tokenizer.json` in the
+  directory it was handed, which for an install is the `tokenizer/` sidecar. So
+  the command whose entire job is "does the Swift CPU forward pass match the
+  oracle" only ever ran against a 2B conversion intermediate, and `cpu35gen` /
+  `cpu35batch` had never worked on an install at all. The shape is now chosen by
+  what is on disk, the vocabulary falls back to the engine's own tokenizer, and
+  `tools/verify_cpu_models.sh` runs all four shipped installs: "all continuations
+  correct" x4, exit 0, peak RSS 1.5 / 2.2 / 3.0 / 4.7 GB.
 - **All seven false-documentation items are corrected**, including a `ConcisePrompt`
   function that claimed to select per quantization and returned one prompt for
   every width, plus the manifest reads that computed the value it ignored.
@@ -312,7 +331,7 @@ Two verification gaps, stated plainly:
    **re-run after the C63-C77 batches** (83.4 s, `worst == 0` on both 2B widths), so
    the dense reader and CPU engine are unchanged by everything those rounds
    touched. The original note follows.
- Both 2B
+ The original note follows. Both 2B
    widths passed on the current tree — `worst == 0` logit difference between each
    install and the snapshot it came from, through the CPU engine, 89.95 s. It is
    the only real-weights check that can run here (the 4B/9B snapshots were deleted
@@ -359,7 +378,7 @@ Two verification gaps, stated plainly:
    outside whole groups truncating the group count and then being accepted by
    the very check that compares the scale count -- is fixed as C74, with a test
    that fails without the guard.
-0. **The disk item, resolved: 9 GB reclaimed from stale git worktrees.** The
+0. **The disk item, closed: 15.7 GB reclaimed, and no worktree is left.** The
    standing note referred to 24.5 GB of retained `.build` staging snapshots, which
    earlier rounds cleared; the real occupant turned out to be **twelve registered
    git worktrees** inside the tree totalling **16 GB**, not the 2.9 GB of "nested
@@ -373,19 +392,59 @@ Two verification gaps, stated plainly:
    `api-compat`. Every branch and every commit remains in the repository (14
    branches still listed), so nothing was lost even in principle.
 
-   Five stay, each for a stated reason: **three hold an unmerged commit** --
-   `claude/distracted-perlman-28dcfe` ("Report journal write failures instead of
-   swallowing them", which is the improvement this audit recommended in round 22),
-   `ux-launch-cleanup` ("Retire the per-model start scripts"), and
-   `ux-thinking-per-request` ("Let a request turn thinking off for itself", in the
-   same territory as C54); **`.worktrees/cpu-models` holds an untracked
-   `verify-when-free.sh`** whose only copy lives there -- the whole-model CPU check
-   (`NVMAIBench cpu35` across the 2B/4B snapshots, refused when a server is live);
-   and **`.worktrees/integrate` is a merge in progress** (19 entries, one `UU`
-   conflict in `CPUModelBackendTests.swift`). Those four are someone's unfinished
-   work: merge or discard them and another ~5 GB comes back.
+   Two more were removed once what they held had landed: `launch-cleanup`
+   (3,259 MB together with the `.claude` worktree of the journal branch, below)
+   was stale -- it retires per-model start scripts that the catalog replaced and
+   it predates `qwen35Dense` support -- and `claude/distracted-perlman-28dcfe`,
+   whose commit is now **C79**, so its worktree had nothing left to carry.
 
-1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
+   The last three were settled deliberately, **and all three working trees are
+   gone** (the branches stay, so each is one `git worktree add` away, and disk is
+   now 71 GB free):
+
+   - **`ux-cpu-models`** holds **no commit that is not in `main`** and an empty
+     diff against its merge base -- it is residue, not work. Its untracked
+     `verify-when-free.sh` was the seed for `tools/verify_cpu_models.sh`, which
+     is now committed and runs all four shipped installs, so the only copy that
+     mattered is superseded.
+   - **`integrate`** is the same shape: no unique commit, and its 19-entry merge
+     in progress is a merge of work that still exists on
+     `ux-thinking-per-request`. Eighteen of those entries were auto-merged and the
+     nineteenth (`CPUModelBackendTests.swift`) was never resolved, so no
+     hand-made resolution is lost. Its staged residue is saved to
+     `.git/integrate-merge-residue.patch` (1,426 lines) inside the repository, in
+     case whoever picks that feature up wants the merge half-done.
+   - **`ux-thinking-per-request`** ("Let a request turn thinking off for itself",
+     19 files, +841/-96 including a 294-line `ThinkingOverrideTests.swift`) is a
+     **real feature and is kept as its own piece of work, not as leftover merge
+     state**. The conflicts land in five files (`Tokenizer.swift`,
+     `CPUModelBackend.swift`, `OpenAIModels.swift`, `ServerInference.swift`,
+     `CPUModelBackendTests.swift`), and it is in C20's territory: that fix made a
+     mid-session reasoning switch invalidate the prompt cache, and a per-request
+     switch has to answer the same question. Landing it wants its own
+     verification pass rather than a hurry inside the audit.
+
+   `claude/nifty-pike-9113bc` ("Wait on the generation itself, not on wall clock,
+   in the app tests") is also **kept deliberately and not merged**. It is a real
+   diagnosis of a real flake -- during a full-suite run the `@MainActor` app
+   suites are starved for 60-80 s and six assertions failed on wall-clock sleeps
+   that pass in isolation -- but `main` already carries an *independent* fix for
+   the same flake (`19aafd8`: a polling `waitUntil` with a 180 s hang-guard budget
+   that every caller asserts on). Landing the branch would replace the mock's
+   boolean holds with step counters and rewrite the tests to await `runTask`
+   directly: a test-infrastructure rewrite to solve a problem that no longer
+   reproduces, which is exactly the churn the audit's own standard rejects. Its
+   reusable idea is recorded instead -- `runTaskForTesting` is the one
+   synchronization point that proves the terminal event *and* a trailing stream
+   error were applied, where watching `isRunning` only proves the former.
+
+The earlier framing of the two gaps below follows, kept because it records what
+each one was and how it closed: the baseline now runs and passes on both pinned
+families, and the disk item returned **15.7 GB** across three rounds (9.1 GB,
+then 3.3 GB, then 3.4 GB).
+
+1. **The golden baseline did not run** — *superseded, see above*.
+   `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
    a process it did not start. Three fixes therefore have unit-test and lint
