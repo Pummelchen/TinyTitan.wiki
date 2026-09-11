@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **52 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `a29a2c8`, twenty-nine batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 4 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **53 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `4b85b3a`, thirty batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -31,8 +31,8 @@ read-only passes covered every module: kernels and quantization, the format and
 model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
-evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 52
-code fixes, the 8 documentation corrections, the 4 that remain open, the 1 that
+evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 53
+code fixes, the 8 documentation corrections, the 3 that remain open, the 1 that
 reading disproved, what is deliberate and why, and a separate list of claims that
 still need their mechanism read.
 
@@ -199,7 +199,7 @@ Two verification gaps, stated plainly:
    The later runtime fixes are in the same position, and the register marks each
    one's reachability: the attention-width fix (C44) cannot be reached by either
    shipped profile, the NaN-row fixes (C47/C48) are inert for any finite logit,
-   and the prefill timeout (C53) is app-side. One full-suite run also ended
+   and the prefill timeout (C53) and load-identity fix (C54) are app-side. One full-suite run also ended
    between suites with status 1 and no summary, on a tree that passed on the next
    run; that is recorded under `Unconfirmed` rather than shrugged off.
 2. **The indexer's bf16 prefill branch cannot be reached here.** It fires only
@@ -207,22 +207,30 @@ Two verification gaps, stated plainly:
    convert to produce. It is gated on `dtype == 1`, so the shipped 4-bit path
    cannot enter the new code.
 
-**One finding is left for a human decision, not for me to impose.** The app's
-`AppLoadedRuntimeKey` omits `prefillEnabled`, `prefillChunkTokens` and
-`conciseMode`, while the decode helper's `DecodeRuntimeOptions` is `Equatable`
-over all its fields and rejects a generation that differs. So changing Prefill or
-Concise at request time leaves the session "not stale": no Reload appears, the
-generation fails with *"generation runtime options do not match the loaded
-session"*, and the control silently does nothing. Adding the three fields to the
-key fixes that, but it fails two tests that state the opposite intent
-(`loadedRuntimeKeyTracksOnlyLoadTimeChoices`,
-`requestTimePrefillChangeDoesNotMarkReadySessionStale`) — the app believes prefill
-is request-time and the *helper* is the side that is wrong. The right answer is
-per field: `conciseMode` is plainly request-time, but `prefillChunkTokens` may
-size the prefill scratch at load, in which case letting a request raise it
-without a reload would overrun it. That fact is not in the code to read, so the
-change was reverted rather than a design decision made and two deliberate tests
-rewritten to match.
+**The one finding that needed a human decision is resolved, and the code gave the
+answer.** The app exposes Prefill, Prefill chunk and Concise controls, and three
+layers decided whether changing one needs a reload — `AppLoadedRuntimeKey` (the
+UI's staleness rule), the client's `SessionLoadKey`, and the decode service's
+comparison against its loaded options. The first omitted all three settings; the
+other two compared every field. So changing Prefill left the session "ready" with
+no Reload and the next generation failed with *"generation runtime options do not
+match the loaded session"* while the control did nothing, and changing Concise
+was refused the same way even though it is applied per request while the prompt
+is rendered.
+
+The per-field answer comes from the allocations rather than from intent:
+`prefillChunkTokens` is load-time (`RealForwardRunner` hands it to
+`KVCacheManager(maxPrefillChunkTokens:)`, uses it for the gated blocks' resident
+rows, and the prefill validation checks the KV ring against it), `prefillEnabled`
+selects the prefill policy inside the same load-time `RuntimeConfiguration`, and
+`conciseMode` changes only the text the model reads. All three readers now
+compare one list — `AppRuntimeOptions.loadIdentity`, mirrored by
+`DecodeRuntimeOptions.loadIdentity` for the IPC guard — so the Reload the UI
+offers and the refusal the helper gives can no longer disagree. `SessionLoadKey`
+became a pure key, with the options passed alongside `ensureLoaded` as the
+payload to load with. The two tests that asserted prefill was request-time
+encoded the assumption that caused the bug and are rewritten; new tests pin both
+directions, and reverting either half fails them by name.
 
 ### The dense Qwen 3.5 models are `.gturbo` installs now
 
