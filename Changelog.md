@@ -5,6 +5,58 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.2 — one server for every model, dense Qwen 3.5 on both engines
+
+[Release v5.2](https://github.com/Pummelchen/NVMAI/releases/tag/v5.2)
+
+- **One server serves every installed model.** `--models-dir` serves the whole
+  catalogue on one port with one model resident at a time; `/v1/models` lists
+  them and a request naming another switches to it. One launcher replaces the
+  eight per-model start scripts and the separate client launcher: it starts the
+  API alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks
+  what to launch, the answer style, the model, the thinking level and — only
+  where a model has an expert cache — the RAM limit.
+- **The dense Qwen 3.5 2B / 4B / 9B run on the GPU as well as the CPU**, and
+  the engine is a per-request choice for them: the bare id is the GPU spelling
+  and `<id>@cpu` / `<id>@gpu` name an engine explicitly. The refusal was lifted
+  only after the GPU's logits matched the CPU engine's on the real install,
+  layer by layer — which is the gate that caught `k_proj`/`v_proj` being read at
+  the attention slot's 4-bit width while the install stores them at 8, a
+  plausible wrong answer rather than an error.
+- **Optional agent memory:** `NVMAI_MEMORY=1` gives a model durable facts scoped
+  to the repository a client is working in, inside the server process, with no
+  database to install. The extraction marks whether the person asserted a fact
+  or the model inferred it, and the guard (on by default where memory is on)
+  stops an inferred fact from silently superseding an asserted one: unguarded
+  the store answered 61% of a recorded session's questions, guarded 98%.
+- **Thinking is not the answer.** Reasoning reaches clients as
+  `reasoning_content`, apart from `content`, on every surface, and each model
+  offers only the levels its template renders. A thought the *model* opens while
+  thinking is off is now split out too — Qwen-AgentWorld 8-bit does exactly
+  that, and its scaffold used to arrive as the answer — and the server logs it.
+- **The APIs coding agents speak:** the OpenAI Responses API in full and the
+  Anthropic Messages API, both exercised against the real Codex and Claude Code
+  CLIs rather than only against test doubles.
+- **A deep audit of the whole tree:** 89 code findings and 8 documentation
+  defects, 0 open. The worst were silent rather than loud — an out-of-bounds
+  router write on Qwen3.8-Flash-Next, a prompt-cache restore that left the
+  sparse indexer holding the previous conversation's keys, and a fused kernel
+  that could never be built, so every measurement of that path had measured the
+  unfused one. Register: `docs/audit-2026-09-11-findings.md`.
+- **Watchdogs, off by default:** `NVMAI_WATCHDOGS=1` watches for a repetition
+  loop, a stall, a stub answer and a ping-pong turn, and names which of them may
+  stop a generation rather than only report it.
+- **Structure and language baseline:** the 2,599-line HTTP server is eight
+  files, the test tree mirrors the source tree, the compiler warning count is
+  zero, and the three upcoming Swift features the tree was already clean under
+  are now enforced (the three with a real migration cost are recorded as
+  deliberate, with what they would cost).
+- This release's own measurements — every model, both engines, three repeats,
+  every reply quoted verbatim, including the install that thinks with the
+  switch off — are on [One Prompt, Every Model](Capital-of-Paris-Smartness).
+  The 512-token story table under [Benchmarks](Benchmarks) was measured at 5.1
+  and has not been re-run.
+
 ## 5.1 — the 35B models decode 10-13% faster at 8-bit
 
 [Release v5.1](https://github.com/Pummelchen/NVMAI/releases/tag/v5.1)
