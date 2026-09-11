@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **24 findings fixed 2026-09-11** (`fe46e82`, `f04cdb6`, `4bd83dc`, `16dd0c6`, `8ba9a1e`, `42d8387`, `dd539b3`, `cf3f553`). Seven read-only passes over every module, then verification of each finding against the source before any fix. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, including the 27 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **33 findings fixed 2026-09-11** (`fe46e82` … `52d7b33`, eleven batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 18 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -26,14 +26,43 @@ unmeasured says so.
 
 ### The deep audit: what is fixed, and the two things it needs from a human
 
-**Fixed 2026-09-11** across eight commits (`fe46e82` … `cf3f553`). Seven
+**Fixed 2026-09-11** across eleven batches (`fe46e82` … `52d7b33`). Seven
 read-only passes covered every module: kernels and quantization, the format and
 model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
-evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 24
-fixes, the 27 that remain open, the false-documentation list, what is deliberate
+evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 33
+fixes, the 18 that remain open, the false-documentation list, what is deliberate
 and why, and a separate list of claims that still need their mechanism read.
+
+Beyond the two above, the ones worth knowing about, because each was live rather
+than theoretical:
+
+- **`/v1/models/unload` did nothing while the model was loading.** It looped on
+  `while session != nil`, and `session` stays nil until a load finishes, so an
+  unload arriving during the first load returned false *and the load then
+  completed and stayed resident* — on a memory-tight machine, the exact request
+  the endpoint exists for.
+- **A reply in one session could consume another session's prompt.**
+  `turns(taskID:)` folded a whole task with one `pendingPrompt` while
+  `events(taskID:)` groups per session, so an unanswered prompt in session A was
+  filed under session B carrying A's text, and that pair then fed context
+  assembly.
+- **The n-gram table reader trapped on a file.** `precondition(rowDim > 0 && …)`
+  guarded values from `ple_constants.json`, and `rowCount &* bytes` wrapped — so
+  a huge row count collapsed the expected size and defeated the check that
+  exists to catch a table built for another geometry.
+- **The PLE sidecar's geometry was never compared with the architecture.**
+  `headCount * pleHeadDim` is the gather width while the destination buffer is
+  sized from `cfg.ple.embedDim`, so a foreign sidecar wrote past it (host heap,
+  not a GPU fault) or fed the block wrong-width rows.
+- **A hidden size wider than the kernels' tiles was unbounded.** The MoE and GDN
+  kernels stage into fixed 2816-element threadgroup tiles and nothing bounded the
+  configured hidden size that indexes them.
+- **A streaming request refused by the queue wrote a body with no HTTP head**,
+  so the intended 429 was undeliverable on every streaming surface. NIO's own
+  protocol handler preconditions on that if you revert the guard, which is how
+  the test proves itself.
 
 The two worst were both on pinned models, and both were the silent-wrongness
 class this project refuses:
