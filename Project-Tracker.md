@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **72 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `eb5eeb2`, forty-three batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **72 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `e906cd3`, forty-five batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -277,10 +277,16 @@ Two verification gaps, stated plainly:
    `OpenAIModels.swift`, then `RealForwardRunner+MTP.swift`, `QSAIndexer.swift`,
    `attention.metal`) produced no findings, and the section names what each
    suspicious pattern turned out to be. File-by-file scanning is now low-yield,
-   so the remaining depth audits by *invariant* across the tree instead: no
-   file-derived value reaches arithmetic unvalidated, no precondition is
-   reachable from request or manifest input, every silent fallback is documented
-   or reports.
+   so the remaining depth audits by *invariant* across the tree instead. Two are
+   now executed and written down as assertions a reader can check: **no trap
+   reachable from input** (all 283 trap sites classified by the layer their
+   values come from; the file- and request-parsing layers contain none, and the
+   one reachable by call ordering was fixed as C73) and **no file-derived value
+   reaches arithmetic unvalidated** (the resident index's ranges, the
+   packed-expert layout's offsets, sizes and tensor ranges, the runtime's use of
+   them, quantization widths, safetensors shapes, and the PLE/n-gram/receipt
+   sidecars). One claim remains open -- the *silent* half of the safetensors
+   shape item, where dequantization derives its group count from the shape.
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
