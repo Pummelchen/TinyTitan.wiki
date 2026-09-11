@@ -17,74 +17,86 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
 
-### The dense Qwen 3.5 models are the only installs without a receipt
+### The dense Qwen 3.5 models are `.gturbo` installs now
 
-**Planned; design and evidence in `docs/plan-dense-gturbo-installs.md`.**
+**Fixed 2026-09-11** (`abe78a0`). Design and evidence in
+`docs/plan-dense-gturbo-installs.md`; the format itself is written down in
+`docs/gturbo-format.md`, which `GTurboEncoders.swift` had referenced since the
+resident index was first written and which did not exist until now.
 
-The 2B, 4B and 9B install as affine snapshots, not `.gturbo`, so they carry no
-manifest and no `verified-install.json`, and `--verify-install` does not apply
-to them. That is the one inconsistency left in the install tree, and it was a
-deliberate trade rather than an oversight: `NVMAIRepack --input-snapshot`
-refuses a dense model with `config.json invalid: no text_config`, because
-`ArchInfo` accepted only the MoE shapes.
+The 2B, 4B and 9B were the only installs here that were affine safetensors
+snapshots rather than `.gturbo` directories, so they carried no manifest and no
+`verified-install.json`, and `--verify-install` did not apply to them. All six —
+both widths — are `.gturbo` now, built from the converted snapshot with
+`tools/repack_dense.sh`, and `tools/install_models.sh qwen35-*` converts and
+repacks in one step.
 
-Reconnaissance on 2026-09-11 says the repacker can express it after all:
-the planner already writes `expertsPerLayer: 0` for a source with no routed
-experts (`RepackPlanner.swift:301-307`), a repack is a byte copy because both
-quantizers are group-64 affine, a source `u32 .weight` maps to resident `u32`
-in the four-levels-per-word layout the CPU engine already reads, and
-`ResidentIndexEntry` carries exactly the shape and weight/scale/bias offsets
-that `AffineSnapshot.Matrix` needs.
+**The blocker was the writer, not the reader**, and that is the part worth
+keeping. The previous entry recorded the CPU reader as the problem and refused
+the install rather than serving nonsense. The reader was right.
+`GTurboJSON.encodeManifest` built `quant` from the five width *slots* and
+dropped the source checkpoint's per-tensor widths, and the slots cannot describe
+a build on their own: the 2B keeps its embedding and the K/V projections of its
+six full-attention layers at 8 bits while the slot says `attention: 4`. Both are
+true of different tensors. A reader that trusts the slots unpacks those 8-bit
+tensors as 4-bit — the word count changes, the strides still divide evenly, every
+shape check passes, and the model answers fluently and wrongly. The contract for
+the per-tensor entries already existed on both the codec and the reader side; only
+the writer was missing. Making the manifest say what was actually packed is what
+turned "fluent nonsense" into "identical logits".
 
-**The gate is stated before the code, and that is the point.** The failure
-mode is silent wrongness — a subtly wrong resident-index mapping produces a
-model that loads, runs and talks fluent nonsense — which is the shape this
-project has shipped twice, in the AgentWorld norm fold and the 9B untied head.
-So no install is migrated until the same model loaded through both paths
-produces token-for-token identical greedy output, 2B first and 9B last. The 9B
-is last on purpose: it re-proves the `lm_head` mapping survives a repack.
+Two more, both found by migrating rather than by reading:
 
-**Decided: a new family value.** `ModelFamily.qwen35Dense = "qwen3_5_dense"`
-joins the enum and is mirrored into `manifest.json -> arch.family`, matching
-the `model_type` the converter already writes. Reusing `qwen36` was the cheaper
-wiring and is wrong: `ModelFamily` is what the GPU loader dispatches on, so a
-dense model wearing the MoE family's name would reach `Model.load` and the
-`qwen36` schema checks — which demand affine MoE-shaped tensors — before the
-CPU engine saw it. Nine sites ask about a family; the plan lists which four
-must learn the answer and which five must not mistake it for a GPU one. The
-line that actually routes a `.gturbo` dense install to the CPU engine is
-`ModelCatalog.probeInstall`'s hard-coded `kind: .gpu(identity.family)`.
+- `--verify-install` demanded a `packed_experts/layer_NN.bin` for every layer,
+  and a dense install has none: `expertsPerLayer` is 0, so each layer's expected
+  size is 0 and no file is written. The validator now skips a layer whose
+  expected size is zero, and still requires the file when it is not.
+- `routedExpert` was initialised to a literal `4` and only overwritten from the
+  layer plan, which a dense model never reaches. Every dense install therefore
+  claimed to be 4-bit — and that value is what becomes the `_<bits>-Bit` suffix
+  in `/v1/models`, so all three 8-bit installs advertised themselves as
+  `qwen3.5-2b_4-Bit` and the catalog skipped them as duplicates. It now starts
+  from the source's base affine width. Reading `NVMAIServer --catalog` caught
+  this; nothing in the test suite compares a manifest's slots to its contents.
 
-**Stage 1 is done and verified** (`ea4cb5e`). `NVMAIRepack --input-snapshot`
-accepts a dense snapshot and the 2B repacks byte-identically; the comparison
-was made rather than assumed, across all 320 resident tensors including their
-scale and bias spans, by `tools/gturbo_diff_snapshot.py`.
+**The gate is the equivalence test, and it is a real test now** rather than a
+throwaway probe: `NVMAI_DENSE_EQUIV=1` with `NVMAI_DENSE_EQUIV_PAIRS`,
+`tests/NVMAI/Core/CPUEngine/DenseGTurboEquivalenceTests.swift`, driven by
+`tools/repack_dense.sh`. It is opt-in because it loads models, which the unit
+tests otherwise never do. Its tokens are compared as logits, not as text: greedy
+text can agree while two argmaxes differ by 1e-9, and the claim being made is
+that the two paths are the same arithmetic on the same bytes.
 
-**Stage 2 is blocked, and the blocker is precise** (`d28af1a`). The CPU engine
-reading a dense `.gturbo` loads, is fast, and produces fluent nonsense, so it
-now refuses the install instead of serving it. The resident index's `shape[1]`
-is neither the packed nor the logical width, and for `gate_proj` the scale span
-implies 32 groups/row (2048 logical columns at group 64) while its weight bytes
-per row at 4 bits give 512 -- those cannot both be true, so one reading is
-wrong. `docs/gturbo-format.md` is referenced by `GTurboEncoders.swift` and does
-not exist, and no dense `.gturbo` exists in the wild, so reading
-`ResidentBuffer`'s consumer is the way to settle it.
+    install            residents  byte-diff   receipt  logits
+    qwen3.5_2B_4Bit          320   320/320      PASS    0 (exact)
+    qwen3.5_4B_4Bit          426   426/426      PASS    0 (exact)
+    qwen3.5_9B_4Bit          427   427/427      PASS    0 (exact)
+    qwen3.5_2B_8Bit          320   320/320      PASS    0 (exact)
+    qwen3.5_4B_8Bit          426   426/426      PASS    0 (exact)
+    qwen3.5_9B_8Bit          427   427/427      PASS    0 (exact)
 
-Three findings from building the reader, each of which cost time and none of
-which should be rediscovered: the resident index stores the **logical** width
-where a snapshot stores the packed word count; the scale and bias spans are
-offsets on the weight's **own** entry rather than entries of their own; and
-mapping `model_weights.bin` per tensor access pages the whole payload in
-repeatedly -- mapping once took generation from never finishing to 2 seconds.
+The 9B is in there on purpose, at both widths: it is the untied-head case, so it
+re-proves the `lm_head` mapping survives a repack. And it is verified served,
+not just loaded — the catalog lists all six with distinct ids on the `cpu`
+backend, and the server answers through the catalog path on a 4-bit and an 8-bit
+install, including unloading one to load the other.
 
-Nothing has been migrated. The shipped 2B, 4B and 9B are still snapshots and
-still work; full detail is in `docs/plan-dense-gturbo-installs.md` in the
-repository.
+    qwen3.5-2b_4-Bit  Qwen 3.5 2B  quant=4 backend=cpu
+    qwen3.5-2b_8-Bit  Qwen 3.5 2B  quant=8 backend=cpu
+    qwen3.5-4b_4-Bit  Qwen 3.5 4B  quant=4 backend=cpu
+    qwen3.5-4b_8-Bit  Qwen 3.5 4B  quant=8 backend=cpu
+    qwen3.5-9b_4-Bit  Qwen 3.5 9B  quant=4 backend=cpu
+    qwen3.5-9b_8-Bit  Qwen 3.5 9B  quant=8 backend=cpu
+
+The staging snapshots are kept in `.build/qwen35-*-affine-*bit` so the gate can
+be re-run without re-downloading; they are intermediate build artifacts and are
+safe to delete, at about 24.5 GB for all six.
 
 ### Reasoning levels: accepted, mapped, and what is still load-time
 
@@ -150,14 +162,10 @@ Both now follow the size's flag. The engine test fails if the head is ignored:
 the untied head is a distinct matrix, so the logits must differ from the tied
 ones and must move when only the head moves.
 
-These install as **snapshots, not `.gturbo` installs**, and that is a
-deliberate trade. The CPU engine serves an affine snapshot directory directly;
-`NVMAIRepack`'s `ArchInfo` understands only the MoE shapes and refuses a dense
-model with `no text_config`. Reaching a receipt would mean teaching the
-repacker a fourth architecture to duplicate a loader that already exists. The
-cost is real: no verification receipt, and `--verify-install` does not apply.
-Revisit if a receipt for CPU models is wanted — the honest fix then is a dense
-branch in `ArchInfo`, not a second loader.
+These now install like every other model: a `.gturbo` directory with a manifest
+and a path-bound `verified-install.json`, so `--verify-install` applies to them
+too. They were affine snapshots until the repacker learned the dense shape; that
+follow-up is closed (see the dense-install entry above).
 
 
 ### The launcher consolidation

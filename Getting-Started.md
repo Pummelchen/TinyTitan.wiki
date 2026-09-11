@@ -18,7 +18,7 @@ space.
 | Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
-| Qwen 3.5 2B / 4B / 9B | about 1.3–9.5 GB | CPU engine, 4-bit and 8-bit; affine snapshots, not `.gturbo` |
+| Qwen 3.5 2B / 4B / 9B | about 1.3–9.5 GB | CPU engine, 4-bit and 8-bit |
 
 Before loading a model, confirm that memory pressure is acceptable and no
 other local-model process is running:
