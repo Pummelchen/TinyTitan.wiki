@@ -1164,7 +1164,7 @@ the conversion and its checks, the disk decision and the traps -- is
 `docs/handover-kat-coder.md` in the repository.
 
 **Disk is the constraint on the 8-bit build, and it is arithmetic now, not an
-estimate.** The volume holds 473 GB of installs with 68 GB free. Both builds run
+estimate.** The volume holds 473 GB of installs with 70 GB free. Both builds run
 the same way: at most two source shards in flight (~11 GB), then a snapshot and
 an install that exist at the same time, so:
 
@@ -1173,9 +1173,23 @@ an install that exist at the same time, so:
 | 4-bit | ~11 GB | 20.0 GB | ~20 GB | **~51 GB** -- fits in 68 GB |
 | 8-bit | ~11 GB | 36.9 GB | ~35 GB | **~83 GB** -- does not |
 
-After the 4-bit install lands, roughly 48 GB is free, so 8-bit is short by about
-35 GB. Either that much is freed (the 125B installs are 125-162 GB each, and
-both can be rebuilt from the installer), or 4-bit lands now and 8-bit waits.
+After the 4-bit install lands, roughly 50 GB is free, so 8-bit is short by about
+33 GB. What can be freed without deleting a model is about 1 GB (the staged
+release under `.build/releases` and test logs) -- the 6.9 GB of `.build` is
+mostly build products that rebuild, and 3.2 GB of it is the dense 2B snapshots
+the CPU equivalence gate runs against, so it is not free space either. My own
+temporary files are ~25 MB; `/private/tmp` is 6.9 GB but almost all of it
+belongs to other checkouts. That leaves a model:
+
+| Candidate | Frees | Rebuild cost |
+| --- | ---: | --- |
+| One 35B-A3B 8-bit install (`ornith15-8bit`, `qwen36-8bit` or `agentworld-8bit`) | 34 GB | ~70 GB streamed through the converter, then the install |
+| `qwen3.8-flash-next_125B_A6B_8Bit` | 220 GB (162 GB for the 4-bit) | the 125B conversion, hours and a much larger stream |
+
+**Correcting an earlier figure in this entry:** the 125B installs are 162 GB and
+220 GB on disk (174 GB and 236 GB of manifest payload), not "125-162 GB" as
+first written here. 125 is the parameter count, not the install size.
+
 This is recorded rather than worked around: nothing here deletes an existing
 install, and the converter streams shards instead of staging the 69.3 GB
 checkpoint, which is already the reason the peak is not 90 GB larger.
