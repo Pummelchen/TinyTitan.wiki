@@ -22,5 +22,6 @@
 **Project**
 
 - [Project Tracker](Project-Tracker)
+- [Roadmap](Roadmap)
 
 [Source repository](https://github.com/Pummelchen/NVMAI)

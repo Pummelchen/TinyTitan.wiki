@@ -407,6 +407,12 @@ so an unfolded snapshot is caught rather than repacked.
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.
 
+For model and interface work that people have asked for but nothing here
+commits to — KAT-Coder-V2.5-Dev, the Open Responses specification, an iPhone
+app, and DeepSeek V4.1-Flash — see the [Roadmap](Roadmap). It is deliberately
+separate: this page records work that is real and its state, that page records
+what each request would actually take.
+
 | # | Item | Gate | Risk |
 | --- | --- | --- | --- |
 | 3 | chunk-1024 ANE variants | ANE prefill engages below 4,096 tokens without losing to GPU | low |
