@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **53 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `4b85b3a`, thirty batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **56 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `e262e65`, thirty-two batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -154,6 +154,23 @@ rather than variations on the above:
   owning pid is gone — conservatively, because leaving an orphan is recoverable
   and killing a stranger's helper is not.
 
+The last batches closed Unconfirmed items that had been read but not yet acted
+on, and each was the same shape — a guard that contradicted something else in
+the same pipeline:
+
+- **Four Inspector controls were never persisted.** `AppRuntimeOptions` carries
+  `expertCachePolicy`, `prefillChunkTokens`, `rdadvisePolicy` and
+  `modelVerification`, and the Inspector binds two of them straight to those
+  fields, but the settings file had no field for any of the four: it was
+  rewritten on every change, so persistence looked fine while the values reverted
+  on the next launch or model switch.
+- **The receipt verifier's per-file cap was half the repacker's own**, so an
+  install the repacker had just written by design was one `--verify-install`
+  refused. Both now read one constant.
+- **A tensor name over 65535 bytes aborted the process** — a `precondition` on
+  input from the source manifest, now a thrown error naming the tensor. Removing
+  the new guard reproduces the abort: signal 5, mid-repack.
+
 Two register corrections came out of the same reading, and both are recorded
 rather than quietly dropped: one entry filed under the code series was a
 documentation correction and is now `D8`, and **one finding was disproved** —
@@ -187,6 +204,11 @@ class this project refuses:
 
 Two verification gaps, stated plainly:
 
+0. **What did run on real weights: the opt-in dense equivalence gate.** Both 2B
+   widths passed on the current tree — `worst == 0` logit difference between each
+   install and the snapshot it came from, through the CPU engine, 89.95 s. It is
+   the only real-weights check that can run here (the 4B/9B snapshots were deleted
+   to reclaim disk) and it does not cover the GPU sampler or the 35B families.
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
