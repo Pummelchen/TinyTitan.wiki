@@ -257,6 +257,15 @@ Two verification gaps, stated plainly:
    install and the snapshot it came from, through the CPU engine, 89.95 s. It is
    the only real-weights check that can run here (the 4B/9B snapshots were deleted
    to reclaim disk) and it does not cover the GPU sampler or the 35B families.
+0. **How much of the tree has been audited, measured rather than claimed.**
+   The register now carries a coverage section: 15 of 15 modules read once, 293
+   files / 76,753 lines, 59 files (20%) and 43% of lines carrying a recorded
+   finding, 78 of 81 findings resolved, 6 fixes explicitly read-verified. A
+   second pass over the largest never-cited files
+   (`RealForwardRunner+Prefill.swift`, `moe.metal`, `gdn.metal`,
+   `OpenAIModels.swift`) produced no findings, and the section names what each
+   suspicious pattern turned out to be. The remaining depth is the 234 files
+   read once but not re-read.
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
