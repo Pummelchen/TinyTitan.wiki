@@ -1133,6 +1133,10 @@ inherited limitations of the platform KAT is joining, not regressions -- and
 neither is measured yet, so neither is claimed to be harmless. The
 `qwen3_coder` tool-call dialect also remains unchecked against real output.
 
+The next session's brief -- what is verified, the receipt loop after a move,
+the conversion and its checks, the disk decision and the traps -- is
+`docs/handover-kat-coder.md` in the repository.
+
 **Disk is the constraint on the 8-bit build, and it is arithmetic now, not an
 estimate.** The volume holds 473 GB of installs with 68 GB free. Both builds run
 the same way: at most two source shards in flight (~11 GB), then a snapshot and
