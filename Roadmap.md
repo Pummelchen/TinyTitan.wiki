@@ -71,7 +71,12 @@ architecture-identical and already verified against a golden baseline.
    prompt cache.
 4. **Tool-call parsing.** The card serves it with `--tool-call-parser qwen3_coder`
    and `--reasoning-parser qwen3`. Whether NVMAI's parser accepts the same
-   dialect needs checking against real output, not against the name.
+   dialect needs checking against real output, not against the name. **Half
+   answered by reading (2026-09-11):** the runtime renders with the model's own
+   `chat_template.jinja`, and KAT's `<tool_call>` section is byte-identical to
+   AgentWorld's, whose tool parsing is proven on real output — so the dialect is
+   the one the parser already handles. The real-output check still belongs to
+   verification.
 5. Verification to this project's standard: byte-diff the repack, re-issue and
    check the receipt, and pass the golden baseline before it is called supported.
 

@@ -1084,6 +1084,32 @@ outputs, which is what identical geometry should give. Both EOS ids its
 `generation_config.json` lists (248044 `<|endoftext|>`, 248046 `<|im_end|>`)
 already resolve as stop tokens in this runtime.
 
+**Four checks done by reading, before any download** (all of them recorded in
+`docs/adding-a-model.md`, because each has a failure mode that would otherwise
+surface at the end of a 69 GB conversion):
+
+- **The chat template is byte-identical to AgentWorld's** everywhere that
+  matters -- ChatML markers, the `<tool_call>` block, the thinking block and the
+  generation prompt -- with exactly two differences: AgentWorld carries an extra
+  `audio` content branch, and a mid-conversation system message raises on
+  AgentWorld where KAT renders it inline. The runtime renders with the model's
+  own `chat_template.jinja`, so this also answers the roadmap's tool-call
+  question: the dialect is the one the parser already handles on real output.
+  Real-output checking still belongs to verification.
+- **Every key the repacker's `loadQwen35MoE` requires is present** in KAT's
+  `text_config` -- all seventeen `try i(...)` keys, `layer_types`, and both
+  `rope_parameters` values.
+- **KAT matches `crossCheckProductionQwen35MoE` exactly** (2048 hidden, 40
+  layers, 16 heads / 2 KV, head 256, vocab 248320, theta 1e7, partial 0.25, 256
+  experts at top-8, tied head false, gate true, the same 3-linear-then-full
+  mask), so the repacker's strictest config check will treat it as the
+  production geometry rather than an unknown variant.
+- **The tokenizer sidecar is complete for what each side needs**: the two
+  required files are present, `special_tokens_map.json` and
+  `chat_template.json` are absent but optional (the converter skips a missing
+  optional file), and `chat_template.jinja` -- which the runtime requires and
+  errors without -- is there.
+
 **Landed:** the converter's pinned `katcoder` entry, the installer catalogue
 (`katcoder`, `katcoder-8bit`), the launcher's key/stem/label and its fallback
 list, the served id `kat-coder-v2.5` with its display name, and ModelProfile
