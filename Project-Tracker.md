@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **43 code findings fixed, plus 7 false documents, 2026-09-11** (`fe46e82` … `6967695`, nineteen batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 9 findings still open and the ones that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **52 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `a29a2c8`, twenty-nine batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 4 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -26,14 +26,15 @@ unmeasured says so.
 
 ### The deep audit: what is fixed, and the two things it needs from a human
 
-**Fixed 2026-09-11** across eleven batches (`fe46e82` … `52d7b33`). Seven
+**Fixed 2026-09-11** across twenty-nine batches (`fe46e82` … `a29a2c8`). Seven
 read-only passes covered every module: kernels and quantization, the format and
 model IO, the HTTP server, the forward runner and KV cache, tokenization and
 sampling, the repacker and memory, and the app/CLI/decode service. Every finding
 was verified against the source before it was fixed — a subagent's word is not
-evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 33
-fixes, the 9 that remain open, the false-documentation list (all seven now
-corrected), what is deliberate and why, and a separate list of claims that still need their mechanism read.
+evidence — and the register at `docs/audit-2026-09-11-findings.md` lists all 52
+code fixes, the 8 documentation corrections, the 4 that remain open, the 1 that
+reading disproved, what is deliberate and why, and a separate list of claims that
+still need their mechanism read.
 
 Beyond the two above, the ones worth knowing about, because each was live rather
 than theoretical:
@@ -120,6 +121,47 @@ Later batches added, in the same "silent wrongness made loud" vein:
   — what the responses surface sends on cancellation — left the drainer parked
   forever, so the request task and its in-flight count never finished.
 
+The later batches kept finding the same class, and three of them were new
+rather than variations on the above:
+
+- **A NaN logit emptied the whole probability row, and the sampler answered
+  token 0 from it.** `softcap_value` is `softcap * tanh(z / softcap)`, so one
+  `tanh(NaN)` made the running max and sum NaN, `1/NaN` made every probability
+  NaN, and the sampler — which can only answer an in-range index — fell back to
+  token 0 for that position *and every position after it*, since the token is fed
+  back. A broken model, a bad prompt and a bad temperature all looked identical.
+  Fixed by folding NaN to `-inf` in one place, and by publishing the row max so
+  `sampleOnce` can report `GeneratorError.degenerateLogitsRow` instead. The same
+  investigation found a second route to an empty row that needs no NaN at all: a
+  `-inf` logit as the first element a thread sees made `exp(-inf - -inf)` NaN and
+  poisoned that thread's sum, reachable whenever the logit softcap is disabled
+  (the Qwen 3.6 production setting).
+- **The workspace cap deleted a workspace another process was inside.** It
+  removed candidates past `maximumWorkspaces` by path, including the `.lock` file
+  another process's `flock` is attached to, so the owner kept appending to a
+  deleted inode and its next compaction rewrote that inode into nothing. The
+  guard is the same `flock` the journal takes.
+- **An unreadable journal replayed as an empty one.** `FileManager.contents`
+  answers `nil` for a file that is absent *and* for one it merely failed to read,
+  and the engine replays before it compacts — so a workspace whose file could not
+  be read came up new and the compaction wrote a checkpoint containing nothing
+  over it. Absence and failure are distinguished now, and the failed read leaves
+  the file alone.
+- **A force-quit left the decode helper resident and the next launch added a
+  second one.** The launchd label is built fresh from pid+token and nothing
+  scanned for existing jobs, so an orphan kept ~20 GB mapped while a new helper
+  loaded the model again. Launch now sweeps jobs under this app's prefix whose
+  owning pid is gone — conservatively, because leaving an orphan is recoverable
+  and killing a stranger's helper is not.
+
+Two register corrections came out of the same reading, and both are recorded
+rather than quietly dropped: one entry filed under the code series was a
+documentation correction and is now `D8`, and **one finding was disproved** —
+`tensor::slice` keeps the parent tensor's extents, so the "unclamped M tile" that
+would have read past the activations reads only the rows it declared, and the
+`k % 64` guard exists because K is the statically stated extent. The register says
+which of my own claims were wrong and how.
+
 The two worst were both on pinned models, and both were the silent-wrongness
 class this project refuses:
 
@@ -154,6 +196,12 @@ Two verification gaps, stated plainly:
    `tools/golden-baseline.sh --check ornith-4` and `--check qwen38-4` before
    trusting them. The first should be numerically inert (it removes an
    out-of-bounds access without changing which values are read or written).
+   The later runtime fixes are in the same position, and the register marks each
+   one's reachability: the attention-width fix (C44) cannot be reached by either
+   shipped profile, the NaN-row fixes (C47/C48) are inert for any finite logit,
+   and the prefill timeout (C53) is app-side. One full-suite run also ended
+   between suites with status 1 and no summary, on a tree that passed on the next
+   run; that is recorded under `Unconfirmed` rather than shrugged off.
 2. **The indexer's bf16 prefill branch cannot be reached here.** It fires only
    for an 8-bit Qwen3.8 install past ~2048 visible keys, which needs a 360 GB
    convert to produce. It is gated on `dtype == 1`, so the shipped 4-bit path
