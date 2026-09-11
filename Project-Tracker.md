@@ -1174,6 +1174,29 @@ end-of-turn early and cannot be made to generate more.
 
 Open questions with real measurements behind them and no accepted cause.
 
+### AgentWorld 8-bit thinks with the switch off
+
+**2026-09-11, "Capital of Paris" matrix.** Qwen AgentWorld 35B-A3B 8-bit, asked
+that prompt with the server's `--reasoning off`, spent its whole 128-token cap
+inside a `<think>` block and returned no answer (`finish_reason: length`); the
+re-run reproduced it exactly (128 tokens, 9.02 tok/s). The 4-bit install under
+the same server answered in 8 tokens (`stop`).
+
+The template is not the difference: both installs carry a byte-identical
+`chat_template.jinja`, which with `enable_thinking: false` renders a *closed*
+`<think>\n\n</think>` block, so the switch did what it was asked. The 8-bit
+model reopens a block of its own. It is not a runaway either -- at a 512-token
+cap it stops by itself at 482 tokens with the answer after the closing
+`</think>`, and the whole scaffold arrives in `content`, not
+`reasoning_content`.
+
+What is unexplained is why the two widths of one checkpoint disagree this
+sharply, and what to do about the advertisement: `/v1/models` offers `off` for
+this install as for every other Qwen 3.6-family one, but for the 8-bit install
+`off` means "think anyway", so a client that caps tokens gets an empty answer
+rather than a short one. No cause is accepted; the measurements are the rows in
+`benchmark/benchmark-results/capital-of-paris-20260911T1935/`.
+
 ### The ANE decode gap
 
 Three hypotheses are tested and dead:
