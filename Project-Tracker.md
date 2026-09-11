@@ -17,12 +17,86 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **77 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `944512e`, fifty-seven batches). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Structure pass: oversized files split, naming made uniform, warnings cleared** | **2026-09-11**. `HTTPServer.swift` (2,599 lines: an actor, a 2,111-line handler and five support types) is now eight files, the largest 604 lines. The bench went 1,153 → 3 files, `Model.swift` 1,472 → 878 + a 608-line loading file, `PreadExpertStreamer.swift` 1,590 → 1,391 + its 217 lines of value types. Two files named `main.swift` while holding `@main` are named after their type now — that layout stops compiling the moment a second file joins the target, which is how `NVMAIBench` was caught — and the runtime's test target moved from `tests/NVMAI/Core` to `tests/NVMAI` so the test tree mirrors the source tree. Eight compiler warnings were fixed, including a `defer` inside an `if` in `ContinuityDemo` that deleted its scratch directory *before* the journal was written to it. Layout, conventions and the file-size policy: `docs/repository-layout.md`. |
+| **Deep audit of the whole tree** | **79 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fcdd66`). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 a reading disproved and nothing open or unconfirmed: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
 | **Eleven launcher scripts, now one** | **Fixed 2026-09-11** (`bb261d8`). `tools/server_launcher.sh` starts the server alone or with Codex, Claude Code, Qwen Code, OpenCode or Zed, and asks about the model, the thinking level and the RAM limit. |
 | **Qwen3.8-Flash-Next from Qwen's bf16 original** | **Fixed 2026-09-01** (`1cc393a`). Answers correctly; warm decode 6.73 tok/s reproduces the published 6.82. |
+
+### The structure pass: what was too big, and what that measurement found
+
+**2026-09-11.** A review of the tree's folders, file sizes and names, then the
+changes it justified. The method was the one `docs/modularity-refactor.md`
+already sets for this repository: incremental and behaviour-preserving, with
+the full gates — warning-free build, `tools/lint.sh`, the serial suite, and a
+byte-identical golden baseline — run over the result.
+
+**Files that were genuinely too big.** `sources/NVMAIServer/Core/HTTPServer.swift`
+held 2,599 lines: the `NVMAIHTTPServer` actor, a 2,111-line connection handler
+covering routing, three API surfaces and the response plumbing, and five
+support types. It is eight files now, split along the seams the code already
+had (`+Routes`, `+Chat`, `+Responses`, `+Anthropic`, `+Plumbing`,
+`HTTPServerSupport`, and the handler's own state and lifecycle), the largest
+604 lines. `NVMAIBench/main.swift` had grown three unrelated benchmark families
+into one file and is now `NVMAIBench.swift` + `MetalBenchmarks.swift` +
+`CPUCommands.swift`. `Model.swift` kept its loading pipeline inline and is now
+878 lines plus `Model+Loading.swift` (608); `PreadExpertStreamer.swift` kept six
+public value types above a 1,336-line class and is now 1,391 plus
+`ExpertCacheTypes.swift` (217).
+
+The splits cost one thing, stated so it is reviewable: `private` is file-scoped
+in Swift, so a member reached from a new file of the same module becomes
+`internal`. 95 members of `ServerHTTPHandler`, 4 around `Model`, and the five
+support types were widened; no signature, body or access from outside the
+module changed. The alternative — leaving 2,599 lines in one file to preserve
+file-private access — is worse for the person reading it.
+
+**Two names were wrong.** `NVMAIBench/main.swift` and
+`ContinuityDemo/main.swift` both held an `@main` type. That compiles only while
+the target is a single file and fails the moment a second file joins it, which
+is exactly what the bench split did to it; both are named after their type now
+(`NVMAIBench.swift`, `ContinuityDemo.swift`). The convention — `main.swift` for
+top-level code, a type-named file for `@main` — is written down in
+`docs/repository-layout.md`, along with the test-tree mirroring rule that the
+runtime's test target was breaking by sitting at `tests/NVMAI/Core` (it is
+`tests/NVMAI` now, target `NVMAITests`).
+
+**The warnings were real, and one of them was a bug.** The tree was not
+warning-free, which this repository's own method document requires. A clean
+rebuild — not an incremental one, which hides them — showed eight: five
+non-`Sendable` captures in `Int8AffineGEMV.threaded` and
+`CPUTensorOps.threaded` (fixed with the `nonisolated(unsafe)` bindings the
+streaming files already use, each with the invariant written above it), two
+dead values in tests, an unused `try?`, and **a `defer` inside an `if`** in
+`ContinuityDemo.diagnose`. That last one is C81 in the register: `defer` binds
+to its enclosing scope, so it ran immediately and deleted the demo's scratch
+directory before the journal was written to it, then leaked the directory the
+journal recreated. Hoisting it to the function scope is the fix; the demo runs
+clean and leaves nothing behind.
+
+**Two things that look wrong and are not**, recorded so the next reader does
+not "fix" them:
+
+- `tests/NVMAI/Runtime/qwen38_tensor_names.txt` and
+  `tests/NVMAIRepack/Core/Support/qwen38_tensor_names.txt` are byte-identical
+  200 KB fixtures. SwiftPM gives resources to one target, the two files belong
+  to two different test targets, and neither may read the other's
+  `Bundle.module`: the duplication is the mechanism.
+- The `func-length` gate is not blind. `NVMAIBench.main` measures 113 lines and
+  not 663, because the 4-space `}` lines inside its span are the real ends of
+  the functions around it; the two harness functions that do exceed 120 lines
+  (`runMoE` 234, `runGDN` 208) carry inline `lint:allow-long` reasons, which is
+  the design. Measured, not assumed.
+
+**Gates.** 1,456 tests in 225 suites pass; `tools/lint.sh` clean; a full clean
+`swift build --build-tests` reports zero warnings; and both pinned families are
+byte-identical to their stored baselines (`--check ornith-4`, `--check
+qwen38-4`), which is what says the runtime splits changed nothing. The bench's
+three files were each exercised (`baseline`, `moe_phase1`, `cpu35`) and the
+whole-model CPU check still prints `all continuations correct` on the shipped
+install with the same three logits.
 
 ### The deep audit: what is fixed, and what verifies it
 
