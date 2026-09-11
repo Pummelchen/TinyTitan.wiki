@@ -17,6 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **A model that thinks with the switch off no longer hides its answer** | **2026-09-11** (**C90**, found by the "Capital of Paris" matrix). With thinking off and no tool template, `StructuredAssistantDecoder.forGeneration` returned no decoder and the output streamed verbatim, on the reasoning that a prompt which closes the `<think>` block cannot produce a thought. Qwen AgentWorld 35B-A3B 8-bit disproves it: it opens a block of its own, so the scaffold arrived as `content`, `reasoning_content` stayed empty, and a client that caps `max_tokens` got a thinking transcript where it expected an answer. Every generation now runs a decoder -- the channel still comes from the prompt, so a generation that opens no marker is byte-identical -- and the CPU path gave up its separate per-token detokenization, because that decode skips exactly the marker text the split needs. `ServerCompletion.unrequestedReasoning` counts the characters and the server logs them, so the operator sees the switch was ignored instead of finding out from a truncated answer. Verified on the live server (`content: ''`, 477 characters in `reasoning_content`, log line present), and `tools/verify_cpu_models.sh` re-run on all four dense installs (`all continuations correct`) because the CPU text path changed. |
 | **The dense Qwen 3.5 models on the GPU engine** | **2026-09-11** (S1a `066b364` … the port's own commit). Family `qwen3_5_dense` is implemented on the GPU path, so the six dense installs (2B/4B/9B at 4 and 8 bits) are **no longer CPU-only**: decode and prefill skip the router, the prefetch probe, the residency classification and the streamed routed FFN when a model has no routed experts, and the dense `gate/up/down` FFN rides the shared-expert stage. The engine is now a *choice* for these installs and is selected per request — `<id>@cpu` or `<id>@gpu` beside the bare id, which stays GPU. Acceptance was **logit equivalence against the CPU engine on the real install**, layer by layer, before the refusal was lifted; then the three oracle continuations, both byte-identical golden baselines, 1461 tests in 227 suites and a clean lint. The port's real cost was not the FFN stage but five load- and dispatch-path assumptions that had never run without a mixture (**C85**–**C89**), the worst being `k_proj`/`v_proj` read through the attention slot's 4-bit kernel while the install stores them at 8 — a plausible-looking wrong attention output rather than an error. |
 | **The CPU models' engine, and their thinking levels** | **2026-09-11; the CPU-only part superseded the same day** (see the row above). The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) ran **CPU-only** at the time -- the GPU runtime refused their family `qwen3_5_dense` by name -- so the launcher states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
 | **Swift language standard enforced** | **2026-09-11** (`6bcd298`). The tree was already Swift 6.3.3 / tools-6.3 / Swift 6 language mode, but the three remaining upcoming features the tree is clean under were only *measured*, never enabled. `Package.swift` now declares `nvmaiLanguageStandard` once and applies it to all 28 targets: `InferIsolatedConformances` (0 diagnostics), `ImmutableWeakCaptures` (0) and `MemberImportVisibility` (12 files that used a module's members without importing it -- NVMAI in five, NIOCore in four, Metal in two, Tokenizers in two). `ExistentialAny` (63 errors / 32,332 warnings), `InternalImportsByDefault` (918 errors) and `NonisolatedNonsendingByDefault` (79 errors plus a semantics change) are recorded as deliberate, with their cost, in `docs/swift-language-standard.md`. Verified with the flags from the manifest: build 0/0, lint clean, 1458 tests, golden baseline byte-identical. |
@@ -1179,27 +1180,61 @@ end-of-turn early and cannot be made to generate more.
 
 Open questions with real measurements behind them and no accepted cause.
 
+### Two engines, one install, two answers at 4-bit
+
+**2026-09-11, "Capital of Paris" matrix, three repeats each.** Qwen 3.5 2B
+4-bit, asked the ambiguous prompt, answers *degenerately* on the GPU path --
+"The capital of France, and the capital of the country **France**, is
+**Paris**. Paris is the capital and capital city of France. It is the capital
+of the French Republic and the capital of the French Republic." -- and cleanly
+on the CPU path with the same weights: "The capital of France is **Paris**.
+Located on the left bank of the Seine River..." (51 tokens). The GPU text is
+identical in all three repeats, and the plain control question is clean on both
+engines ("The capital of France is Paris.", 8-9 tokens), so this is not
+sampling noise and not the prompt alone.
+
+The port's equivalence gate is what makes this a puzzle rather than a bug
+report: it drives both engines from the same prompt and the layer dumps agree
+-- L0-L2 matched the Python reference to bf16 rounding, and after the width fix
+L3's `v` matched exactly. Greedy decoding needs only one near-tie to diverge,
+and at 4-bit this one diverges into a repetition on the GPU path. What is
+unexplained is which near-tie, and how close a tie has to be for the two engines
+to disagree; the gate compares dumps, not the argmax of the final logits.
+Measurements: `benchmark/capital_of_paris_smartness.md`, prompt 1, rows 1-2.
+
 ### AgentWorld 8-bit thinks with the switch off
 
 **2026-09-11, "Capital of Paris" matrix.** Qwen AgentWorld 35B-A3B 8-bit, asked
-that prompt with the server's `--reasoning off`, spent its whole 128-token cap
-inside a `<think>` block and returned no answer (`finish_reason: length`); the
-re-run reproduced it exactly (128 tokens, 9.02 tok/s). The 4-bit install under
-the same server answered in 8 tokens (`stop`).
+that prompt with the server's `--reasoning off`, spends its whole 128-token cap
+inside a `<think>` block and stops there (`finish_reason: length`); the re-run
+reproduced it exactly (128 tokens, 9.02 tok/s). The 4-bit install under the same
+server answers in 8 tokens (`stop`).
 
-The template is not the difference: both installs carry a byte-identical
-`chat_template.jinja`, which with `enable_thinking: false` renders a *closed*
-`<think>\n\n</think>` block, so the switch did what it was asked. The 8-bit
-model reopens a block of its own. It is not a runaway either -- at a 512-token
-cap it stops by itself at 482 tokens with the answer after the closing
-`</think>`, and the whole scaffold arrives in `content`, not
-`reasoning_content`.
+The template is not the difference, and neither is the request path: both
+installs carry a byte-identical `chat_template.jinja`, which with
+`enable_thinking: false` renders a *closed* `<think>\n\n</think>` block, and the
+only differing sidecar is `config.json`'s quantization spec (4-bit honours two
+8-bit overrides -- embedding and head -- and 8-bit is uniform). So the 8-bit
+weights reopen a block the prompt had closed. It is not a runaway either: at a
+512-token cap it stops by itself at 482 tokens with the answer after the closing
+`</think>`.
 
-What is unexplained is why the two widths of one checkpoint disagree this
-sharply, and what to do about the advertisement: `/v1/models` offers `off` for
-this install as for every other Qwen 3.6-family one, but for the 8-bit install
-`off` means "think anyway", so a client that caps tokens gets an empty answer
-rather than a short one. No cause is accepted; the measurements are the rows in
+**What the model does to a client is fixed** (**C90**): a thought the model
+starts while the switch is off is reasoning, not the answer, so it rides
+`reasoning_content` and the server logs `thinking off, but the model wrote N
+characters of reasoning` on the request's line. Before that fix the scaffold
+arrived as `content` and a client capping tokens got a thinking transcript where
+it expected an answer.
+
+**What stays unexplained** is why two widths of one checkpoint disagree this
+sharply, and what the catalog should advertise: `/v1/models` offers `off` for
+this install as for every other Qwen 3.6-family one, and for the 8-bit install
+`off` still means "think anyway" -- it now says so in the log and in
+`reasoning_content` rather than silently. Three repeats make the shape of it
+sharper: the thought appears on the ambiguous prompt only (3/3, 477 characters
+each time), never on the plain control question, and never on the 4-bit install
+of the same family. No cause is accepted; the report is
+`benchmark/capital_of_paris_smartness.md` and the raw rows are in
 `benchmark/benchmark-results/capital-of-paris-20260911T1935/`.
 
 ### The ANE decode gap
