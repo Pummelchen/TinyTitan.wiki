@@ -30,8 +30,11 @@ selects 1M. Native RoPE remains the default.
 Top-P 0.95, Top-K 20, and presence penalty 0.0 apply through the shared
 runtime to every supported model at every weight precision. Temperature is the
 one sampling value that differs by family: **0.6 for Qwen 3.5 and 3.6** (and
-Ornith 1.5, AgentWorld, and the Qwen 3.5 dense models) and **1.0 for
-Qwen3.8-Flash-Next**, which is specified that way on its card.
+Ornith 1.5, AgentWorld, and the Qwen 3.5 dense models), **1.0 for
+Qwen3.8-Flash-Next**, which is specified that way on its card, and **1.0 for
+KAT-Coder-V2.5-Dev**, which is a Qwen 3.6 fine-tune but specifies its own
+temperature in `generation_config.json` — it does not inherit the series'
+0.6.
 
 These are gap-fillers, not overrides: an explicit `--temperature`, a request
 field, or a change in the Mac app always wins. The Mac app's temperature
@@ -153,7 +156,7 @@ What each family actually renders:
 
 | Family | Levels |
 | --- | --- |
-| Ornith 1.5, Qwen 3.6, AgentWorld, Qwen 3.5 dense | `off`, `on` — the binary switch |
+| Ornith 1.5, Qwen 3.6, AgentWorld, KAT-Coder-V2.5-Dev, Qwen 3.5 dense | `off`, `on` — the binary switch |
 | Qwen3.8-Flash-Next | `off`, `low`, `medium`, `xhigh` (template default `xhigh`) |
 
 | Surface | Control |

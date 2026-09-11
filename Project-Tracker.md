@@ -1061,6 +1061,70 @@ choice for them; the full account is
 [the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
 closed.
 
+### KAT-Coder-V2.5-Dev: prep landed, conversion and install pending
+
+**2026-09-11.** Asked for as a new family member at 4 and 8 bits.
+`Kwaipilot/KAT-Coder-V2.5-Dev` is `qwen3_5_moe` -- a Qwen3.6-35B-A3B
+fine-tune -- so it is the geometry and the code path this runtime already runs
+for AgentWorld and Qwen 3.6 (2048 hidden, 40 layers, 256 experts at top-8,
+gated DeltaNet with full attention every fourth layer). Its `rope_parameters`
+block is AgentWorld's exactly (`mrope_interleaved`, `mrope_section [11, 11, 10]`,
+partial 0.25, theta 10M), which is why the text path needs no new kernel.
+
+**Checked before any download**, against the checkpoint's own index at the
+pinned revision `7be56fe`: 31,333 tensors, none outside the three namespaces
+`prepare_agentworld.py` knows, `lm_head.weight` present, and **no
+`model.visual.*` and no `mtp.*`** -- the config declares a vision tower, the
+checkpoint does not carry one, so `skipped()` removes nothing. `--plan`
+classifies 30,970 tensors at 4-bit, 2 at 8-bit (embedding and head) and 361
+kept at bf16 (52 MB), and puts the 4-bit output at about 20.0 GB. Both EOS ids
+its `generation_config.json` lists (248044 `<|endoftext|>`, 248046
+`<|im_end|>`) already resolve as stop tokens in this runtime.
+
+**Landed:** the converter's pinned `katcoder` entry, the installer catalogue
+(`katcoder`, `katcoder-8bit`), the launcher's key/stem/label and its fallback
+list, the served id `kat-coder-v2.5` with its display name, and ModelProfile
+rows for both widths. The rows carry **KAT's own temperature (1.0)**, not
+Qwen 3.6's 0.6: its `generation_config.json` specifies 1.0 / top-k 20 /
+top-p 0.95, and a fine-tune does not inherit its base's sampling by default.
+The cache budget, prefetch depth and wired cache are **inherited from the
+identical geometry, not measured on this install** -- stated in the row's
+comment rather than implied.
+
+**Pending, in order:**
+
+1. The conversion and the two installs, after the checkout has been moved to
+   its final path (an install receipt is bound to an absolute path, and this
+   move invalidates all of them; `Getting-Started` has the re-issue command).
+2. The app's two install descriptors. Their `sourceIndexSHA256` is the
+   **converted snapshot's** index hash -- the value the install manifest
+   records as `sourceSnapshotHash`, demonstrable today on a dense install
+   (`sha256:07c111bf...` for the 2B 4-bit, which is the sha256 of that
+   snapshot's `model.safetensors.index.json`) -- so it cannot be pinned before
+   the conversion, and the descriptors land with the install.
+3. Real-model verification (the continuations this project uses) and the first
+   measured row.
+
+**Two deviations from the checkpoint's own recommendations, stated rather than
+hidden.** Its card and `generation_config.json` use `presence_penalty: 1.5`;
+this runtime implements exactly one value, `0.0`, and refuses others by name, so
+KAT runs at 0.0. That is a sampler change with a numerics argument to make, not
+a config line, and it stays on the roadmap as the one genuine capability gap.
+Its template also accepts `preserve_thinking` (keep reasoning from *historical*
+turns instead of only the latest), which has no equivalent here: NVMAI renders
+the latest turn's thought, as it does for every Qwen-family model. Both are
+inherited limitations of the platform KAT is joining, not regressions -- and
+neither is measured yet, so neither is claimed to be harmless. The
+`qwen3_coder` tool-call dialect also remains unchecked against real output.
+
+**Disk is the constraint on the 8-bit build.** The volume holds 473 GB of
+installs with 68 GB free. The 4-bit peak is about 50 GB (two source shards
+~11 GB + a 20 GB snapshot + a 20 GB install) and fits. The 8-bit peak is about
+84 GB (11 + 38 + 35) and does **not**: the snapshot and the install exist at the
+same time, and the converter streams shards rather than staging the 69.3 GB
+checkpoint. Either ~40 GB is freed (the 125B installs are 125-162 GB each) or
+4-bit lands first and 8-bit waits for the space.
+
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.
 

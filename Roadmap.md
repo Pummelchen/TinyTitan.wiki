@@ -19,6 +19,17 @@ the audit that produced the current bug list is in the repository at
 
 ## KAT-Coder-V2.5-Dev
 
+> **Status, 2026-09-11.** The prep has landed — the converter's pinned entry,
+> the installer and launcher rows, the profile rows and the display name — and
+> the conversion and installs are pending a path move and disk (see the
+> tracker's *KAT-Coder-V2.5-Dev: prep landed* entry). Two of the open questions
+> below are now answered: the config **does** carry `mrope_interleaved` /
+> `mrope_section [11, 11, 10]`, identical to AgentWorld's, which this runtime
+> already serves; and the checkpoint carries **no** `model.visual.*` tensors
+> despite declaring a `vision_config` (31,333 tensors in the index, none
+> outside the namespaces the converter knows). The presence-penalty gap and
+> `preserve_thinking` are **not** addressed.
+
 **What it is.** An agentic-coding MoE from KwaiKAT, released 2026 as
 [`Kwaipilot/KAT-Coder-V2.5-Dev`](https://huggingface.co/Kwaipilot/KAT-Coder-V2.5-Dev)
 under Apache-2.0. The model card states 35B total parameters, 3B activated,
@@ -43,9 +54,10 @@ architecture-identical and already verified against a golden baseline.
 
 **What it would take.**
 
-1. A catalogue row and an install path: it is a Qwen3.6-35B-A3B checkpoint, so
-   the converter and repacker should not need new arithmetic. The work is
-   pinning a revision, the fingerprint, and a display name.
+1. ~~A catalogue row and an install path~~ **Done in prep**: the revision is
+   pinned (`7be56fe`), the catalogue rows exist (`katcoder`, `katcoder-8bit`),
+   the served id is `kat-coder-v2.5`, and `--plan` classifies the checkpoint.
+   The app's fingerprint is the one piece that needs the conversion to exist.
 2. **Presence penalty.** The card's own recommended sampling uses
    `presence_penalty: 1.5` for both the thinking and non-thinking defaults.
    NVMAI implements exactly one value, `0.0`, and refuses others by name. This

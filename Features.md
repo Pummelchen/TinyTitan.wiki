@@ -9,7 +9,7 @@ models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 
 | Area | What NVMAI provides |
 | --- | --- |
-| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B and Qwen 3.6 35B-A3B, plus 4-bit Qwen3.8-Flash-Next 125B-A6B; text-only Ornith 8-bit is the default and 6-bit no longer loads |
+| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit Qwen3.8-Flash-Next 125B-A6B and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads |
 | Performance | Tiled three-stage GPU Top-K sampling; Neural Engine prefill on by default, 2.31x on long prompts, falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
 | Interfaces | Mac app, command-line generation, installer/verifier, and loopback OpenAI-compatible server |
