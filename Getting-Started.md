@@ -18,7 +18,7 @@ space.
 | Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
-| KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Kwaipilot's Qwen 3.6 fine-tune for agentic coding |
+| KAT-Coder-V2.5-Dev 4-bit | about 20 GB | New: Kwaipilot's Qwen 3.6 fine-tune for agentic coding, install path landed, first verification pending |
 | KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Same, slower |
 | Qwen 3.5 2B / 4B / 9B | about 1.3–9.5 GB | 4-bit and 8-bit; GPU by default, CPU on request |
 
