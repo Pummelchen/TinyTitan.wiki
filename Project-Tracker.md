@@ -17,7 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
-| **Deep audit of the whole tree** | **76 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `e4f48e2`, fifty-four batches). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
+| **Deep audit of the whole tree** | **76 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `e4f48e2`, fifty-four batches, forty-five rounds covered). Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 findings still open, the 1 a reading disproved, and the claims that still need their mechanism read: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
 | **`reasoning_effort` is no longer a 400** | **Fixed 2026-09-11** (`195eb3c`). A coding agent's level is mapped onto the nearest one the served model renders, the request is served, and the server logs what it applied. |
@@ -333,6 +333,19 @@ Two verification gaps, stated plainly:
    outside whole groups truncating the group count and then being accepted by
    the very check that compares the scale count -- is fixed as C74, with a test
    that fails without the guard.
+0. **The disk item, measured rather than assumed.** The objective's standing
+   note refers to 24.5 GB of retained `.build` staging snapshots; that was
+   reclaimed in earlier rounds, and `.build` now holds 5.5 GB of which 3.2 GB is
+   the 2B snapshot pair kept deliberately so the equivalence gate can run without
+   re-converting. What fills the volume is `models/` at **473 GB** (installs, by
+   design, 56 GB free of 926 GB). Two nested copies of the checkout sit inside
+   the tree -- `.claude/` 1.5 GB and `api-compat/` 1.4 GB, each with its own
+   `.build` -- and they are **not** the audit's to delete; they need the owner's
+   word. This round reclaimed the audit's own scratch instead: 128 `/tmp` logs
+   and backups plus the test temp directories orphaned by the two teeth checks
+   that ended in a trap (an aborted process never reaches its `defer`), 9 MB in
+   all -- correct housekeeping, and stated as what it is rather than presented
+   as progress on a 473 GB problem.
 1. **The golden baseline did not run.** `tools/golden-baseline.sh` is the only
    check that exercises real inference, and it refused to start because another
    checkout's `swiftpm-testing-helper` was running; this project never terminates
