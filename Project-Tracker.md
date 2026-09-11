@@ -1075,21 +1075,37 @@ partial 0.25, theta 10M), which is why the text path needs no new kernel.
 pinned revision `7be56fe`: 31,333 tensors, none outside the three namespaces
 `prepare_agentworld.py` knows, `lm_head.weight` present, and **no
 `model.visual.*` and no `mtp.*`** -- the config declares a vision tower, the
-checkpoint does not carry one, so `skipped()` removes nothing. `--plan`
-classifies 30,970 tensors at 4-bit, 2 at 8-bit (embedding and head) and 361
-kept at bf16 (52 MB), and puts the 4-bit output at about 20.0 GB. Both EOS ids
-its `generation_config.json` lists (248044 `<|endoftext|>`, 248046
-`<|im_end|>`) already resolve as stop tokens in this runtime.
+checkpoint does not carry one, so `skipped()` removes nothing. `--plan
+--bits 4 8` classifies the 4-bit build as 30,970 tensors at 4 bits with 2 at 8
+(embedding and head) and 361 kept at bf16 (52 MB), the 8-bit build as 30,972 at
+8 bits with the same 361 keeps, and puts the output at **20.0 GB at 4-bit and
+36.9 GB at 8-bit** -- the latter identical to Ornith's and AgentWorld's 8-bit
+outputs, which is what identical geometry should give. Both EOS ids its
+`generation_config.json` lists (248044 `<|endoftext|>`, 248046 `<|im_end|>`)
+already resolve as stop tokens in this runtime.
 
 **Landed:** the converter's pinned `katcoder` entry, the installer catalogue
 (`katcoder`, `katcoder-8bit`), the launcher's key/stem/label and its fallback
 list, the served id `kat-coder-v2.5` with its display name, and ModelProfile
-rows for both widths. The rows carry **KAT's own temperature (1.0)**, not
+rows for both widths. The naming was cross-checked rather than assumed: the
+installer's two directory names, the launcher's `katcoder` stem and its
+no-server fallback catalogue all resolve to
+`kat-coder-v2.5_35B_A3B_{4,8}Bit`, verified by sourcing `tools/nvmai_models.sh`
+and resolving the key (the launcher's help and unknown-model error name it
+too). No other place in the tree enumerates models: the app's only list is the
+descriptor table below, and `AppModelLocation` composes paths from the
+directory name. The rows carry **KAT's own temperature (1.0)**, not
 Qwen 3.6's 0.6: its `generation_config.json` specifies 1.0 / top-k 20 /
 top-p 0.95, and a fine-tune does not inherit its base's sampling by default.
 The cache budget, prefetch depth and wired cache are **inherited from the
 identical geometry, not measured on this install** -- stated in the row's
 comment rather than implied.
+
+The golden targets are declared ahead of the install, which is deliberate: the
+check skips a target whose directory has no receipt, so the release gate stays
+green here, and the first machine that installs KAT cannot release without
+capturing its baseline. `--check katcoder-4` today fails closed with
+`no verified install at models/kat-coder-v2.5_35B_A3B_4Bit`.
 
 **Pending, in order:**
 
@@ -1117,13 +1133,22 @@ inherited limitations of the platform KAT is joining, not regressions -- and
 neither is measured yet, so neither is claimed to be harmless. The
 `qwen3_coder` tool-call dialect also remains unchecked against real output.
 
-**Disk is the constraint on the 8-bit build.** The volume holds 473 GB of
-installs with 68 GB free. The 4-bit peak is about 50 GB (two source shards
-~11 GB + a 20 GB snapshot + a 20 GB install) and fits. The 8-bit peak is about
-84 GB (11 + 38 + 35) and does **not**: the snapshot and the install exist at the
-same time, and the converter streams shards rather than staging the 69.3 GB
-checkpoint. Either ~40 GB is freed (the 125B installs are 125-162 GB each) or
-4-bit lands first and 8-bit waits for the space.
+**Disk is the constraint on the 8-bit build, and it is arithmetic now, not an
+estimate.** The volume holds 473 GB of installs with 68 GB free. Both builds run
+the same way: at most two source shards in flight (~11 GB), then a snapshot and
+an install that exist at the same time, so:
+
+| Build | Shards | Snapshot | Install | Peak |
+| --- | ---: | ---: | ---: | ---: |
+| 4-bit | ~11 GB | 20.0 GB | ~20 GB | **~51 GB** -- fits in 68 GB |
+| 8-bit | ~11 GB | 36.9 GB | ~35 GB | **~83 GB** -- does not |
+
+After the 4-bit install lands, roughly 48 GB is free, so 8-bit is short by about
+35 GB. Either that much is freed (the 125B installs are 125-162 GB each, and
+both can be rebuilt from the installer), or 4-bit lands now and 8-bit waits.
+This is recorded rather than worked around: nothing here deletes an existing
+install, and the converter streams shards instead of staging the 69.3 GB
+checkpoint, which is already the reason the peak is not 90 GB larger.
 
 Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.
