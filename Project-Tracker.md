@@ -217,9 +217,15 @@ install, including unloading one to load the other.
     qwen3.5-9b_4-Bit  Qwen 3.5 9B  quant=4 backend=cpu
     qwen3.5-9b_8-Bit  Qwen 3.5 9B  quant=8 backend=cpu
 
-The staging snapshots are kept in `.build/qwen35-*-affine-*bit` so the gate can
-be re-run without re-downloading; they are intermediate build artifacts and are
-safe to delete, at about 24.5 GB for all six.
+The conversion staging snapshots live in `.build/qwen35-<size>-affine-<bits>bit`
+and are intermediate build artifacts. The 4B and 9B ones for both widths
+(21.8 GB) were deleted on 2026-09-11 to reclaim disk; re-running
+`tools/install_models.sh qwen35-4b|9b` or `tools/repack_dense.sh` rebuilds them
+from a fresh convert. The **2B pair is kept deliberately**: those two paths are
+the default `SNAPSHOT`/`DEFAULT` inputs of `tools/qwen35_reference.py`,
+`tools/compare_qwen35_precision.py` and `tools/precision_plan_qwen35.py`, and the
+2B 4-bit snapshot is what the dense equivalence gate re-runs against — 3.2 GB to
+keep that verification reachable without a re-download.
 
 **Anyone who installed these before has to be migrated, not skipped.** The
 installer treats "the directory exists" as "installed", so a legacy snapshot at
