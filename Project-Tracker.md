@@ -970,11 +970,19 @@ the dense MLP is 4-bit while its `sharedExpert` slot says 8, and the CPU engine
 was the only reader of `quantOverrides` before this), the validating dense
 branch, a dense-aware layer check, and the routed-layout cross-check skipped
 when there are no experts. Build, lint and the 1458-test suite are green and
-nothing user-visible changed. **S1b is next**: the runtime resolves a family's
-architecture from `ArchConfig.knownArchitectures`, which has no dense entry and
-could not hold one (one enum case, three geometries), so the dense family must
-take its `ArchConfig` from the manifest's `arch` block at the CLI and server
-call sites. Until then `Model.load` is not reached for a dense install and the
+nothing user-visible changed. **S1b is partly landed** (`3f5cc87`): the dense family now takes its
+`ArchConfig` from the manifest's `arch` block (`ArchConfig.resolved(forFamily:directoryURL:)`
+at the CLI and server), including the layer conventions, which the format
+struct now decodes instead of discarding -- and which are *required* rather
+than assumed, because a wrong attention gate or RoPE convention is fluent
+nonsense rather than a shape error. Following the load path turned up three
+MoE-shaped assumptions, all fixed: the manifest demanded
+`packed_experts/layer_NN.bin` for every layer, the layout validator rejected a
+zero-expert document, and its cross-check demanded a size for files the
+repacker never wrote. **Still open:** the trusted-install receipt wants the same
+packed layer files -- the next assumption in the chain -- after which
+`Model.load` reaches S1a's validation and the S2 boundary. The MoE path is
+unaffected (Ornith loads and generates; both golden baselines byte-identical). Until then `Model.load` is not reached for a dense install and the
 S1a validation is not yet exercised by a load.
 
 
