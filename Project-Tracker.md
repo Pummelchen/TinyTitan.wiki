@@ -1148,14 +1148,33 @@ build cleanup can touch it again.** Cost: one 69 GB re-download.
 
 #### Remaining tasks
 
+> **PAUSED 2026-09-13 02:40 UTC at the operator's request.** The download is
+> stopped cleanly (no converter, no curl). **7.72 GB of the 69.32 GB checkpoint
+> is on disk and is kept**: `model-00000` and `model-00001` at 2.68 GB each and
+> `model-00002` at 2.35 GB, under `.katcoder-work/shards/`. Nothing has been
+> converted yet (`0/13`), so `.katcoder-snapshot/` is empty by design, and no
+> KAT install exists. To continue, run exactly:
+>
+> ```bash
+> python3.13 tools/prepare_agentworld.py --model katcoder --bits 4 \
+>   --output .katcoder-snapshot --work .katcoder-work/shards
+> ```
+>
+> A completed shard is a no-op and a partial continues at its own offset, so
+> the 7.72 GB is reused rather than refetched. The orphaned `.*.chunk` files
+> (~99 MB) are overwritten on resume. Expected rate is ~1.6-1.9 MB/s, i.e.
+> roughly 9-10 h for the rest; the link is the limit and neither more
+> connections nor a remote relay helps (both measured -- see the section above).
+
 | # | Task | State |
 | --- | --- | --- |
-| 1 | Re-run the 4-bit conversion (69 GB re-download) | **RUNNING** with the chunked pool at ~2.2 MB/s; ETA roughly 7 h. Resume: re-run the same command -- a completed shard is a no-op and a partial continues at its offset |
+| 1 | Re-run the 4-bit conversion (69 GB re-download) | **PAUSED** with 7.72 GB retained; resume with the command above |
 | 2 | Install into `models/kat-coder-v2.5_35B_A3B_4Bit`, then confirm `expertsPerLayer: 256` and `packed_experts/layer_NN.bin` are present | blocked on 1 |
 | 3 | Real-model verification: the three oracle continuations, then capture **and** check the `katcoder-4` golden baseline | blocked on 2 |
 | 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | blocked on 2 |
 | 5 | App descriptors: two `converted(...)` entries with the **new** snapshot's `sourceSnapshotHash` (the pre-fusion hash `cd431080…` is now wrong and must not be used), `all`, `installerTarget`, `selectedDescriptor`, and `AppModelInstallTests` | blocked on 2 |
 | 6 | Flip README / wiki `Getting-Started` / `Features` / `Roadmap` from "verification pending" to supported | blocked on 3 |
+
 | 7 | Commit and push | **done** for the four fixes (`d2911e6`), the transport change (`ec08cbc`), the concurrent pool (`ff5047b`), the chunked downloader (`8b60741`) and the download notes in `docs/adding-a-model.md` (`001db3e`); the docs/receipts commit follows verification |
 | 8 | The 8-bit decision: peak ~83 GB against **~66 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
 | 9 | **Idea, not scheduled: stream KAT straight from Hugging Face into an install.** `NVMAIRepack --model <key>` already has a remote streaming path that skips the converter and the local snapshot entirely, which would halve the disk and cut a 20 GB transfer. KAT is not in `SupportedModelSource.all` and the path performs no renames, unit-offset folding or expert fusion, so it would need KAT's per-expert layout and naming taught to `RepackPlanner` and the streaming repacker. That is a real feature, not a wiring row, and it is **not** needed for this addition -- the converter path is verified and running | parked |
