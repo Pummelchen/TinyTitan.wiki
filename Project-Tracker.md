@@ -1061,7 +1061,94 @@ choice for them; the full account is
 [the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
 closed.
 
-### KAT-Coder-V2.5-Dev: prep landed, conversion and install pending
+### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed; install re-download in flight
+
+> **Status, 2026-09-12 (session paused mid-task).** The wiring was already
+> landed. The conversion was then actually run, and it exposed **four real
+> production bugs**, three of them size caps that refused legitimate files and
+> one a missing converter transformation that would have produced a
+> *structurally wrong* install. All four are **fixed, tested and verified**, and
+> a conversion built with the fix has been produced and validated end to end
+> (20.0 GB, all 40 layers, 256 experts per layer stacked correctly). The install
+> itself is **not yet in `models/`**: that snapshot was lost to an operator
+> error (see below), and the re-download is running at ~0.5 MB/s, which is
+> roughly 20+ hours. **No KAT install exists on this machine right now.** The
+> `models/kat-coder-v2.5_*` directories must not be described as present.
+
+#### The four bugs (all fixed, with tests)
+
+| # | Where | What was wrong | Fix |
+| --- | --- | --- | --- |
+| B1 | `NVMAIRepack/Core/Format/IndexLoader.swift` (`maximumIndexBytes: 4 MiB`) | Refused KAT's **9.7 MB** snapshot index. The bound scales with `tensors x key length` and the converter's renames roughly double key length; the literal came from replacing `Data(contentsOf:)` with a bounded read, not from a measurement. `RemoteSnapshotLoader` had **the same 4 MiB cap copied in**, so neither the local nor the remote install path could build KAT. | Raised to 64 MiB (matching the repo's other metadata caps); the remote loader now references the same constant so the two cannot drift. |
+| B2 | `NVMAIRepack/Core/Writing/ResidentWriter.swift` (`BoundedScratch.defaultLimitBytes`, 1 MB) | Refused a resident index of ~4.2 MB. `BoundedScratch` is documented as the **per-worker staging** budget; the resident index is the finished output and scales with the expert count. | Bounded by `GTurboFormatV1.residentIndexMaxBytes` (32 MiB), the same constant `GTurboResidentIndexCodec` and `VerifiedInstallTool` enforce on read. |
+| B3 | `NVMAI/Infrastructure/ModelIO/ManifestReader.swift` (`defaultMaxBytes: 4 MiB`) | The runtime refused to **load** the install with `manifest.json size 6248789 exceeds metadata cap 4194304`, after `--verify-install` had already accepted the same file against its own 64 MiB cap. The manifest's `quant` table carries one entry per differing-width tensor. | Raised to 64 MiB; `VerifiedInstallReceiptReader.defaultMaxBytes` now references it, and a cross-module test asserts runtime == repacker so they cannot diverge again. |
+| B4 | `tools/prepare_agentworld.py` | **The important one.** KAT ships routed experts **unfused** (`model.language_model.layers.N.mlp.experts.E.{gate,up,down}_proj.weight`, 30,720 tensors), but the converter only fused the `experts.gate_up_proj` spelling, and `RepackPlanner.routedExpertRole` only recognises `.mlp.switch_mlp.`. So **every routed expert was classified as a resident weight**: the built install declared `expertsPerLayer: 0`, had no `packed_experts/layer_NN.bin`, and would have kept all 256 experts per layer **in RAM instead of streaming them from SSD** -- defeating the entire point of NVMAI. It was loadable, which is the dangerous part. | New `FusedExperts` accumulator stacks each layer's 256 per-expert tensors into the fused `switch_mlp.{gate,up,down}_proj.weight` form the repacker and runtime already understand, so KAT follows exactly the Qwen 3.6/AgentWorld path. It is bit-exact (group-64 quantization is last-dimension only), releases a layer as soon as its last expert lands (peak ~1.5 GiB), and `main` refuses to write the index if any layer is incomplete. `--plan` now reports the consolidation. |
+
+#### Verification evidence
+
+- **The fusion is bit-exact and correctly ordered**, measured directly:
+  quantization of a stacked `[E, F, H]` tensor is byte-identical per expert to
+  quantizing each expert alone (`packed`, `scales` and `biases` all compared),
+  and expert ordering is preserved (checked through the biases, which is where
+  an affine offset lands).
+- **A conversion built with B4 ran to completion**: 20.0 GB, 13 shards, exit 0.
+  The snapshot index has **all 40 layers** with `switch_mlp` gate/up/down at
+  **256 experts each** (120 tensors per role) and **zero** leftover
+  `mlp.experts.N` names. That snapshot was then lost (below).
+- **B1–B3 have regression tests that reproduce the production error**: with the
+  old 4 MiB bound restored, `IndexLoaderSizeTests` fails with the exact
+  `size ... exceeds 4194304-byte cap` message; `ResidentWriterTests` pins the
+  format ceiling and both sides of it; `ManifestReaderTests` pins runtime ==
+  repacker. The release binary was also checked directly to accept a 13.5 MB
+  index.
+- **Full suite green on the fixed tree**: `swift test --no-parallel` →
+  **1470 tests in 228 suites passed**, plus `tools/lint.sh` clean.
+- **Install receipts re-issued after the checkout move**: all **17/17** installs
+  verify (`reissued ok=17 fail=0`). No install was lost to the move.
+
+#### The operator error, recorded rather than hidden
+
+The first fully-correct 4-bit snapshot was deleted by this session when
+`.build` was removed to clear a stale SwiftPM module cache (the move to
+`…/Dropbox/Coding/NVMAI` had left precompiled modules bound to the old path).
+The conversion had been writing to `.build/katcoder-affine-4bit`, so the
+snapshot went with the cache. The handover's own note calls `.build`
+disposable, which is true of build products but was not true of a conversion
+output stored inside it. **The re-run writes to `.katcoder-snapshot/` and
+`.katcoder-work/` (outside `.build`, and listed in `.git/info/exclude`) so no
+build cleanup can touch it again.** Cost: one 69 GB re-download.
+
+#### Remaining tasks
+
+| # | Task | State |
+| --- | --- | --- |
+| 1 | Re-run the 4-bit conversion (69 GB re-download; ~0.5 MB/s measured, parallel connections did not help) | **PAUSED** at shard 2/13; partial shard is resumable (`curl -C -`) |
+| 2 | Install into `models/kat-coder-v2.5_35B_A3B_4Bit`, then confirm `expertsPerLayer: 256` and `packed_experts/layer_NN.bin` are present | blocked on 1 |
+| 3 | Real-model verification: the three oracle continuations, then capture **and** check the `katcoder-4` golden baseline | blocked on 2 |
+| 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | blocked on 2 |
+| 5 | App descriptors: two `converted(...)` entries with the **new** snapshot's `sourceSnapshotHash` (the pre-fusion hash `cd431080…` is now wrong and must not be used), `all`, `installerTarget`, `selectedDescriptor`, and `AppModelInstallTests` | blocked on 2 |
+| 6 | Flip README / wiki `Getting-Started` / `Features` / `Roadmap` from "verification pending" to supported | blocked on 3 |
+| 7 | Commit and push (see the note on what is already committed) | **the four fixes need committing** |
+| 8 | The 8-bit decision: peak ~83 GB against **57 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
+
+#### What the handover got wrong, and what to carry forward
+
+The handover said KAT "is the geometry **and the code path** this runtime
+already runs". The geometry and the config cross-check were right; the **tensor
+naming was not**, and that assumption is exactly what hid B4 until a real
+conversion ran. The cheap pre-flight checks in `docs/adding-a-model.md` all
+passed and none of them could have caught it, because they inspect the config
+and the index *namespaces*, not whether the routed experts are fused. The check
+that would have caught it -- and which is now part of `--plan`'s output -- is:
+**do the converted routed experts land under `switch_mlp`?**
+
+Also worth carrying: an install that *loads and runs* is not evidence that it
+was built correctly. KAT's wrong install answered nothing in this session
+because the manifest cap stopped it first, but had that cap been permissive it
+would have loaded, generated plausible text, and quietly ignored SSD
+streaming.
+
+#### KAT-Coder-V2.5-Dev: the pre-conversion research (kept for reference)
 
 **2026-09-11.** Asked for as a new family member at 4 and 8 bits.
 `Kwaipilot/KAT-Coder-V2.5-Dev` is `qwen3_5_moe` -- a Qwen3.6-35B-A3B
@@ -1133,19 +1220,23 @@ green here, and the first machine that installs KAT cannot release without
 capturing its baseline. `--check katcoder-4` today fails closed with
 `no verified install at models/kat-coder-v2.5_35B_A3B_4Bit`.
 
-**Pending, in order:**
+**Pending, in order** (superseded on 2026-09-12 by the status block at the top
+of this entry -- kept because it records what was expected before the
+conversion ran):
 
 1. The conversion and the two installs, after the checkout has been moved to
    its final path (an install receipt is bound to an absolute path, and this
    move invalidates all of them; `Getting-Started` has the re-issue command).
+   **Done 2026-09-12**: the receipts were re-issued, 17/17 OK.
 2. The app's two install descriptors. Their `sourceIndexSHA256` is the
    **converted snapshot's** index hash -- the value the install manifest
-   records as `sourceSnapshotHash`, demonstrable today on a dense install
-   (`sha256:07c111bf...` for the 2B 4-bit, which is the sha256 of that
-   snapshot's `model.safetensors.index.json`) -- so it cannot be pinned before
-   the conversion, and the descriptors land with the install.
+   records as `sourceSnapshotHash` -- so it cannot be pinned before the
+   conversion, and the descriptors land with the install. **Still pending, and
+   the pre-fusion value `cd431080…` must not be used**: the fixed converter
+   changes the index, so the hash has to be read from the new install's
+   manifest.
 3. Real-model verification (the continuations this project uses) and the first
-   measured row.
+   measured row. **Still pending**, blocked on the install.
 
 **Two deviations from the checkpoint's own recommendations, stated rather than
 hidden.** Its card and `generation_config.json` use `presence_penalty: 1.5`;
