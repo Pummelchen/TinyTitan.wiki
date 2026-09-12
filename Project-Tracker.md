@@ -1174,8 +1174,7 @@ build cleanup can touch it again.** Cost: one 69 GB re-download.
 | 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | blocked on 2 |
 | 5 | App descriptors: two `converted(...)` entries with the **new** snapshot's `sourceSnapshotHash` (the pre-fusion hash `cd431080…` is now wrong and must not be used), `all`, `installerTarget`, `selectedDescriptor`, and `AppModelInstallTests` | blocked on 2 |
 | 6 | Flip README / wiki `Getting-Started` / `Features` / `Roadmap` from "verification pending" to supported | blocked on 3 |
-
-| 7 | Commit and push | **done** for the four fixes (`d2911e6`), the transport change (`ec08cbc`), the concurrent pool (`ff5047b`), the chunked downloader (`8b60741`) and the download notes in `docs/adding-a-model.md` (`001db3e`); the docs/receipts commit follows verification |
+| 7 | Commit and push | **done** for the four fixes (`d2911e6`), the transport change (`ec08cbc`), the concurrent pool (`ff5047b`), the chunked downloader (`8b60741`), stall detection (`f7ccf7c`) and the download notes in `docs/adding-a-model.md` (`001db3e`); the docs/receipts commit follows verification |
 | 8 | The 8-bit decision: peak ~83 GB against **~66 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
 | 9 | **Idea, not scheduled: stream KAT straight from Hugging Face into an install.** `NVMAIRepack --model <key>` already has a remote streaming path that skips the converter and the local snapshot entirely, which would halve the disk and cut a 20 GB transfer. KAT is not in `SupportedModelSource.all` and the path performs no renames, unit-offset folding or expert fusion, so it would need KAT's per-expert layout and naming taught to `RepackPlanner` and the streaming repacker. That is a real feature, not a wiring row, and it is **not** needed for this addition -- the converter path is verified and running | parked |
 
