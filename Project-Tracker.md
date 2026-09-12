@@ -1106,6 +1106,34 @@ closed.
 - **Install receipts re-issued after the checkout move**: all **17/17** installs
   verify (`reissued ok=17 fail=0`). No install was lost to the move.
 
+#### The download is the whole critical path: what was tried, and what worked
+
+Four things were changed to get the 69 GB checkpoint down this link, and each
+was measured rather than assumed:
+
+| Attempt | Result |
+| --- | --- |
+| HTTP/2 (the default) | Unusable: the host resets the stream every few seconds (`curl: (92) HTTP/2 stream N reset`), so the run lived in retries. 214 KB/s over a 90 s sample and it never finished the range. |
+| HTTP/1.1 | 908 KB/s over the same range and it completed. Forced from then on. |
+| Concurrent connections | **This beats the throttle.** The host limits *per connection*: while one download ran at 205 KB/s, a second beside it added 488 KB/s. A pool of three holds ~2.2 MB/s aggregate. |
+| **The Intel VPS as a relay** | **Tested and rejected -- do not retry.** The VPS pulls from Hugging Face at **40 MB/s** (5.37 GB in 45 s), but this Mac pulls *from the VPS* at **1.40 MB/s**, the same as from Hugging Face. The Mac's own link is the ceiling, so no relay can help. |
+
+The last change is the one that makes the run possible at all. A single
+connection cannot hold 5.3 GB: the host truncates the response every few
+minutes (`curl: (18) end of response with N bytes missing`). Downloading whole
+files made every truncation cost everything, so a run could never finish -- the
+attempts were shorter than the interval between truncations. Shards are now
+fetched as **64 MiB ranged requests**, each length-verified before it is
+accepted, and a partial file is resumed at its own offset. Byte ranges do work
+(the CDN answers 206), and a truncation now costs one chunk.
+
+Resuming is safe *because of the length check*: the dangerous case -- curl
+appending a fresh copy to a truncated prefix -- yields a file whose size is not
+the header's, so it is rejected instead of decoded into silently wrong weights.
+The expected size is derived from the shard's own header (8 + header length +
+the last tensor's end offset) and cross-checked against the CDN's
+`Content-Length`; the two agreed exactly on every shard checked.
+
 #### The operator error, recorded rather than hidden
 
 The first fully-correct 4-bit snapshot was deleted by this session when
@@ -1122,14 +1150,14 @@ build cleanup can touch it again.** Cost: one 69 GB re-download.
 
 | # | Task | State |
 | --- | --- | --- |
-| 1 | Re-run the 4-bit conversion (69 GB re-download; ~0.5 MB/s measured, parallel connections did not help) | **PAUSED** at shard 2/13; partial shard is resumable (`curl -C -`) |
+| 1 | Re-run the 4-bit conversion (69 GB re-download) | **RUNNING** with the chunked pool at ~2.2 MB/s; ETA roughly 7 h. Resume: re-run the same command -- a completed shard is a no-op and a partial continues at its offset |
 | 2 | Install into `models/kat-coder-v2.5_35B_A3B_4Bit`, then confirm `expertsPerLayer: 256` and `packed_experts/layer_NN.bin` are present | blocked on 1 |
 | 3 | Real-model verification: the three oracle continuations, then capture **and** check the `katcoder-4` golden baseline | blocked on 2 |
 | 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | blocked on 2 |
 | 5 | App descriptors: two `converted(...)` entries with the **new** snapshot's `sourceSnapshotHash` (the pre-fusion hash `cd431080…` is now wrong and must not be used), `all`, `installerTarget`, `selectedDescriptor`, and `AppModelInstallTests` | blocked on 2 |
 | 6 | Flip README / wiki `Getting-Started` / `Features` / `Roadmap` from "verification pending" to supported | blocked on 3 |
-| 7 | Commit and push (see the note on what is already committed) | **the four fixes need committing** |
-| 8 | The 8-bit decision: peak ~83 GB against **57 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
+| 7 | Commit and push | **done** for the four fixes (`d2911e6`), the transport change (`ec08cbc`), the concurrent pool (`ff5047b`) and the chunked downloader; the docs/receipts commit follows verification |
+| 8 | The 8-bit decision: peak ~83 GB against **~66 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
 
 #### What the handover got wrong, and what to carry forward
 
