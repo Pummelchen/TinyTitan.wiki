@@ -1146,37 +1146,85 @@ output stored inside it. **The re-run writes to `.katcoder-snapshot/` and
 `.katcoder-work/` (outside `.build`, and listed in `.git/info/exclude`) so no
 build cleanup can touch it again.** Cost: one 69 GB re-download.
 
+#### VERIFICATION FAILED — the install is built correctly and generates nonsense
+
+> **2026-09-13.** The conversion and install completed, and every structural
+> check passes, but **the model's output is wrong**, so KAT is **not** supported
+> and must not be described as verified. This is a correctness blocker, not a
+> download or disk one.
+>
+> **What the run produced.** 69.33 GB checkpoint fetched (13/13 shards); a
+> 20.04 GB snapshot; an install at
+> `models/kat-coder-v2.5_35B_A3B_4Bit` (19 GB) whose receipt verifies
+> (`Verified 47 files (20078208411 bytes)`).
+>
+> **The install is structurally correct — the bug that mattered is fixed.** The
+> pre-fix build declared `expertsPerLayer: 0` with no `packed_experts/`; this one
+> declares **256** experts, `expertStride 1769472`, **41 packed expert files**
+> (`layer_00.bin` = 432 MB), `model_weights.bin` only 1.8 GB, and 17 GB of routed
+> experts streamed from SSD. Snapshot: 40/40 layers, 120 fused tensors per role,
+> **0 leftover per-expert names**.
+>
+> **The fusion itself is byte-correct — measured, not assumed.** Source expert 0
+> was range-fetched from the checkpoint, quantized here, and compared against the
+> snapshot's fused tensor: `packed`, `scales` and `biases` all matched exactly
+> for `gate_proj`, `up_proj` and `down_proj`.
+>
+> **What is wrong.** Output is fluent but unrelated to the prompt:
+>
+> | prompt | output |
+> | --- | --- |
+> | `The capital of France is` | `the capital of the capital of the capital` |
+> | `Once upon a` | `, the, the, the, the` |
+> | `def add(a, b):` | `a, b` / `a, b` |
+> | `1, 2, 3, 4,` | `5, 6, 7,` (**correct**) |
+> | `The three primary colors are red, blue and` | `, and the three primary colors are red, blue and,` |
+>
+> The pattern is **prompt echoing / no context integration**. A trivial counting
+> completion is right; anything needing context collapses. On the same runtime and
+> the same prompt, `qwen-agentworld_35B_A3B_4Bit` opens a proper think block, so
+> the runtime is sound.
+>
+> **Ruled out, each by measurement:** the runtime (two other installs answer
+> "Paris" correctly); expert fusion (byte-compared against source); the `arch`
+> block (**byte-identical** to AgentWorld's); rope parameters (identical
+> `partial_rotary_factor 0.25`, theta 10M, `mrope_interleaved`); the tensor
+> inventory (full-attention vs linear-attention layers both complete, q/k norms
+> present); norm folding (layer-0 input norm mean ≈ 1.03, i.e. folded);
+> quantisation widths (`quant_bits` matches what is packed); and the router's
+> representation (`router: 8` with no per-tensor entry is exactly what the
+> working AgentWorld install has, so it is **not** the cause).
+>
+> **Not yet ruled out / next probes, in order:** the attention and GDN tensors'
+> *values* as opposed to their presence; whether a shorter-than-prompt context
+> (positional) fault sits in the full-attention path that only the 4th layer
+> uses; and a differential conversion where a *known-good* model
+> (AgentWorld/Qwen 3.6) is re-run through this exact path and its output compared
+> — which needs a fresh conversion from source, since no local snapshot exists
+> for them.
+>
+> **Cost note:** diagnosing this further wants the source checkpoint available
+> for reference comparisons, which means re-fetching. The artifact itself is
+> correct enough that a fix to the runtime path would not require re-downloading.
+
 #### Remaining tasks
 
-> **PAUSED 2026-09-13 02:40 UTC at the operator's request.** The download is
-> stopped cleanly (no converter, no curl). **7.72 GB of the 69.32 GB checkpoint
-> is on disk and is kept**: `model-00000` and `model-00001` at 2.68 GB each and
-> `model-00002` at 2.35 GB, under `.katcoder-work/shards/`. Nothing has been
-> converted yet (`0/13`), so `.katcoder-snapshot/` is empty by design, and no
-> KAT install exists. To continue, run exactly:
->
-> ```bash
-> python3.13 tools/prepare_agentworld.py --model katcoder --bits 4 \
->   --output .katcoder-snapshot --work .katcoder-work/shards
-> ```
->
-> A completed shard is a no-op and a partial continues at its own offset, so
-> the 7.72 GB is reused rather than refetched. The orphaned `.*.chunk` files
-> (~99 MB) are overwritten on resume. Expected rate is ~1.6-1.9 MB/s, i.e.
-> roughly 9-10 h for the rest; the link is the limit and neither more
-> connections nor a remote relay helps (both measured -- see the section above).
+> **The earlier pause is over: the checkpoint downloaded (13/13), the snapshot
+> was written (20.04 GB) and the 4-bit install exists and verifies.** The task
+> list below is therefore superseded where it says "paused" or "blocked on 1".
+> The real blocker is now the verification failure above.
 
 | # | Task | State |
 | --- | --- | --- |
-| 1 | Re-run the 4-bit conversion (69 GB re-download) | **PAUSED** with 7.72 GB retained; resume with the command above |
-| 2 | Install into `models/kat-coder-v2.5_35B_A3B_4Bit`, then confirm `expertsPerLayer: 256` and `packed_experts/layer_NN.bin` are present | blocked on 1 |
-| 3 | Real-model verification: the three oracle continuations, then capture **and** check the `katcoder-4` golden baseline | blocked on 2 |
-| 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | blocked on 2 |
-| 5 | App descriptors: two `converted(...)` entries with the **new** snapshot's `sourceSnapshotHash` (the pre-fusion hash `cd431080…` is now wrong and must not be used), `all`, `installerTarget`, `selectedDescriptor`, and `AppModelInstallTests` | blocked on 2 |
-| 6 | Flip README / wiki `Getting-Started` / `Features` / `Roadmap` from "verification pending" to supported | blocked on 3 |
-| 7 | Commit and push | **done** for the four fixes (`d2911e6`), the transport change (`ec08cbc`), the concurrent pool (`ff5047b`), the chunked downloader (`8b60741`), stall detection (`f7ccf7c`) and the download notes in `docs/adding-a-model.md` (`001db3e`); the docs/receipts commit follows verification |
-| 8 | The 8-bit decision: peak ~83 GB against **~66 GB free**; freeing a 34 GB 35B-A3B 8-bit install is still the only lever that fits | open, unchanged |
-| 9 | **Idea, not scheduled: stream KAT straight from Hugging Face into an install.** `NVMAIRepack --model <key>` already has a remote streaming path that skips the converter and the local snapshot entirely, which would halve the disk and cut a 20 GB transfer. KAT is not in `SupportedModelSource.all` and the path performs no renames, unit-offset folding or expert fusion, so it would need KAT's per-expert layout and naming taught to `RepackPlanner` and the streaming repacker. That is a real feature, not a wiring row, and it is **not** needed for this addition -- the converter path is verified and running | parked |
+| 1 | 4-bit conversion (69 GB download) | **DONE** — 13/13 shards, 20.04 GB snapshot, 40/40 layers × 256 experts |
+| 2 | Install + confirm `expertsPerLayer: 256` and `packed_experts/` | **DONE** — 256 experts, 41 packed files, `model_weights.bin` 1.8 GB |
+| 3 | Real-model verification | **FAILED** — fluent but wrong output; see the section above. Not supported |
+| 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | **DONE** — verifies, 47 files / 20 078 208 411 bytes |
+| 5 | App descriptors with the **new** snapshot hash `2b39ce914f747f322bb31426fdb94ac159ac8445…` (the pre-fusion `cd431080…` is wrong) | **HOLD** — do not wire a model descriptor for an unverified model |
+| 6 | Flip README / wiki to supported | **MUST NOT** until step 3 passes |
+| 7 | Commit and push | **done** for the four fixes (`d2911e6`), transport (`ec08cbc`), pool (`ff5047b`), chunked downloader (`8b60741`), stall detection (`f7ccf7c`), download notes (`001db3e`) and the Python resolver for #4 (`b5facd3`) |
+| 8 | The 8-bit decision: peak ~83 GB against **~32 GB free** | **MOOT until 4-bit verifies** — building 8-bit of a model that does not generate correctly would waste disk and time |
+| 9 | **Idea, not scheduled: stream KAT straight from Hugging Face into an install.** `NVMAIRepack --model <key>` already has a remote streaming path that skips the converter and the local snapshot entirely, which would halve the disk and cut a 20 GB transfer. KAT is not in `SupportedModelSource.all` and the path performs no renames, unit-offset folding or expert fusion, so it would need KAT's per-expert layout and naming taught to `RepackPlanner` and the streaming repacker. That is a real feature, not a wiring row | parked |
 
 #### What the handover got wrong, and what to carry forward
 
