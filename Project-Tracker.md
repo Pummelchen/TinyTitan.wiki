@@ -1063,8 +1063,11 @@ closed.
 
 ### Release 5.3 is prepared, tagged and unpublished — blocked on Dropbox hydration
 
-**2026-09-13, paused at the operator's request.** Everything except the gate
-record is done:
+**2026-09-13, paused at the operator's request.** The checkout is being moved out
+of the Dropbox folder for the next session, which is what removes this blocker at
+the root; the step-by-step order, including the rule that **online-only model
+files must be hydrated before anything moves**, is
+`docs/handover-dropbox-exit.md`. Everything except the gate record is done:
 
 | Piece | State |
 | --- | --- |
