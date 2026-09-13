@@ -1061,6 +1061,44 @@ choice for them; the full account is
 [the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
 closed.
 
+### Release 5.3 is prepared, tagged and unpublished — blocked on Dropbox hydration
+
+**2026-09-13, paused at the operator's request.** Everything except the gate
+record is done:
+
+| Piece | State |
+| --- | --- |
+| Version literal, README `## New in 5.3`, `docs/release-notes-v5.3.md`, wiki Changelog | committed |
+| Commit / tag | `main` = `783659e`, tag `v5.3` pushed and pointing at it; **no GitHub Release exists** |
+| Preconditions | macOS 26.6.2, Swift 6.3.3, guard clear, `gh` as Pummelchen, tree clean |
+| Dry run attempt 1 | died before the goldens: a foreign `swiftpm-testing-helper` (ChatBots scratch tests) tripped the model-process guard |
+| Dry run attempt 2 | lint clean, **1470 tests in 228 suites passed**, Ornith 1.5 8-bit golden identical, then `ornith-4` failed with `parallel expert read failed: Operation timed out` |
+| Golden phase | **not complete.** 9 of 10 installs are local; `qwen38-4` is missing 4 files (5.67 GB) and `qwen38-8` is missing 133.8 GB (49 files) |
+| Clean scratch build / staged archive / publish | not run |
+
+**Why.** Dropbox keeps making the installs online-only — its own state says
+`speculative disk management`, i.e. the nearly-full volume — and then refuses to
+fetch them: `FP -1004 "Sync paused" … domain: serverUnreachable`. Hydration
+needs the install's full size free (134 GB for the 125B 8-bit) and the gate
+loads every install in one run, so 5.3 skips `qwen38-8` **by name** through
+`NVMAI_RELEASE_SKIP_GOLDENS` (the reason is mandatory and `--publish` refuses
+unless the notes repeat it — see `docs/release-process.md` §5).
+
+**To resume:** get the provider fetching again (`cat <file> > /dev/null` per
+online-only file; `find models -type f -size +1M -exec stat -f "%b %z %N" {} \;`
+finds them), hydrate the four `qwen38-4` files, then
+
+```bash
+NVMAI_RELEASE_SKIP_GOLDENS=qwen38-8 \
+NVMAI_RELEASE_SKIP_GOLDENS_REASON="install is Dropbox online-only; 134 GB needed, 123 GB free" \
+  tools/release.sh v5.3                      # then --publish --notes <filled-in notes>
+```
+
+Do not re-capture a baseline and do not drop the target from `check_golden`'s
+list. Four free-space candidates were measured and declined (Downloads/Movies
+28 GB, `~/Library/Caches` 17 GB, games 21 GB, MetaTrader 10 GB); Docker's 23 GB
+was left alone because another session had containers running.
+
 ### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed, then the ordering bug the install exposed
 
 > **Status, 2026-09-13 — RESOLVED, KAT is supported at both widths.** The four
