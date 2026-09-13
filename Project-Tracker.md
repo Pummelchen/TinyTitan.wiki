@@ -17,6 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **The release gate verifies only what is installed, and never fetches a model** | **2026-09-14** (`c35d17d`, `b1b89bf`, `774f455`, `759da43`, `df12310`, released as **5.4**). `models/` is kept below the full supported set on purpose, so `tools/release.sh` now says what it could not check instead of skipping in silence: it prints every golden target absent from `models/` (and every explicit skip), `--publish` refuses to publish unless the release notes name all of them, an installed model that no `check_golden` line covers is a hard error unless declared in `NON_GOLDEN_INSTALLS` with a reason, and the phase fingerprints every `verified-install.json` before and after and fails if `models/` changed — so a gate can no longer install, remove or rewrite a model to pass. **Two defects were found by testing the new logic rather than trusting it:** target names were being recorded as the bare `4`/`8` alias, which would have made the notes check match almost anything (now `ornith-4`/`ornith-8`); and the first real dry run failed on `models/qwen3.5_2B_4Bit` because **the six dense installs have no stored baseline at all**, so the guard could not tell them from a forgotten model — which is how that gap surfaced (see planned work). A focused harness extracts the real block from `release.sh` and exercises the absence, coverage, immutability, skip and empty-`models/` cases. Documentation drift fixed in `AGENTS.md` (families, target layout, and the real default — `SupportedModelSource.default` is Ornith 1.5 **8-bit**, not 4-bit), `CONTRIBUTING.md` (four lint gates, the empty func-length ratchet) and `docs/adding-a-model.md`. The working copy was re-bound to `origin/main` (it had no `.git` at all), strays removed, and the wiki clone returned to `.qwen/wiki`. **All three open issues closed**: #3 (KAT) and #4 (Python) with evidence, #5 by replacing the upstream fork's bird icon with an NVMAI mark in the wordmark's own palette, reproducible via `tools/make_app_icon.py`. Verified on the cut: four lint gates clean (0 baselined, 0 new, 2012 scanned), **1470 tests in 228 suites passed** (119.5 s), a warning-free release build, all four installed goldens byte-identical (`qwen38-4`, `qwen38-8`, `katcoder-4`, `katcoder-8`), and CI's Markdown link gate clean (77 links). |
 | **A model that thinks with the switch off no longer hides its answer** | **2026-09-11** (**C90**, found by the "Capital of Paris" matrix). With thinking off and no tool template, `StructuredAssistantDecoder.forGeneration` returned no decoder and the output streamed verbatim, on the reasoning that a prompt which closes the `<think>` block cannot produce a thought. Qwen AgentWorld 35B-A3B 8-bit disproves it: it opens a block of its own, so the scaffold arrived as `content`, `reasoning_content` stayed empty, and a client that caps `max_tokens` got a thinking transcript where it expected an answer. Every generation now runs a decoder -- the channel still comes from the prompt, so a generation that opens no marker is byte-identical -- and the CPU path gave up its separate per-token detokenization, because that decode skips exactly the marker text the split needs. `ServerCompletion.unrequestedReasoning` counts the characters and the server logs them, so the operator sees the switch was ignored instead of finding out from a truncated answer. Verified on the live server (`content: ''`, 477 characters in `reasoning_content`, log line present), and `tools/verify_cpu_models.sh` re-run on all four dense installs (`all continuations correct`) because the CPU text path changed. |
 | **The dense Qwen 3.5 models on the GPU engine** | **2026-09-11** (S1a `066b364` … the port's own commit). Family `qwen3_5_dense` is implemented on the GPU path, so the six dense installs (2B/4B/9B at 4 and 8 bits) are **no longer CPU-only**: decode and prefill skip the router, the prefetch probe, the residency classification and the streamed routed FFN when a model has no routed experts, and the dense `gate/up/down` FFN rides the shared-expert stage. The engine is now a *choice* for these installs and is selected per request — `<id>@cpu` or `<id>@gpu` beside the bare id, which stays GPU. Acceptance was **logit equivalence against the CPU engine on the real install**, layer by layer, before the refusal was lifted; then the three oracle continuations, both byte-identical golden baselines, 1461 tests in 227 suites and a clean lint. The port's real cost was not the FFN stage but five load- and dispatch-path assumptions that had never run without a mixture (**C85**–**C89**), the worst being `k_proj`/`v_proj` read through the attention slot's 4-bit kernel while the install stores them at 8 — a plausible-looking wrong attention output rather than an error. |
 | **The CPU models' engine, and their thinking levels** | **2026-09-11; the CPU-only part superseded the same day** (see the row above). The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) ran **CPU-only** at the time -- the GPU runtime refused their family `qwen3_5_dense` by name -- so the launcher states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
@@ -1043,13 +1044,13 @@ so an unfolded snapshot is caught rather than repacked.
 
 ### Left over
 
-- `.build/qwen38-affine` (72.9 GB of shards) predates the fix and is
-  **unfolded across all 17 shards**. It carries a `STALE-README.txt`, and the
-  verifier flags it. It is not needed for the 8-bit build, which re-runs the
-  converter against the original.
-- `models/qwen3.8-flash-next_125B_A6B_4Bit/model_weights.bin.prefold` is a
-  3.2 GB backup of the broken state, kept only until someone is satisfied and
-  safe to delete.
+**Both stale artifacts are gone.** The housekeeping pass on 2026-09-14 removed
+the unfolded `.build/qwen38-affine` shard tree (72.9 GB, superseded by the
+unfolded converter) and the 3.2 GB
+`models/qwen3.8-flash-next_125B_A6B_4Bit/model_weights.bin.prefold` backup of the
+broken state. A `find` for either returns nothing, and `.build` itself was
+rebuilt from scratch. Nothing else was removed: the installs that remain are the
+operator's deliberate set (see the 5.3/5.4 entry below).
 
 ---
 
@@ -1061,46 +1062,65 @@ choice for them; the full account is
 [the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
 closed.
 
-### Release 5.3 is prepared, tagged and unpublished — blocked on Dropbox hydration
+### Release 5.3 — tagged but never published; superseded by 5.4
 
-**2026-09-13, paused at the operator's request.** The checkout is being moved out
-of the Dropbox folder for the next session, which is what removes this blocker at
-the root; the step-by-step order, including the rule that **online-only model
-files must be hydrated before anything moves**, is
-`docs/handover-dropbox-exit.md`. Everything except the gate record is done:
+**2026-09-14 — resolved by shipping the content as 5.4.** 5.3's code was
+complete; only the gate record and the publish were missing, and the blocker was
+never the release. It was the storage provider: Dropbox had made most installs
+online-only on a nearly-full volume and then refused to fetch them
+(`FP -1004 "Sync paused" … domain: serverUnreachable`), so `ornith-4` and then
+`qwen38-8` could not be read and the phase reported
+`parallel expert read failed: Operation timed out`.
+
+Leaving Dropbox removed the cause permanently. What the next session found, and
+the state it left:
 
 | Piece | State |
 | --- | --- |
-| Version literal, README `## New in 5.3`, `docs/release-notes-v5.3.md`, wiki Changelog | committed |
-| Commit / tag | `main` = `783659e`, tag `v5.3` pushed and pointing at it; **no GitHub Release exists** |
-| Preconditions | macOS 26.6.2, Swift 6.3.3, guard clear, `gh` as Pummelchen, tree clean |
-| Dry run attempt 1 | died before the goldens: a foreign `swiftpm-testing-helper` (ChatBots scratch tests) tripped the model-process guard |
-| Dry run attempt 2 | lint clean, **1470 tests in 228 suites passed**, Ornith 1.5 8-bit golden identical, then `ornith-4` failed with `parallel expert read failed: Operation timed out` |
-| Golden phase | **not complete.** 9 of 10 installs are local; `qwen38-4` is missing 4 files (5.67 GB) and `qwen38-8` is missing 133.8 GB (49 files) |
-| Clean scratch build / staged archive / publish | not run |
+| Checkout | moved out of Dropbox to `~/Downloads/NVMAI`; no Dropbox copy remains, so `models/` now exists on one disk |
+| Hydration | **complete** — zero dataless files; every file each manifest declares is present at its declared size, and every `manifestSha256` matches its receipt |
+| Install set | **11 installs**, not 19: the Ornith 1.5, Qwen 3.6 and Qwen-AgentWorld 35B installs (6 golden targets plus their MTP sidecars) were **deleted deliberately to save disk and must stay deleted** |
+| Golden targets | **4 of 10 present** — `katcoder-4`, `katcoder-8`, `qwen38-4`, `qwen38-8`; `ornith-4/8`, `qwen36-4/8`, `agentworld-4/8` are absent |
+| Receipts | all 11 were path-bound to the Dropbox root, so **0 loaded**; re-issued in place on 2026-09-14 (`--verify-install` re-hashes the payload; no re-download) |
+| `.build` | rebuilt from scratch — the old products carried the Dropbox absolute path |
+| Publish | 5.3 is **not** published and will not be; its content first shipped to users as 5.4 |
 
-**Why.** Dropbox keeps making the installs online-only — its own state says
-`speculative disk management`, i.e. the nearly-full volume — and then refuses to
-fetch them: `FP -1004 "Sync paused" … domain: serverUnreachable`. Hydration
-needs the install's full size free (134 GB for the 125B 8-bit) and the gate
-loads every install in one run, so 5.3 skips `qwen38-8` **by name** through
-`NVMAI_RELEASE_SKIP_GOLDENS` (the reason is mandatory and `--publish` refuses
-unless the notes repeat it — see `docs/release-process.md` §5).
+**The rule this leaves behind.** Verification uses only the installs already in
+`models/` and never fetches a missing one. `tools/release.sh` now reports every
+unchecked target by name, refuses to publish unless the notes name them, errors
+on an installed model that no gate covers, and fails if the golden phase changed
+`models/` at all. `docs/release-process.md` §5 states it; do not reintroduce a
+download, conversion or re-install as a way to make a gate pass.
 
-**To resume:** get the provider fetching again (`cat <file> > /dev/null` per
-online-only file; `find models -type f -size +1M -exec stat -f "%b %z %N" {} \;`
-finds them), hydrate the four `qwen38-4` files, then
+### The six dense installs have no golden baseline
 
-```bash
-NVMAI_RELEASE_SKIP_GOLDENS=qwen38-8 \
-NVMAI_RELEASE_SKIP_GOLDENS_REASON="install is Dropbox online-only; 134 GB needed, 123 GB free" \
-  tools/release.sh v5.3                      # then --publish --notes <filled-in notes>
-```
+**Found 2026-09-14 by the new coverage guard, on its first real dry run.** The
+guard errors on an installed model that no `check_golden` line covers, and it
+immediately failed on `models/qwen3.5_2B_4Bit`. The cause is not an oversight in
+the list: `benchmark/golden/` holds **ten** files, and they cover the five MoE
+families (Ornith 1.5, Qwen 3.6, Qwen-AgentWorld, Qwen3.8-Flash-Next and KAT) at
+4- and 8-bit. **There has never been a stored baseline for the dense Qwen 3.5
+2B/4B/9B at either width.**
 
-Do not re-capture a baseline and do not drop the target from `check_golden`'s
-list. Four free-space candidates were measured and declined (Downloads/Movies
-28 GB, `~/Library/Caches` 17 GB, games 21 GB, MetaTrader 10 GB); Docker's 23 GB
-was left alone because another session had containers running.
+The consequence is worth stating plainly: a release runs the golden gate over
+every installed MoE target and verifies **none** of the dense installs. What does
+cover them is a different, opt-in check — `NVMAI_DENSE_EQUIV` /
+`NVMAI_DENSE_GPU_EQUIV`, which compare `.gturbo` against the source snapshot and
+the CPU engine against the GPU engine and require identical logits — and the
+release gate does not run it. So the dense path is verified when someone runs
+those tests deliberately and **not** verified by a release.
+
+Recorded rather than papered over; `NON_GOLDEN_INSTALLS` in `tools/release.sh`
+names the six so the guard stays meaningful for genuinely forgotten models, and
+the 5.4 notes say in `### Verification` that the dense installs are not
+golden-checked.
+
+**To close it:** capture a golden per dense install (six files) into
+`benchmark/golden/`, add the targets to `tools/golden-baseline.sh` and to
+`release.sh`'s `check_golden`, then remove the six from `NON_GOLDEN_INSTALLS`.
+That is a model run each and a deliberate new baseline, not a re-capture to hide
+a mismatch — follow `docs/adding-a-model.md` §4. The GPU-versus-CPU equivalence
+tests are the natural acceptance evidence for the capture.
 
 ### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed, then the ordering bug the install exposed
 
@@ -1562,6 +1582,24 @@ to RAM under `F_NOCACHE`, and their planner assumes every KV page is needed
 every token. Routed experts are sparsely selected — ten of 512 — and reused, so
 our problem is prediction, not bounded full scans.
 
+### Requested app features (from issue #5)
+
+The icon request in issue #5 also listed three Fieldfare features the requester
+would like here. They are separate from the icon, which is done and shipped in
+5.4, and are recorded so they are not lost:
+
+- **Image upload** — a prompt that carries an image. Note this is a runtime
+  feature rather than wiring: every model here is text-only, the Qwen 3.5 9B
+  among them (its vision tower is deliberately not repacked), so nothing in the
+  current engine can consume an image.
+- **Conversation history** — durable, resumable conversations in the Mac app.
+  The server already has stored Responses and the app has "Last run"; what is
+  missing is a per-conversation history the UI persists and reopens.
+- **LaTeX rendering** — typeset math in responses. `ResponseMarkdownRenderer`
+  exists on the app side, so this is a renderer feature with no runtime impact.
+
+Not scheduled, not sized, and not a commitment.
+
 ---
 
 ## 3. Blocked on hardware or disk
@@ -1853,8 +1891,7 @@ end-to-end quality gain. The first is predicted small (compute-only, no extra
 bytes) but the machine has been contended for days and this project has a
 standing rule against timings taken under contention. The second was argued
 from per-tensor error, not benchmarked -- there is no coding-quality harness
-here yet, and section 4's conventions say to label that rather than imply a
-number.
+here yet, and this page's own rule is to label that rather than imply a number.
 
 ---
 

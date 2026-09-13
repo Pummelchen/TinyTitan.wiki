@@ -5,19 +5,23 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## 5.3 — KAT-Coder-V2.5-Dev, and the conversion bug that hid inside it
+## 5.4 — KAT-Coder-V2.5-Dev, and verification that never fetches a model
 
-[Release v5.3](https://github.com/Pummelchen/NVMAI/releases/tag/v5.3)
+**Released 2026-09-14.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/NVMAI/releases/tag/v5.4). This
+release first ships the 5.3 work to users (see the note below), together with
+the release-verification policy and a native app icon.
 
 - **KAT-Coder-V2.5-Dev 35B-A3B is supported** at 4-bit and 8-bit — Kwaipilot's
   agentic-coding fine-tune of Qwen 3.6, with its own temperature (1.0) rather
   than the series' 0.6. **17.86 tok/s** at 4-bit, **6.91** at 8-bit, with the
   three verified continuations and a golden baseline per width.
-- **Routed experts are now filed by index, not by arrival order.** KAT is the
-  first converted checkpoint whose experts ship one tensor per expert; fusing
-  them in arrival order silently paired each routing decision with a different
-  expert's weights. The install loaded, matched the checkpoint byte for byte,
-  passed every structural check, and answered nonsense.
+- **Routed experts are filed by index, not by arrival order.** KAT is the first
+  converted checkpoint whose experts ship one tensor per expert; fusing them in
+  arrival order silently paired each routing decision with a different expert's
+  weights. The install loaded, matched the checkpoint byte for byte, passed
+  every structural check, and answered nonsense. A `tools/lint.sh` gate now
+  fails if the order regresses.
 - **Both widths install from one download:**
   `tools/install_models.sh <model> both` converts 4-bit and 8-bit in a single
   pass over one ~70 GB checkpoint, and a later second width reuses the snapshot
@@ -32,6 +36,24 @@ complete source changes and assets.
   append to a truncated prefix.
 - **The tools resolve their own Python** by capability rather than a pinned
   version.
+- **Release verification uses only the models already installed.** The golden
+  gate reports every target it could not check instead of skipping it silently,
+  an installed model that no gate covers is an error, and the gate fails if it
+  changes `models/` at all — so a release is never made to pass by downloading,
+  converting or re-installing a model.
+- **A native NVMAI app icon**, replacing the upstream fork's bird: the wordmark's
+  own palette, and reproducible with `tools/make_app_icon.py`.
+- **The binary archive carries `NOTICE`** alongside `LICENSE` and
+  `THIRD_PARTY_NOTICES.md`.
+
+## 5.3 — tagged, never published
+
+5.3 was prepared and tagged (`v5.3`) but never published, because the golden
+gate could not complete on the machine it was cut from: a storage provider had
+left most installs online-only and reading them failed. Nothing was missing from
+the release itself, so its content first shipped to users in
+[5.4](https://github.com/Pummelchen/NVMAI/releases/tag/v5.4). The tag is kept as
+the history it records.
 
 ## 5.2 — one server for every model, dense Qwen 3.5 on both engines
 
