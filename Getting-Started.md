@@ -70,6 +70,27 @@ swift run -c release NVMAIRepack \
 If the download is interrupted, repeat the same command with `--resume`.
 Use `HF_TOKEN` only when Hugging Face explicitly requests authentication.
 
+### The catalog installer
+
+`tools/install_models.sh` wraps these installs and knows the whole catalogue,
+including the models that are converted from a checkpoint rather than streamed.
+Running it with no argument shows what is installed and what is missing, and
+`--help` lists the sources:
+
+```bash
+tools/install_models.sh                     # what is installed
+tools/install_models.sh katcoder            # KAT-Coder-V2.5-Dev 4-bit
+tools/install_models.sh katcoder-8bit       # KAT-Coder-V2.5-Dev 8-bit
+tools/install_models.sh katcoder both       # both widths, ONE download
+```
+
+**Use `both` when you want two widths of the same model.** The Qwen3.5-MoE
+checkpoints -- Ornith 1.5, Qwen 3.6, Qwen-AgentWorld and KAT-Coder -- convert
+their 4-bit and 8-bit builds in a single pass from one ~70 GB fetch, so asking
+for one width at a time fetches that checkpoint twice. Installing a single
+width still converts both and keeps the other snapshot, so adding the second
+width later reuses it instead of downloading again.
+
 To discard an incomplete installation:
 
 ```bash
