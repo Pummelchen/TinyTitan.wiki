@@ -1146,7 +1146,58 @@ output stored inside it. **The re-run writes to `.katcoder-snapshot/` and
 `.katcoder-work/` (outside `.build`, and listed in `.git/info/exclude`) so no
 build cleanup can touch it again.** Cost: one 69 GB re-download.
 
-#### VERIFICATION FAILED — the install is built correctly and generates nonsense
+#### RESOLVED — the converter fused experts in arrival order
+
+> **2026-09-13, fixed in `862241d`.** The fault was in
+> `tools/prepare_agentworld.py`'s expert accumulator, and it is the kind that no
+> downstream check can see.
+>
+> **The bug.** KAT ships routed experts one tensor per expert, and the converter
+> stacked them into the fused axis the repacker packs. It did so by **appending**,
+> which is only correct when the experts arrive in ascending index order. They do
+> not: the checkpoint index is lexicographically sorted, so layer 0's experts
+> arrive `0, 1, 10, 100, 101, … 109, 11, 110, …` -- **48 non-consecutive steps**
+> -- and 12 of the 40 layers also split their experts across two shards. The
+> fused axis was therefore ordered by *arrival*: expert 3's weights sat at index
+> 0, expert 0's at index 1, and so on. The runtime routed to expert *k* and read
+> expert *j*'s weights.
+>
+> **Why nothing caught it.** Every expert's bytes matched the checkpoint exactly;
+> the shapes, the manifest, the `packed_experts` layout and
+> `validateRoleUniformity` were all right; the receipt verified; and
+> `gturbo_diff_snapshot` reported all 613 residents byte-identical. The model
+> answered fluently and *partly* correctly -- "the capital of France" appeared,
+> then collapsed into repetition -- at **both** 4-bit and 8-bit, because the
+> logits were computed from the wrong experts. A byte-faithful conversion of the
+> wrong arrangement.
+>
+> **How it was found.** Not by reading. A **control conversion** of Qwen 3.6 --
+> the same geometry, whose source ships experts already fused -- through this
+> same converter answered correctly (" Paris, a city renowned for its rich"), which
+> isolated the fault to the per-expert path. Comparing **expert 255** rather than
+> 0 or 1 against the checkpoint then exposed the ordering. Two earlier readings
+> of this code had called the fusion correct because they spot-checked experts 0
+> and 1 -- which happen to arrive first. That is the lesson worth keeping: for an
+> ordering bug, spot-checking the first elements is worse than useless, because
+> it produces false confidence.
+>
+> **The fix.** The accumulator preallocates the expert axis and files each expert
+> at its own index, rejecting a duplicate rather than silently overwriting. Both
+> widths were rebuilt from the checkpoint and re-installed:
+>
+> | prompt | before | after (4-bit and 8-bit) |
+> | --- | --- | --- |
+> | `The capital of France is` | `the capital of the capital of the capital` | **` Paris.`** |
+> | `Once upon a` | `, the, the, the, the` | **` time, there was a young and curious`** |
+> | `1, 2, 3, 4,` | `5, 6, 7,` | `5, 6, 7` |
+>
+> **The gate.** `tools/lint.sh converter` (part of `all`, which CI runs) feeds
+> experts in shuffled order and asserts each lands at its index. Reverting to
+> append reproduces `[3,0,7,1,5,2,6,4]` and fails it, so the bug cannot come back
+> silently. It lives in `lint.sh` rather than the Swift suite because no Swift
+> test can observe a Python converter bug.
+
+#### (Superseded) VERIFICATION FAILED — the install is built correctly and generates nonsense
 
 > **2026-09-13.** The conversion and install completed, and every structural
 > check passes, but **the model's output is wrong**, so KAT is **not** supported
