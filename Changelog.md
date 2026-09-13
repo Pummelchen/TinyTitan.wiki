@@ -5,6 +5,34 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.3 — KAT-Coder-V2.5-Dev, and the conversion bug that hid inside it
+
+[Release v5.3](https://github.com/Pummelchen/NVMAI/releases/tag/v5.3)
+
+- **KAT-Coder-V2.5-Dev 35B-A3B is supported** at 4-bit and 8-bit — Kwaipilot's
+  agentic-coding fine-tune of Qwen 3.6, with its own temperature (1.0) rather
+  than the series' 0.6. **17.86 tok/s** at 4-bit, **6.91** at 8-bit, with the
+  three verified continuations and a golden baseline per width.
+- **Routed experts are now filed by index, not by arrival order.** KAT is the
+  first converted checkpoint whose experts ship one tensor per expert; fusing
+  them in arrival order silently paired each routing decision with a different
+  expert's weights. The install loaded, matched the checkpoint byte for byte,
+  passed every structural check, and answered nonsense.
+- **Both widths install from one download:**
+  `tools/install_models.sh <model> both` converts 4-bit and 8-bit in a single
+  pass over one ~70 GB checkpoint, and a later second width reuses the snapshot
+  instead of re-fetching it.
+- **Three size caps that refused legitimate files are fixed** — the snapshot
+  index (4 MiB against KAT's 9.7 MB, copied into both install paths), the
+  resident index (a 1 MB staging budget applied to a ~28 MB output), and the
+  runtime's manifest cap (4 MiB against the 6.25 MB file `--verify-install` had
+  just accepted).
+- **The downloader survives a truncating link**: length-verified 64 MiB ranges,
+  a small connection pool, HTTP/1.1, stall detection, and no resume that could
+  append to a truncated prefix.
+- **The tools resolve their own Python** by capability rather than a pinned
+  version.
+
 ## 5.2 — one server for every model, dense Qwen 3.5 on both engines
 
 [Release v5.2](https://github.com/Pummelchen/NVMAI/releases/tag/v5.2)
