@@ -19,22 +19,23 @@ the audit that produced the current bug list is in the repository at
 
 ## KAT-Coder-V2.5-Dev
 
-> **Status, 2026-09-12.** Everything through the conversion is done and
-> verified, and the conversion found **four real bugs** that are now fixed and
-> tested: three size caps that refused legitimate files, and -- importantly -- a
-> converter gap that was shipping the routed experts as *resident* weights
-> instead of the streamed `switch_mlp` form (the tracker's
-> *KAT-Coder-V2.5-Dev: four converter/loader bugs fixed* entry has the full
-> table). A conversion built with that fix was produced and validated (20.0 GB,
-> all 40 layers, 256 experts each), but the install is **not yet in `models/`**:
-> the snapshot was lost to an operator error and the re-download runs at about
-> 0.5 MB/s. So KAT is still **not supported** -- treat any `kat-coder-v2.5`
-> install as absent until the tracker says otherwise. Two of the open questions
-> below are answered: the config **does** carry `mrope_interleaved` /
-> `mrope_section [11, 11, 10]`, identical to AgentWorld's, which this runtime
-> already serves; and the checkpoint carries **no** `model.visual.*` tensors
-> despite declaring a `vision_config`. The presence-penalty gap and
-> `preserve_thinking` are **not** addressed.
+> **Status: DONE, 2026-09-13.** KAT-Coder-V2.5-Dev is built, installed and
+> verified at both 4-bit and 8-bit, and ships as a supported model. The three
+> continuations behave on the real install (`…France is` → ` Paris`,
+> `Once upon a` → ` time`, `…the lazy` → ` dog`), both widths have a stored
+> golden baseline that re-checks byte-identical, and both receipts verify.
+>
+> Getting there took **five** real bugs, and one of them is worth knowing
+> about because no byte-level check could see it: the converter fused the
+> routed experts in **arrival order** rather than by expert index, so the
+> runtime selected one expert and read another's weights. The model answered
+> fluently and partly correctly, at both widths, with every byte matching the
+> checkpoint. The tracker's *KAT-Coder-V2.5-Dev: four converter/loader bugs
+> fixed* and *RESOLVED — the converter fused experts in arrival order* entries
+> have the full set.
+>
+> Two documented deviations stand: the model card's `presence_penalty: 1.5`
+> (this runtime supports `0.0` only) and `preserve_thinking` (no equivalent).
 
 **What it is.** An agentic-coding MoE from KwaiKAT, released 2026 as
 [`Kwaipilot/KAT-Coder-V2.5-Dev`](https://huggingface.co/Kwaipilot/KAT-Coder-V2.5-Dev)

@@ -1267,15 +1267,16 @@ build cleanup can touch it again.** Cost: one 69 GB re-download.
 
 | # | Task | State |
 | --- | --- | --- |
-| 1 | 4-bit conversion (69 GB download) | **DONE** — 13/13 shards, 20.04 GB snapshot, 40/40 layers × 256 experts |
-| 2 | Install + confirm `expertsPerLayer: 256` and `packed_experts/` | **DONE** — 256 experts, 41 packed files, `model_weights.bin` 1.8 GB |
-| 3 | Real-model verification | **FAILED** — fluent but wrong output; see the section above. Not supported |
-| 4 | Re-issue/confirm the KAT receipt (`--verify-install`) | **DONE** — verifies, 47 files / 20 078 208 411 bytes |
-| 5 | App descriptors with the **new** snapshot hash `2b39ce914f747f322bb31426fdb94ac159ac8445…` (the pre-fusion `cd431080…` is wrong) | **HOLD** — do not wire a model descriptor for an unverified model |
-| 6 | Flip README / wiki to supported | **MUST NOT** until step 3 passes |
-| 7 | Commit and push | **done** for the four fixes (`d2911e6`), transport (`ec08cbc`), pool (`ff5047b`), chunked downloader (`8b60741`), stall detection (`f7ccf7c`), download notes (`001db3e`) and the Python resolver for #4 (`b5facd3`) |
-| 8 | The 8-bit decision: peak ~83 GB against **~32 GB free** | **MOOT until 4-bit verifies** — building 8-bit of a model that does not generate correctly would waste disk and time |
-| 9 | **Idea, not scheduled: stream KAT straight from Hugging Face into an install.** `NVMAIRepack --model <key>` already has a remote streaming path that skips the converter and the local snapshot entirely, which would halve the disk and cut a 20 GB transfer. KAT is not in `SupportedModelSource.all` and the path performs no renames, unit-offset folding or expert fusion, so it would need KAT's per-expert layout and naming taught to `RepackPlanner` and the streaming repacker. That is a real feature, not a wiring row | parked |
+| 1 | 4-bit conversion | **DONE** — 20.0 GB, 40/40 layers × 256 experts, fused correctly |
+| 2 | 4-bit install | **DONE** — `expertsPerLayer: 256`, 41 packed expert files, receipt verifies (47 files) |
+| 3 | Real-model verification, 4-bit | **PASSED** — the three oracle continuations behave; `katcoder-4` baseline captured and re-checks identical |
+| 4 | Receipt | **DONE** — re-issued and verified at both widths |
+| 5 | 8-bit build | **DONE** — 36.9 GB snapshot, installed, `expertsPerLayer: 256`, receipt verifies |
+| 6 | 8-bit verification | **PASSED** — same continuations; `katcoder-8` baseline captured and re-checks identical |
+| 7 | App descriptors | **DONE** — both `converted(...)` entries with the per-width `sourceSnapshotHash`, `all`, `installerTarget`, `selectedDescriptor`; `AppModelInstallTests` now lists ten builds and passes |
+| 8 | Docs flipped to supported | **DONE** — README, `Getting-Started`, `Features`, `Roadmap` |
+| 9 | Root cause of the wrong output | **FOUND AND FIXED** — expert fusion was by arrival order (`862241d`), with a `tools/lint.sh converter` gate |
+| 10 | Idea: stream KAT from Hugging Face directly | parked (a real feature, not scheduled) |
 
 #### What the handover got wrong, and what to carry forward
 
