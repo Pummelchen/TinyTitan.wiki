@@ -1061,19 +1061,22 @@ choice for them; the full account is
 [the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
 closed.
 
-### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed; install re-download in flight
+### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed, then the ordering bug the install exposed
 
-> **Status, 2026-09-12 (session paused mid-task).** The wiring was already
-> landed. The conversion was then actually run, and it exposed **four real
-> production bugs**, three of them size caps that refused legitimate files and
-> one a missing converter transformation that would have produced a
-> *structurally wrong* install. All four are **fixed, tested and verified**, and
-> a conversion built with the fix has been produced and validated end to end
-> (20.0 GB, all 40 layers, 256 experts per layer stacked correctly). The install
-> itself is **not yet in `models/`**: that snapshot was lost to an operator
-> error (see below), and the re-download is running at ~0.5 MB/s, which is
-> roughly 20+ hours. **No KAT install exists on this machine right now.** The
-> `models/kat-coder-v2.5_*` directories must not be described as present.
+> **Status, 2026-09-13 — RESOLVED, KAT is supported at both widths.** The four
+> converter/loader bugs below were fixed first, and the conversion that followed
+> produced an install which passed every structural check and generated nonsense;
+> that turned out to be a **fifth** bug, the converter filing routed experts by
+> arrival order instead of index, and it is fixed in `862241d` (see
+> [RESOLVED — the converter fused experts in arrival order](#resolved--the-converter-fused-experts-in-arrival-order)
+> below). Both installs are in `models/` —
+> `kat-coder-v2.5_35B_A3B_4Bit` and `..._8Bit` — with 256 experts per layer,
+> `expertStride 1769472`, 41 packed expert files, verifying receipts, verified
+> continuations at both widths, and a stored golden baseline per width
+> (`katcoder-4`, `katcoder-8`, checked in `tools/release.sh`). Measured on the
+> base M3: **17.86 tok/s** at 4-bit, **6.91** at 8-bit. The consumer installers
+> cover both (`tools/install_models.sh katcoder`, `katcoder-8bit`, or
+> `katcoder both`).
 
 #### The four bugs (all fixed, with tests)
 
@@ -1671,6 +1674,25 @@ Each of these produced a confident wrong conclusion at least once.
   worth not re-chasing: a "layer 0 GDN cosine 0.803" that compared a
   first-token reference against a position-1 dump, and a "PLE conv 2.6x
   magnitude" that compared a pre-silu value against a post-silu buffer.
+- **A model install in a synced folder can be online-only, and then the golden
+  gate fails with a runtime-looking error.** Found cutting 5.3. Dropbox had left
+  seven installs with zero blocks allocated (`fileproviderctl evaluate <path>`
+  → `isDownloaded = 0`), and every packed-expert read returned
+  `parallel expert read failed: Operation timed out`, which `release.sh` reports
+  as `golden baseline mismatch (<target>)`. It is neither a mismatch nor a
+  runtime fault: `cat` on one of the files fails the same way, in 0.6–12 s. Two
+  things make it look like a bug in the model — the message names a read failure
+  inside the streaming pool, and the *first* target in the list still passes
+  because that install happened to be local. Diagnose with
+  `find models -type f -size +1M -exec stat -f "%b %z %N" {} \; | awk '$1*512 < $2*0.9'`
+  before touching the runtime. Materializing is the fix (`cat <file> > /dev/null`,
+  which is what the provider hydrates on, at ~2–15 MB/s); it needs the full
+  install's worth of free disk, and a volume that is too full makes the provider
+  refuse the fetch outright, so the failure mode appears with no disk-space
+  message at all. Seven installs cost 24 GB to hydrate; the 125B 8-bit install
+  would have needed 134 GB against 123 GB free, so `qwen38-8` was skipped by
+  name for the 5.3 release rather than deleted from the gate's list — see
+  `NVMAI_RELEASE_SKIP_GOLDENS` in `docs/release-process.md`.
 
 ---
 
