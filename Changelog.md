@@ -9,6 +9,44 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.5 — the project is TinyTitan, and JSON is enforced by a grammar
+
+**Released 2026-09-14.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.5).
+
+- **The project is TinyTitan everywhere** — package, targets, executables,
+  environment variables, repository and app. The binaries are
+  `TinyTitanServer`, `TinyTitanMac`, `TinyTitanCLI`, `TinyTitanRepack`,
+  `TinyTitanDecodeService` and `TinyTitanBench`; the environment variables are
+  `TINYTITAN_*`; the app installs as `TinyTitan.app`; and the archive is
+  `tinytitan-5.5-macos-arm64.tar.gz`. The old repository URL redirects, and
+  releases before this one keep the name they shipped under.
+- **JSON output is enforced, not requested.** `response_format` on Chat
+  Completions, `text.format` on the Responses API and `output_config.format` on
+  Messages compile into a byte-level grammar that masks the sampler, so the
+  model can only emit a document the schema allows. The supported subset is
+  small and explicit, and everything outside it is refused by name.
+- **Thinking is the request's own on every surface.** On `/v1/messages`,
+  `thinking.disabled` really turns it off, `adaptive` still means "you decide",
+  and an `enabled` budget maps onto the levels the served model renders. Chat
+  Completions gained the same per-request control, and reasoning tokens are
+  reported in usage.
+- **A `developer` message no longer fails with HTTP 500.** It renders as the
+  system turn it stands for — what a harness that switches to that role once a
+  model reasons needs.
+- **The launcher lists only installed models**, and warns in red above 40% of
+  this Mac's physical memory before using a larger `--ram` anyway.
+- **One client list for the launcher and the coder harness** — Codex, Claude
+  Code, Qwen Code, OpenCode and the Zed editor — with `--round clients` checking
+  every client's wiring **without loading a model**.
+- **DeepSeek Harness support.** `tools/dsh_route.sh` generates the harness's
+  `llm-pi-ai` route from the installed models, and `plugins/dsh-tinytitan/` keeps
+  it current at boot and mounts a compaction backend that does not think.
+- **The six dense Qwen 3.5 installs have golden baselines**, so a release now
+  re-checks 2B/4B/9B at both widths instead of declaring them exceptions.
+- **The README is one benchmark table** with a reproducible GPU-versus-CPU column
+  for the dense models and no per-release callout — this page is the announcement.
+
 ## 5.4 — KAT-Coder-V2.5-Dev, and verification that never fetches a model
 
 **Released 2026-09-14.** The prebuilt binaries and their checksum are on the
