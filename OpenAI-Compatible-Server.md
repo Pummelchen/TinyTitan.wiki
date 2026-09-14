@@ -268,7 +268,7 @@ llm-pi-ai:
             medium: medium
             xhigh: xhigh                     # what the Qwen3.8 template renders (default xhigh)
           compat:
-            supportsDeveloperRole: false     # without it the Qwen template rejects `developer` with a 500
+            supportsDeveloperRole: false     # optional since the server renders `developer` as `system`; keeps the wire identical to a system prompt
             thinkingFormat: chat-template    # the only place NVMAI reads enable_thinking; pi-ai's `qwen` format sends it top-level
             chatTemplateKwargs:
               enable_thinking: { $var: thinking.enabled }

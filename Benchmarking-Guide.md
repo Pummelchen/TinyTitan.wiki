@@ -64,7 +64,29 @@ For the resumable Ornith coding-client and feature matrix, use:
 ```bash
 python3 benchmark/coder_cli_benchmark.py
 python3 benchmark/coder_cli_benchmark.py --round features
+python3 benchmark/coder_cli_benchmark.py --round clients
 ```
+
+| Round | What it does | Model needed |
+| --- | --- | --- |
+| `coder` (default) | every client × prompt × (warmup + reps), one server per width, resumable | yes |
+| `features` | direct OpenAI requests: the cache/fast/concise tracks plus Ornith MTP off/on | yes, and an MoE family |
+| `clients` | the launcher's client list and this harness's agreeing — binary, version, the launcher's own setup line, and the config this harness writes | **no** |
+
+The client list is not repeated here or in the harness: both read `NVMAI_CLIENTS`
+in `tools/nvmai_models.sh`. Four entries are **coder** clients the coder round
+can prompt and score — `codex`, `claude`, `qwen`, `opencode` — and `zed` is an
+**editor** client: the launcher writes its provider config, and its CLI only
+opens windows and diffs files, so `--clients zed` is refused with a pointer to
+`--round clients`. Claude Code speaks the Anthropic Messages API, so its cases
+run through the loopback `benchmark/claude_openai_adapter.py`, which the harness
+starts itself when `claude` is among the clients. `benchmark/test_coder_clients.py`
+fails if either consumer drifts from the catalogue.
+
+The `coder` round's `--model` also takes the dense Qwen 3.5 installs
+(`qwen35-2b`, `qwen35-4b`, `qwen35-9b`): their prefills are seconds rather than
+minutes, which is what makes a *client* check cheap. They have no routed experts,
+so `--round features` refuses them by name.
 
 The plain invocation uses Ornith 8-bit, native 262K context, multi-prefix
 cache, 8-bit KV, MTP off, standard responses, Thinking off, and the base model
