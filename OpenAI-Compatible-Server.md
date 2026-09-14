@@ -106,12 +106,17 @@ every question:
    before prefill and serves the model's `<id>-fast` alias.
 3. **Which model**, from the server's own catalog: every installed model and
    quantization, with its size, the engine that serves it and the thinking
-   levels it renders. For almost every install the engine is a property rather
-   than a choice: every 35B-A3B / 125B-A6B family is GPU-only, because the CPU
-   engine does not implement those. The dense **Qwen 3.5 2B / 4B / 9B** installs
-   (4- and 8-bit) are the exception -- **both** engines implement their family
-   (`qwen3_5_dense`), so they show `GPU+CPU` and the engine is asked for, with
-   the GPU as the default.
+   levels it renders. Only installs that are really under `models/` are
+   offered — the launcher re-checks each entry's directory, and when it has to
+   fall back to its built-in list (no built server binary, no `python3`) that
+   list is filtered the same way and the families it leaves out are named in
+   one line. A model or a width that is not installed is never a choice, and
+   asking for one is refused with the widths that *are* there. For almost every
+   install the engine is a property rather than a choice: every 35B-A3B /
+   125B-A6B family is GPU-only, because the CPU engine does not implement those.
+   The dense **Qwen 3.5 2B / 4B / 9B** installs (4- and 8-bit) are the exception
+   -- **both** engines implement their family (`qwen3_5_dense`), so they show
+   `GPU+CPU` and the engine is asked for, with the GPU as the default.
 4. **Answer style** — standard or concise.
 5. **Reasoning level** — only the levels the chosen model's template
    implements, `off` first and default. The dense Qwen 3.5 models define the
