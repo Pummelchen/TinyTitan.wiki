@@ -1183,32 +1183,45 @@ operator's deliberate set (see the 5.3/5.4 entry below).
 
 ## 2. Planned work
 
-### Publishing `plugins/dsh-tinytitan` to the DeepSeek Harness catalogue — blocked on the catalogue, not on the plugin
+### Publishing `plugins/dsh-tinytitan` — researched; what is left is a decision, not code
 
-**2026-09-14.** Handover open item 2. The package is now metadata-ready: a
-`repository` field naming `plugins/dsh-tinytitan`, peer ranges widened to
-`^0.1.5-rc.2 || ^0.1.6-rc.1`, and a README whose test count matches the suite.
-Three things were open; **the code half is now closed**, and the first of the
-remaining two blocks the other:
+**2026-09-14.** Handover open item 2. All three parts are now resolved or
+documented in `docs/dsh-plugin-publication.md`:
 
-- **The catalogue file could not be located.** The plan was "the one-file
-  catalogue PR", but a tree search of `deepseek-ai/deepseek-harness` at `master`
-  (11,905 entries) found no plugin catalogue, marketplace or `screenshots.json` —
-  no file whose schema such a PR would have to match. Upstream has issues
-  disabled and discussions enabled. Either the operator knows the path, or the
-  ask goes to a discussion first.
-- **The licence is unsettled.** `plugins/dsh-tinytitan/package.json` declares
-  `MIT` while the repository is Apache-2.0. A published plugin should not claim a
-  licence the repository's own `LICENSE` contradicts; that is the operator's
-  call, not a packaging detail to guess.
+- **Where a plugin is published is known.** Upstream has **no registry and no
+  catalogue**: a tree search of `deepseek-ai/deepseek-harness` at `master` (11,905
+  entries) finds no catalogue, marketplace or `screenshots.json`, and
+  `dsh plugin --profile <name> …` only forwards to **pnpm in the profile
+  directory** (confirmed in the launcher's `--help`, the shipped README and the
+  command itself). Distribution is therefore npm, a `pnpm pack` tarball, or a git
+  host — the last needing a `prepare` script and the user's `allowBuilds`
+  permission, which upstream describes as permission to execute the package's code
+  at install time. Discovery is the **community** curated list
+  `awesome-dsh-plugin/awesome-dsh-plugin` (15,655 stars, CC0-1.0), whose whole
+  submission is one generated-data file, `data/plugins/<owner>__<repo>.yml`, at
+  most 3 per PR, behind CI checks for `dsh.bundle`, repo age, the `dsh-plugin`
+  topic and an accurate description. **The handover's "one-file catalogue PR" is
+  that repository, not upstream.** The ready-to-copy entry for this subpackage
+  (`Pummelchen__TinyTitan--plugins-dsh-tinytitan.yml`, `category: model`, quoted
+  because the description contains `: `) is in the document.
+- **The licence is settled: MIT on purpose.** The operator's decision, recorded —
+  with its reason — in the plugin README: the package is an independent work that
+  talks to the server over its HTTP API and copies nothing from the fork's
+  lineage, so it is deliberately *not* aligned with the repository's Apache-2.0.
+  The tracker's earlier "licence is unsettled" note was wrong.
+- **The code half is closed** (`2d9daa9`): the route refresh no longer needs a
+  checkout — `generate.js` runs the discovered
+  `TinyTitanServer --catalog --models-dir <dir>`, formats the same block and
+  applies the same settings surgery, and `test/generate.test.js` pins it
+  **byte-for-byte** to `tools/dsh_route.sh --print`.
 
-**Closed 2026-09-14** (`2d9daa9`): the route refresh no longer needs a checkout.
-`plugins/dsh-tinytitan/src/generate.js` runs the discovered
-`TinyTitanServer --catalog --models-dir <dir>`, formats the same block and
-applies the same settings surgery, and `test/generate.test.js` pins it
-**byte-for-byte** to `tools/dsh_route.sh --print`, so the server stays the
-catalog's only source of truth and the checkout tool stays authoritative where
-it exists. See the row in section 1.
+Readiness against the catalogue's checklist: `dsh.bundle` ✓, a `plugins/`
+subpackage (which its CI reads) ✓, the `repository` field ✓, 34 tests ✓, a repo
+older than a day ✓, and the npm name `dsh-tinytitan` unclaimed ✓. **Two gaps:** the
+`dsh-plugin` GitHub topic is not set on this repository, and no entry has been
+submitted. Remaining steps are decisions: `npm publish` (optional for listing),
+add the topic, open the one-file PR, and optionally add a `screenshots.json` to
+this repository.
 
 ### The `thread-sanitizer` gate is intermittent
 
