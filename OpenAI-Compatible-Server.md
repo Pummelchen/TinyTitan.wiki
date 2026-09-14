@@ -81,7 +81,7 @@ See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Process health; never loads a lazy model |
-| `GET /v1/models` | Lists the base model and its `-fast` alias |
+| `GET /v1/models` | Lists the served model(s): the one model, or every install under `--models-dir` (plus `<id>@cpu` where a second engine is a real choice). The `-fast` alias is accepted but not listed |
 | `POST /v1/chat/completions` | Chat Completions, JSON or SSE streaming |
 | `POST /v1/responses` | Responses API, JSON or SSE streaming |
 | `POST /v1/messages` | Anthropic Messages, JSON or SSE streaming; selected by the `anthropic-version` header |
@@ -94,8 +94,11 @@ sampling controls; stop strings; seeds; usage reporting; function tools; and
 Completions, `text.format` on Responses, `output_config.format` on Messages —
 compiles the schema into a byte-level grammar that masks the sampler, so the
 model can only emit a document the schema allows. It does not provide
-embeddings, multimodal input, legacy Completions, model switching, batching, or
-log probabilities. Thinking is a per-request control on all three surfaces —
+embeddings, multimodal input, legacy Completions, batching, or log probabilities.
+Serving a catalog (`--models-dir`) does switch the resident model when a request
+names another of the listed installs — one at a time, waiting for in-flight
+generations first — and a single-model server refuses any name but its own.
+Thinking is a per-request control on all three surfaces —
 `reasoning_effort` on the OpenAI ones, `thinking` on the Messages API — so a
 session may think on one turn and answer directly on the next; the thoughts come
 back as `reasoning_content` (OpenAI) and as a `thinking` block with an empty
