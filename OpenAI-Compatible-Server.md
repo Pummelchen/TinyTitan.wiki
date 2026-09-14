@@ -89,14 +89,24 @@ See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 | `POST /v1/models/unload` | Releases a dynamically managed model |
 
 The server supports system, developer, user, assistant, and tool messages;
-sampling controls; stop strings; seeds; usage reporting; and function tools.
-It does not provide embeddings, multimodal input, legacy Completions, model
-switching, batching, log probabilities, or structured-output enforcement.
-Thinking is a per-request control on all three surfaces — `reasoning_effort`
-on the OpenAI ones, `thinking` on the Messages API — so a session may think on
-one turn and answer directly on the next; the thoughts come back as
-`reasoning_content` (OpenAI) and as a `thinking` block with an empty signature
-(Messages).
+sampling controls; stop strings; seeds; usage reporting; function tools; and
+**enforced structured output**: asking for JSON — `response_format` on Chat
+Completions, `text.format` on Responses, `output_config.format` on Messages —
+compiles the schema into a byte-level grammar that masks the sampler, so the
+model can only emit a document the schema allows. It does not provide
+embeddings, multimodal input, legacy Completions, model switching, batching, or
+log probabilities. Thinking is a per-request control on all three surfaces —
+`reasoning_effort` on the OpenAI ones, `thinking` on the Messages API — so a
+session may think on one turn and answer directly on the next; the thoughts come
+back as `reasoning_content` (OpenAI) and as a `thinking` block with an empty
+signature (Messages). Thinking is off for a request that names a JSON format,
+because the grammar constrains every token.
+
+The schema subset is small and explicit, and everything outside it is refused by
+name at request time rather than accepted and quietly ignored:
+[Structured output](https://github.com/Pummelchen/NVMAI/blob/main/docs/structured-output.md)
+lists the supported keywords, the mechanism, and what the guarantee does *not*
+cover (a response truncated by `max_tokens` is a truncated document).
 
 ## Launcher
 
