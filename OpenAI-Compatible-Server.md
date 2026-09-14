@@ -126,15 +126,20 @@ every question:
    rather than mapped to a neighbour, and a client can still switch it per
    request with `reasoning_effort`.
 6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
-   model's own measured profile (the default). Either way the budget is capped
-   at **half of the Mac's physical memory** — the cache is wired, so it cannot
-   be paged out and macOS, the KV cache, the prompt cache and everything else
-   the person is running have to fit beside it. On a 24 GB Mac that is 12 GB, on
-   a 16 GB Mac 8 GB, on an 8 GB Mac 4 GB; a larger `--ram` is reported and
-   reduced rather than passed on, and the runtime applies the same ceiling to
-   the profile's own value. A CPU model has no routed-expert cache, so it does
-   not ask: the step is skipped, and `--ram`, `--kv`, `--context` and `--yarn`
-   are reported as not applying rather than passed along or dropped in silence.
+   model's own measured profile (the default). **Half of the Mac's physical
+   memory** is the point the question is built around — the cache is wired, so
+   it cannot be paged out and macOS, the KV cache, the prompt cache and
+   everything else the person is running have to fit beside it. On a 24 GB Mac
+   that is 12 GB, on a 16 GB Mac 8 GB, on an 8 GB Mac 4 GB. The runtime holds the
+   profile's own value to it, so the default cannot cross it; a `--ram` above it
+   is **allowed and warned about**, in red, before the model starts: system
+   instability while the model is loaded, heavy swapping that stalls other apps,
+   and much slower generation, because a paging cache loses more than the extra
+   slots gain. The warning is the operator's call to make, not a refusal, and
+   the summary line keeps the fact visible. A CPU model has no routed-expert
+   cache, so it does not ask: the step is skipped, and `--ram`, `--kv`,
+   `--context` and `--yarn` are reported as not applying rather than passed
+   along or dropped in silence.
 
 The same choices can be passed positionally or as flags:
 
