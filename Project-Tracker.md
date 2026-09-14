@@ -11,6 +11,11 @@ ships today; nothing here is a promise, a roadmap commitment, or a supported
 feature. Every claim carries the measurement it came from, and anything
 unmeasured says so.
 
+**Current handover:** `docs/handover-post-5.4.md` in the checkout. It starts with
+the prompt for the next session, and carries the rules a gate or a harness has to
+follow — installed-models-only verification, when a baseline can be captured, and
+the launcher mandate for the benchmark scripts.
+
 ---
 
 ## 1. Recently closed
