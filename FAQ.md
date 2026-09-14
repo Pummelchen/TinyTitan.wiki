@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # FAQ
 
@@ -17,10 +17,10 @@ No. Six-bit support was withdrawn in 3.9. Existing files are historical and
 not necessarily corrupt, but current installers and runtimes support 4-bit and
 8-bit.
 
-## Why does NVMAI stream from SSD?
+## Why does TinyTitan stream from SSD?
 
 The routed expert pool is larger than the desired resident working set.
-NVMAI keeps shared weights and a bounded expert cache resident, then reads only
+TinyTitan keeps shared weights and a bounded expert cache resident, then reads only
 the experts selected for each token. This keeps memory use controlled at the
 cost of storage-dependent decode speed.
 
@@ -59,9 +59,9 @@ where extra slots buy little. The budget is clamped to half of physical memory,
 so a smaller Mac falls back rather than over-committing. Benchmark before
 changing it with `--ram-budget`.
 
-## Does NVMAI need MLX, or an MLX release of a model?
+## Does TinyTitan need MLX, or an MLX release of a model?
 
-No to both. NVMAI has no MLX dependency: inference is native Swift over
+No to both. TinyTitan has no MLX dependency: inference is native Swift over
 hand-written Metal kernels, and the package depends only on a tokenizer and an
 HTTP server.
 
@@ -78,7 +78,7 @@ source, because its k-quants would have to be dequantized and re-quantized —
 lossy twice.
 
 The real cost of adding a model is the architecture, not the file format. A
-model that fits a family NVMAI already implements is largely a conversion job;
+model that fits a family TinyTitan already implements is largely a conversion job;
 a new architecture needs kernels and a numerical parity pass.
 
 ## Why is 8-bit slower?
@@ -101,7 +101,7 @@ Usually not. The receipt is bound to the original absolute path. Reissue it in
 place:
 
 ```bash
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --verify-install \
   --input-gturbo /new/path/to/model
 ```
@@ -113,12 +113,12 @@ Do not edit the receipt manually.
 Do not run multiple model processes. Check with:
 
 ```bash
-pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Stop only a process you launched.
 
-## Does NVMAI execute tool calls?
+## Does TinyTitan execute tool calls?
 
 No. It can generate function-call requests, but the client decides whether to
 run them and applies its own permission policy.
@@ -130,7 +130,7 @@ Do not proxy or tunnel it.
 
 ## Is Ornith supported?
 
-Yes, for text generation and function calls in 4-bit or 8-bit. NVMAI imports
+Yes, for text generation and function calls in 4-bit or 8-bit. TinyTitan imports
 the pinned official Ornith MLX text checkpoint into the same bounded,
 SSD-streamed Qwen3.5-MoE runtime used by Qwen 3.6. Ornith's own tokenizer and
 chat template are installed with the model. Vision is not supported. Ornith's

@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="26">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="26">
 
 **Start**
 
@@ -6,7 +6,7 @@
 - [Getting Started](Getting-Started)
 - [Features](Features)
 
-**Use NVMAI**
+**Use TinyTitan**
 
 - [Local Server and Launchers](OpenAI-Compatible-Server)
 - [Runtime Controls](Runtime-Controls)
@@ -25,4 +25,4 @@
 - [Project Tracker](Project-Tracker)
 - [Roadmap](Roadmap)
 
-[Source repository](https://github.com/Pummelchen/NVMAI)
+[Source repository](https://github.com/Pummelchen/TinyTitan)

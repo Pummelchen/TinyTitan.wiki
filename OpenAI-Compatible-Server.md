@@ -1,26 +1,26 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Local OpenAI-Compatible Server
 
-`NVMAIServer` serves one installed model to local OpenAI-compatible clients.
+`TinyTitanServer` serves one installed model to local OpenAI-compatible clients.
 It binds to `127.0.0.1` without authentication or TLS.
 
 > [!CAUTION]
 > Keep the server local. Do not proxy, tunnel, or expose it. Before starting,
-> verify that no other NVMAI or local-model process is running.
+> verify that no other TinyTitan or local-model process is running.
 
 ## Start the server
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Continue only when the process check prints nothing.
 
 ```bash
-swift build -c release --product NVMAIServer
-.build/release/NVMAIServer \
+swift build -c release --product TinyTitanServer
+.build/release/TinyTitanServer \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --port 8083
 ```
@@ -67,7 +67,7 @@ To enable extended context, choose YaRN and optionally override its 1M default
 with 512K. Use 4-bit KV when memory is tight:
 
 ```bash
-.build/release/NVMAIServer \
+.build/release/TinyTitanServer \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --port 8083 \
   --rope-scaling yarn \
@@ -104,13 +104,13 @@ because the grammar constrains every token.
 
 The schema subset is small and explicit, and everything outside it is refused by
 name at request time rather than accepted and quietly ignored:
-[Structured output](https://github.com/Pummelchen/NVMAI/blob/main/docs/structured-output.md)
+[Structured output](https://github.com/Pummelchen/TinyTitan/blob/main/docs/structured-output.md)
 lists the supported keywords, the mechanism, and what the guarantee does *not*
 cover (a response truncated by `max_tokens` is a truncated document).
 
 ## Launcher
 
-One script starts everything: [`tools/server_launcher.sh`](https://github.com/Pummelchen/NVMAI/blob/main/tools/server_launcher.sh).
+One script starts everything: [`tools/server_launcher.sh`](https://github.com/Pummelchen/TinyTitan/blob/main/tools/server_launcher.sh).
 
 Run it with no arguments and it asks, in plain language and with a default on
 every question:
@@ -200,21 +200,21 @@ install between engines reloads it. Starting a dense install directly works too,
 without the catalog:
 
 ```bash
-swift run -c release NVMAIServer --model models/qwen3.5_2B_4Bit --cpu --reasoning on
+swift run -c release TinyTitanServer --model models/qwen3.5_2B_4Bit --cpu --reasoning on
 ```
 
 What it does per client:
 
 | Client | Configured by |
 | --- | --- |
-| Codex | `~/.codex-nvmai/config.toml` (a dedicated home; `wire_api = "responses"`) |
+| Codex | `~/.codex-tinytitan/config.toml` (a dedicated home; `wire_api = "responses"`) |
 | Claude Code | `ANTHROPIC_BASE_URL` / `ANTHROPIC_API_KEY` / `ANTHROPIC_*_MODEL` in the environment |
-| Qwen Code | `~/.qwen-nvmai/settings.json`, with its stream timeouts disabled |
-| OpenCode | an `nvmai` provider merged into `~/.config/opencode/opencode.jsonc` |
+| Qwen Code | `~/.qwen-tinytitan/settings.json`, with its stream timeouts disabled |
+| OpenCode | an `tinytitan` provider merged into `~/.config/opencode/opencode.jsonc` |
 | Zed | an `openai_compatible` provider merged into `~/.config/zed/settings.json` |
 
 Both JSONC merges keep every other key in the file, tolerate comments and
-trailing commas, and write a `.nvmai-backup` beside the original before they
+trailing commas, and write a `.tinytitan-backup` beside the original before they
 rewrite it. A file they cannot parse is left untouched.
 
 Server profile: every installed model is reachable by name (`--models-dir`,
@@ -229,9 +229,9 @@ dense Qwen 3.5 model served on the GPU gets the GPU profile, and the same
 install served as `<id>@cpu` gets the CPU one.
 
 > [!WARNING]
-> The launcher stops an NVMAIServer already listening on its port so it can
-> bind, and it never touches a process on that port that is not NVMAIServer.
-> Start the server by hand when another session must stay up; `NVMAI_PORT`
+> The launcher stops an TinyTitanServer already listening on its port so it can
+> bind, and it never touches a process on that port that is not TinyTitanServer.
+> Start the server by hand when another session must stay up; `TINYTITAN_PORT`
 > overrides the port (default 8080).
 
 ## Connect a client
@@ -252,10 +252,10 @@ Codex configuration:
 
 ```toml
 model = "ornith-1.5-35b-a3b_8-Bit"
-model_provider = "nvmai"
+model_provider = "tinytitan"
 
-[model_providers.nvmai]
-name = "NVMAI"
+[model_providers.tinytitan]
+name = "TinyTitan"
 base_url = "http://127.0.0.1:8083/v1"
 wire_api = "responses"
 ```
@@ -274,9 +274,9 @@ tools/dsh_route.sh --write         # replace the llm-pi-ai section in ~/.dsh/set
 tools/dsh_route.sh --models qwen38 --reasoning off --write
 ```
 
-It reads the server's own catalog (or `NVMAI_CATALOG_JSON`), so the picker
+It reads the server's own catalog (or `TINYTITAN_CATALOG_JSON`), so the picker
 follows `models/` — served ids, each template's thinking levels, and the three
-switches that are easy to get wrong by hand. `plugins/dsh-nvmai/` does the same
+switches that are easy to get wrong by hand. `plugins/dsh-tinytitan/` does the same
 at DSH boot and additionally mounts a compaction backend that forces thinking
 off for the auxiliary calls. What it writes, for reference, looks like this
 (port 8083 to match this page; 8080 by the launcher's default):
@@ -284,12 +284,12 @@ off for the auxiliary calls. What it writes, for reference, looks like this
 ```yaml
 llm-pi-ai:
   providers:
-    nvmai:
-      displayName: NVMAI
+    tinytitan:
+      displayName: TinyTitan
       api: openai-completions
       baseURL: http://127.0.0.1:8083/v1
       headers:
-        authorization: Bearer nvmai-local   # pi-ai refuses a keyless route; the server has no auth
+        authorization: Bearer tinytitan-local   # pi-ai refuses a keyless route; the server has no auth
       reasoning: medium                      # level for calls that name none (compaction, session titles)
       streamIdleTimeoutMs: 3600000           # a cold local prefill outlives pi-ai's five-minute default
       models:
@@ -302,7 +302,7 @@ llm-pi-ai:
             medium: medium
             xhigh: xhigh                     # what the Qwen3.8 template renders (default xhigh)
           compat:
-            thinkingFormat: chat-template    # the only place NVMAI reads enable_thinking; pi-ai's `qwen` format sends it top-level
+            thinkingFormat: chat-template    # the only place TinyTitan reads enable_thinking; pi-ai's `qwen` format sends it top-level
             chatTemplateKwargs:
               enable_thinking: { $var: thinking.enabled }
               reasoning_effort: { $var: thinking.effort }
@@ -343,10 +343,10 @@ The default cache keeps up to four prefixes in RAM with a 256 MiB snapshot
 budget. To persist compatible prefixes across restarts:
 
 ```bash
-.build/release/NVMAIServer \
+.build/release/TinyTitanServer \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --port 8083 \
-  --prompt-cache-disk "$HOME/Library/Caches/NVMAI/prompt-cache" \
+  --prompt-cache-disk "$HOME/Library/Caches/TinyTitan/prompt-cache" \
   --prompt-cache-disk-mib 8192
 ```
 
@@ -367,7 +367,7 @@ in-memory prompt cache.
 
 ## Tool calls
 
-NVMAI returns function-call requests but never executes them. The client must
+TinyTitan returns function-call requests but never executes them. The client must
 apply its normal permission policy, execute approved tools, append each result
 with the matching `tool_call_id`, and resend the complete history. Only
 function tools and automatic or disabled tool choice are supported.

@@ -1,3 +1,3 @@
-[Source](https://github.com/Pummelchen/NVMAI) ·
-[Issues](https://github.com/Pummelchen/NVMAI/issues) ·
+[Source](https://github.com/Pummelchen/TinyTitan) ·
+[Issues](https://github.com/Pummelchen/TinyTitan/issues) ·
 [Changelog](Changelog)

@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Getting Started
 
@@ -27,7 +27,7 @@ other local-model process is running:
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Continue only when the process check prints nothing. Do not terminate a process
@@ -36,8 +36,8 @@ you did not start.
 ## 2. Build
 
 ```bash
-git clone https://github.com/Pummelchen/NVMAI.git
-cd NVMAI
+git clone https://github.com/Pummelchen/TinyTitan.git
+cd TinyTitan
 swift build -c release
 ```
 
@@ -48,21 +48,21 @@ directory; it does not stage a second full checkpoint.
 
 ```bash
 # Recommended default 8-bit model; --model ornith15-8bit is optional
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --output models/ornith-1.5_35B_A3B_8Bit
 
 # Smaller Ornith 1.5 text model, 4-bit
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --model ornith15 \
   --output models/ornith-1.5_35B_A3B_4Bit
 
 # Optional Qwen 3.6 model, 4-bit
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --model qwen36 \
   --output models/qwen3.6_35B_A3B_4Bit
 
 # Optional Qwen 3.6 model, 8-bit
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --model qwen36-8bit \
   --output models/qwen3.6_35B_A3B_8Bit
 ```
@@ -94,7 +94,7 @@ width later reuses it instead of downloading again.
 To discard an incomplete installation:
 
 ```bash
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --discard-partial \
   --output models/ornith-1.5_35B_A3B_8Bit
 ```
@@ -122,7 +122,7 @@ HF_HOME="$PWD/.build/hf-cache" \
   --source-index .build/ornith-mtp-source/model.safetensors.index.json \
   --output .build/ornith-mtp-affine-4bit
 
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --input-snapshot .build/ornith-mtp-affine-4bit \
   --model-id ornith-1.5-35b-a3b-mtp-4bit \
   --output models/ornith-1.5_35B_A3B_MTP_4Bit
@@ -134,7 +134,7 @@ hashed manifest, trusted receipt, and SSD expert layout as a normal install.
 Enable it only for a measured experiment:
 
 ```bash
-.build/release/NVMAIServer \
+.build/release/TinyTitanServer \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --mtp-model models/ornith-1.5_35B_A3B_MTP_4Bit \
   --prompt-cache-mode off \
@@ -149,7 +149,7 @@ or prompt-cache reuse. See [Benchmarks](Benchmarks) before enabling it.
 Verify without loading the model:
 
 ```bash
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --verify-install \
   --input-gturbo models/ornith-1.5_35B_A3B_8Bit
 ```
@@ -157,7 +157,7 @@ swift run -c release NVMAIRepack \
 Run a deterministic smoke test:
 
 ```bash
-.build/release/NVMAICLI \
+.build/release/TinyTitanCLI \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
@@ -171,8 +171,8 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 
 ## 5. Choose an interface
 
-- Mac app: `.build/release/NVMAIMac`
-- CLI and scripts: `.build/release/NVMAICLI --help`
+- Mac app: `.build/release/TinyTitanMac`
+- CLI and scripts: `.build/release/TinyTitanCLI --help`
 - API and coding CLIs: `tools/server_launcher.sh`, which starts the server on
   its own or opens Codex, Claude Code, Qwen Code, OpenCode or Zed against it —
   see [Local Server](OpenAI-Compatible-Server)
@@ -187,8 +187,8 @@ The Mac app model preference accepts `qwen36`, `qwen36-8bit`, `ornith15`, and
 `ornith15-8bit`:
 
 ```bash
-defaults write NVMAI model ornith15-8bit
-.build/release/NVMAIMac
+defaults write TinyTitan model ornith15-8bit
+.build/release/TinyTitanMac
 ```
 
 ## If the model directory moves
@@ -198,7 +198,7 @@ renaming the directory causes `trusted receipt invalid: model directory
 mismatch`; it does not mean the model is corrupt. Reissue the receipt in place:
 
 ```bash
-swift run -c release NVMAIRepack \
+swift run -c release TinyTitanRepack \
   --verify-install \
   --input-gturbo /new/path/to/model
 ```

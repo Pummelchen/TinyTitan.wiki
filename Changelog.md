@@ -1,6 +1,10 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Changelog
+
+> The project was called NVMAI until 2026-09-14, when it was renamed to
+> TinyTitan. Entries below keep the name each release shipped under, and
+> their links still resolve (GitHub redirects the old repository name).
 
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.

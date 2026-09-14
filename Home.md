@@ -1,8 +1,11 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<p align="center">
+  <img width="420" alt="TinyTitan — the fastest SSD streamer for AI on Mac"
+       src="assets/tinytitan-hero.png" />
+</p>
 
-# NVMAI Wiki
+# TinyTitan Wiki
 
-NVMAI runs compatible **Qwen-based MoE and dense text models** locally on Apple
+TinyTitan runs compatible **Qwen-based MoE and dense text models** locally on Apple
 Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
 Because the experts are streamed rather than resident, it runs models far larger
 than the machine's RAM. It provides a Mac app, a CLI, and a loopback
@@ -20,7 +23,7 @@ OpenAI-compatible server.
 ## Start here
 
 1. Check the requirements and install a model with [Getting Started](Getting-Started).
-2. Run a local prompt with `NVMAICLI` or launch `NVMAIMac`.
+2. Run a local prompt with `TinyTitanCLI` or launch `TinyTitanMac`.
 3. To connect Codex, Qwen Code, OpenCode, or another client, use the
    [local server guide](OpenAI-Compatible-Server).
 4. Start with 8-bit, standard responses, and Thinking off; change one control
@@ -30,7 +33,7 @@ OpenAI-compatible server.
 
 | Goal | Page |
 | --- | --- |
-| Install and run NVMAI | [Getting Started](Getting-Started) |
+| Install and run TinyTitan | [Getting Started](Getting-Started) |
 | See supported capabilities | [Features](Features) |
 | Start the API or a coding CLI | [Local Server](OpenAI-Compatible-Server) |
 | Choose context, sampling, and memory settings | [Runtime Controls](Runtime-Controls) |

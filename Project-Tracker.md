@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Project Tracker
 
@@ -6,7 +6,7 @@ One page for everything that is *not* finished: planned work, work blocked on
 hardware or disk, observations that were never explained, traps that have
 already cost time once, and ideas parked for later.
 
-This page is engineering-facing. The rest of the wiki describes NVMAI as it
+This page is engineering-facing. The rest of the wiki describes TinyTitan as it
 ships today; nothing here is a promise, a roadmap commitment, or a supported
 feature. Every claim carries the measurement it came from, and anything
 unmeasured says so.
@@ -22,25 +22,26 @@ the launcher mandate for the benchmark scripts.
 
 | | |
 | --- | --- |
+| **The project is TinyTitan** | **2026-09-14** (`d9313b9`). NVMAI is renamed everywhere a name is a name: the package, all 28 SwiftPM targets and their 581 paths (`sources/TinyTitan*`, `tests/TinyTitan*`), the executables (`TinyTitanServer`, `TinyTitanMac`, `TinyTitanCLI`, `TinyTitanRepack`, `TinyTitanDecodeService`, `TinyTitanBench`), the environment variables (`TINYTITAN_PORT`, `TINYTITAN_MODELS_DIR`, `TINYTITAN_CLIENTS`, …), the launcher and benchmark scripts, the DeepSeek Harness bundle (`plugins/dsh-tinytitan/`), the docs, the wiki and the website sources — 513 tracked files' contents and 581 moved paths, by one mechanical rule (`NVMAI_` → `TINYTITAN_`, `NVMAI` → `TinyTitan`, `nvmai` → `tinytitan`). **Deliberately not renamed:** `docs/release-notes-v5.0` … `v5.4` and this wiki's Changelog entries, which describe releases published under the old name (the Changelog carries a one-line note at the top saying so, and its links still resolve because GitHub redirects a renamed repository). **Two things the mechanical pass could not do:** the wordmarks in `assets/wordmark.svg` and the slogans split the name across two coloured spans, so `NVMAI` never appeared as one string — they now read `Tiny` (cyan) + `Titan` (orange) with the canvas widened from 132 to 176 and 660 to 700 so the longer name is not clipped; and the app icon is now the project's brand image rather than a wordmark drawn from text, stored as `assets/tinytitan-hero.png` with `tools/make_app_icon.py` clipping it to the macOS rounded square so the committed PNG stays reproducible. The README, this wiki's Home and the tracker lead with the same image. The GitHub repository is renamed to `Pummelchen/TinyTitan` and the git remotes updated. Verified after the rename: release build clean, four lint gates clean (2059 scanned), **1523 tests in 234 suites**, Markdown link gate clean (81 local links). **Carried forward:** the DeepSeek Harness bundle installed under `~/.dsh` still refers to `dsh-nvmai` (and its `file:` dependency points at a checkout whose folder is about to be renamed), so it has to be re-installed and its `llm-pi-ai` route regenerated under the new name — that work is held, not done. |
 | **Structured output is enforced by a grammar over the sampler** | **2026-09-14** (`6b33000`). `response_format`, the Responses `text.format` and the Messages `output_config.format` were refused by name, and the reason was honest — the decoder had no grammar constraint, so a "JSON mode" that answered prose would be a client-visible lie. This makes the constraint real: a request that names a JSON format compiles into a byte-level grammar and masks the sampler on both engines, so every token is drawn from the set that keeps the document inside the schema. The schema picks nothing; it removes what is forbidden, and among the remaining tokens the model's distribution still decides. `JSONGrammar` is a pushdown automaton for JSON with a schema node at the current value that answers *is this byte string legal* and *can the document still be finished* — the second matters because a comma after the last allowed key is legal JSON that leads nowhere, and offering it would let the model walk into a state with no legal token. `JSONSchemaNode` compiles the subset (`type`, `properties`, `required`, `additionalProperties`, `items`, `enum`/`const`, annotations ignored) and refuses everything else by name at request time — `$ref`, `anyOf`, `pattern`, `minimum`, tuple `items`, … — because accepting a constraint and not enforcing it is worse than refusing it; unsatisfiable shapes (`false`, a `required` name not in `properties` while `additionalProperties: false`, enum values that prefix one another) are refused with the reason. `JSONTokenTable` is the vocabulary as bytes, built once per resident model; special tokens carry no bytes and are never allowed, since emitting one advances the document by nothing. `JSONConstraint` holds one generation's document state and caches the mask per position. The mask is written where the repetition penalty already was — a host-side pass over the shared logits buffer before the softcap+softmax front-end, on the GPU and CPU paths alike — with a disallowed logit set to the most negative FP16 value, which the softcap folds to exactly `-softcap`, strictly below anything a finite logit produces. With no format named, `GenerationConfig.constraint` is nil and generation is byte-identical, which the golden baseline re-checks. **Three findings from testing it, all fixed here:** (1) the validator's `withModel`/`withWorkspace`/`replacingMessages` rebuilt `ValidatedChatRequest` field by field and silently dropped `jsonSchema`, so requests validated as JSON and generated free text — they now go through one `copy` that carries every field it does not change; (2) whitespace is legal everywhere in JSON, which means legal forever — with a `{"type":"boolean"}` schema and a prompt that did not prime JSON the dense 2B emitted 32 whitespace tokens and stopped on `length`, so one whitespace-only token between structural tokens is allowed and a second in a row is not (pretty-printing survives, an indent being one token); (3) MTP drafts ahead of the sampler and the fused greedy head never writes the logits a mask would edit, so both are refused explicitly for a constrained request and the server skips MTP. Thinking is off for a constrained request — the grammar constrains every token, so a thought would have to be part of the document — and the validator records a reasoning note rather than ignoring the level the client asked for. Verified: 27 unit tests over the grammar, compiler, token sets and whitespace rule; a loop-level test that runs the real sampler over a scripted distribution which *prefers* a forbidden token and asserts the document that comes out, with the same script and no constraint as the control; 10 server tests over the three spellings, the refusals and the thinking-off rule; release build clean, four lint gates clean (2059 scanned), **1523 tests in 234 suites**, Markdown link gate clean (81 links), golden byte-identical on `qwen35-2b-4`. On a real install (`models/qwen3.5_2B_4Bit`, GPU and `--cpu`): `{"type":"boolean"}` → `false`, `{"enum":["HELLO"]}` → `"HELLO"`, `{"type":"json_object"}` → `{"name": "red", "hex": "#FF0000"}`, a required/properties schema → only the declared keys, and the same contract through `/v1/messages` and `/v1/responses`. What it does **not** claim: a response truncated by `max_tokens` is a truncated document, and content correctness is still the model's. |
 | **Thinking on the Messages API is the request's own** | **2026-09-14** (`a8e7e65`). The Anthropic surface was the last place thinking was fixed at load time: `validateThinking` accepted `adaptive` whatever the server ran, refused `enabled` unless the server had been started with `--thinking on` (answering "restart with `--thinking on`"), and read `disabled` as a no-op — so a Claude Code session on a server started thinking on could not turn it off for its summarization turn, which is exactly the case `chat_template_kwargs.enable_thinking` was added for on the OpenAI side. `requestedThinking` replaces it: `disabled` is a real off, `adaptive` stays nil (Claude Code sends it every turn to mean "you decide"), and `enabled` maps Anthropic's `budget_tokens` onto the ladder the OpenAI path already uses — under 4k `low`, under 16k `medium`, else `xhigh`, the boundaries being Claude Code's own published budgets — while Anthropic's budget rules stay refusals (required, at least 1024, below `max_tokens`), because a budget outside them is a malformed request rather than a mapping choice this server could make. The dead `profile` parameter came off `chatRequest` and `chatRequest(counting:)` with it: it existed only so that refusal could read the loaded mode, and the validator already receives the profile at the call site and is what maps a level onto what the served model renders. Verified with teeth — two mapper tests pin the three budgets, `adaptive` and `disabled`, and an HTTP-level test starts a Qwen3.8-Flash-Next server loaded at `low` and drives `/v1/messages` three ways (no block keeps `low`, an enabled 32k budget gets `xhigh`, `disabled` gets off), asserting what the **backend** was handed rather than what the mapper returned; each fails with the mapping reverted (7 and 2 expectations). Two documents had drifted and were corrected: `docs/server-api.md` still said the thoughts are "not on the Messages API", which the response builder had already stopped being true of — it emits `thinking` blocks signed with the empty string, an Anthropic signature being an attestation this server cannot produce — and this wiki's own endpoint table did not list `/v1/messages` or `/v1/messages/count_tokens` at all. Full battery: release build clean, four lint gates clean, **1482 tests in 228 suites**, golden byte-identical on `qwen35-2b-4`. |
 | **Chat Completions: a JSON-mode request is refused, and `parallel_tool_calls` is accepted** | **2026-09-14.** Two doc/code mismatches found by auditing the surface against the other two. `docs/server-api.md` claimed `response_format` was refused, but the chat request never decoded it, so a client asking for JSON mode got HTTP 200 with unconstrained prose — the one failure mode worse than a 400. The same paragraph described `parallel_tool_calls: false` as "echoed and not enforced", which was true on Responses (it drops the field when mapping and echoes it in the object) but a hard `unsupported_value` 400 on Chat Completions. The chat surface now decodes `response_format` and refuses a **named** format other than `text` — mirroring the Responses rule for `text.format`, so `{"type": "text"}` (the API's own default) and an unrecognized shape are still accepted — and `parallel_tool_calls` is accepted on either value with no enforcement, because the decoder emits the calls the model produces and refusing the field breaks every client that sends it defensively (the OpenAI SDKs default it, Codex sends `false` on every turn) for a preference it cannot verify. Three tests, each shown failing with the behaviour reverted (that run: 3 failures, and the plain-text case passing either way as it must). Full battery: release build clean, four lint gates clean, **1480 tests in 228 suites**, golden byte-identical on `qwen35-2b-4`. |
-| **DeepSeek Harness: a route writer, a thin bundle, and two upstream asks** | **2026-09-14.** Three follow-ups from the native-route migration, none of which needed an adapter. **(1)** `tools/dsh_route.sh` generates the `llm-pi-ai` block from the server's own catalog — served ids, each template's thinking ladder, and the three traps that are easy to get wrong by hand (`thinkingFormat: chat-template`, the keyless-route auth header, `streamIdleTimeoutMs`) — and `--write` replaces just that section of `~/.dsh/settings.yaml` after a timestamped backup, line-based so the person's comments survive. A binary-thinking family's `on` is offered as `medium: on` with the wire value `on`, because pi-ai's own level vocabulary has no `on`; the generated block parses and DSH accepted the same shape by hand. 10 tests (`benchmark/test_dsh_route.py`), including the settings surgery and both refusal paths. **(2)** `plugins/dsh-nvmai/` is the *thin* harness bundle the earlier analysis argued for, not a re-creation of the removed plugin: it runs the writer at boot (finding this checkout from the profile's own `file:` dependency, because a `file:` install is a hardlinked copy whose `import.meta.url` no longer points here) and generates/adopts a compaction preset whose backend forces `reasoningEffort: "off"` for the auxiliary calls. It does that by handing the engine a context that overrides exactly `llm.stream` — the one member `dsh-compaction-basic`'s summariser reads — so the instruction, checkpoint envelope, pricing and retry policy all stay the engine's, and a harness upgrade cannot desynchronise a copied implementation. 20 `node --test` tests; verified end to end from the *installed* copy against a temporary DSH home: route refreshed from the real catalog, the `nvmai` preset generated, the current default preset's stock compaction row adopted with a backup, and `agent-presets.default` left alone. Installed into the `web` profile. **(3)** `docs/dsh-upstream-asks.md` carries the two asks that would make (2) unnecessary: honour `purpose` when a call names no reasoning level (`dsh-compaction-basic` and `dsh-session-title-llm` mark it, `dsh-llm` fills the route default instead, while the first-party DeepSeek adapter already disables thinking for titles and marks compaction), and map pi-ai's `reasoning` into `reasoningTokens` in `dsh-llm-pi-ai`'s `mapUsage`. Upstream has issues disabled and discussions enabled, so both are written to post there. |
-| **Claude Code and Zed are installed, and one list names the clients** | **2026-09-14.** The launcher offered six client choices and the coder harness four, maintained separately: Claude Code was in the harness but not installed on this machine (so the coder round kept skipping it), and Zed — an *editor*, whose CLI only opens windows, diffs files and pipes stdin — was in the launcher and nowhere in the harness. `NVMAI_CLIENTS` in `tools/nvmai_models.sh` is now the one list, as `id\|label\|kind\|binaries` entries: the launcher builds its menu, its labels, its `--client` validation and its binary search from it (its `--help` line is filled from it too, so the help cannot name a client the launcher refuses), and `benchmark/coder_cli_benchmark.py` reads the same array for `--clients`, `client_binaries()`, the versions it records and the new `--round clients`. Four entries are `coder` clients — `codex`, `claude`, `qwen`, `opencode` — and `zed` is `editor`: `--clients zed` is refused with a pointer to `--round clients`, which checks every client's wiring **without loading a model** (binary, version, the launcher's own setup line, and the config this harness writes for it). Installed here: Claude Code **2.1.270** (npm; npm 12 blocks install scripts by default, so the postinstall that fetches the native binary needs `--allow-scripts=@anthropic-ai/claude-code`), Codex 0.154.0, Qwen Code 0.23.3, OpenCode 1.18.30, Zed 1.19.2. `benchmark/test_coder_clients.py` (9 tests) pins the catalogue to both consumers, including that every coder client has a command builder. The coder round also gained the dense Qwen 3.5 installs (`qwen35-2b/4b/9b`): their second-long prefills are what make a *client* check cheap, and `--round features` refuses them by name because they have no routed experts. |
+| **DeepSeek Harness: a route writer, a thin bundle, and two upstream asks** | **2026-09-14.** Three follow-ups from the native-route migration, none of which needed an adapter. **(1)** `tools/dsh_route.sh` generates the `llm-pi-ai` block from the server's own catalog — served ids, each template's thinking ladder, and the three traps that are easy to get wrong by hand (`thinkingFormat: chat-template`, the keyless-route auth header, `streamIdleTimeoutMs`) — and `--write` replaces just that section of `~/.dsh/settings.yaml` after a timestamped backup, line-based so the person's comments survive. A binary-thinking family's `on` is offered as `medium: on` with the wire value `on`, because pi-ai's own level vocabulary has no `on`; the generated block parses and DSH accepted the same shape by hand. 10 tests (`benchmark/test_dsh_route.py`), including the settings surgery and both refusal paths. **(2)** `plugins/dsh-tinytitan/` is the *thin* harness bundle the earlier analysis argued for, not a re-creation of the removed plugin: it runs the writer at boot (finding this checkout from the profile's own `file:` dependency, because a `file:` install is a hardlinked copy whose `import.meta.url` no longer points here) and generates/adopts a compaction preset whose backend forces `reasoningEffort: "off"` for the auxiliary calls. It does that by handing the engine a context that overrides exactly `llm.stream` — the one member `dsh-compaction-basic`'s summariser reads — so the instruction, checkpoint envelope, pricing and retry policy all stay the engine's, and a harness upgrade cannot desynchronise a copied implementation. 20 `node --test` tests; verified end to end from the *installed* copy against a temporary DSH home: route refreshed from the real catalog, the `tinytitan` preset generated, the current default preset's stock compaction row adopted with a backup, and `agent-presets.default` left alone. Installed into the `web` profile. **(3)** `docs/dsh-upstream-asks.md` carries the two asks that would make (2) unnecessary: honour `purpose` when a call names no reasoning level (`dsh-compaction-basic` and `dsh-session-title-llm` mark it, `dsh-llm` fills the route default instead, while the first-party DeepSeek adapter already disables thinking for titles and marks compaction), and map pi-ai's `reasoning` into `reasoningTokens` in `dsh-llm-pi-ai`'s `mapUsage`. Upstream has issues disabled and discussions enabled, so both are written to post there. |
+| **Claude Code and Zed are installed, and one list names the clients** | **2026-09-14.** The launcher offered six client choices and the coder harness four, maintained separately: Claude Code was in the harness but not installed on this machine (so the coder round kept skipping it), and Zed — an *editor*, whose CLI only opens windows, diffs files and pipes stdin — was in the launcher and nowhere in the harness. `TINYTITAN_CLIENTS` in `tools/tinytitan_models.sh` is now the one list, as `id\|label\|kind\|binaries` entries: the launcher builds its menu, its labels, its `--client` validation and its binary search from it (its `--help` line is filled from it too, so the help cannot name a client the launcher refuses), and `benchmark/coder_cli_benchmark.py` reads the same array for `--clients`, `client_binaries()`, the versions it records and the new `--round clients`. Four entries are `coder` clients — `codex`, `claude`, `qwen`, `opencode` — and `zed` is `editor`: `--clients zed` is refused with a pointer to `--round clients`, which checks every client's wiring **without loading a model** (binary, version, the launcher's own setup line, and the config this harness writes for it). Installed here: Claude Code **2.1.270** (npm; npm 12 blocks install scripts by default, so the postinstall that fetches the native binary needs `--allow-scripts=@anthropic-ai/claude-code`), Codex 0.154.0, Qwen Code 0.23.3, OpenCode 1.18.30, Zed 1.19.2. `benchmark/test_coder_clients.py` (9 tests) pins the catalogue to both consumers, including that every coder client has a command builder. The coder round also gained the dense Qwen 3.5 installs (`qwen35-2b/4b/9b`): their second-long prefills are what make a *client* check cheap, and `--round features` refuses them by name because they have no routed experts. |
 | **The Chat Completions surface serves the `developer` role as `system`** | **2026-09-14.** Found by pointing a harness at the server rather than by reading it: a `developer` message — the OpenAI role that replaced `system` — was parsed and validated as leading guidance (`OpenAIModels.swift:836`) and then handed to the chat template as its own raw value, and every template this project ships defines only `system`/`user`/`assistant`/`tool`, so the template's `raise_exception('Unexpected message role.')` surfaced as HTTP 500 `internal_error`. Reproduced twice, first from a real pi-ai route — which auto-detects a custom URL as OpenAI and sends `developer` only once the model reasons — then with `curl` beside a `system` control that answered 200. `GFTokenizer.Role.templateRole` now renders `developer` as `system`, in both prompt paths (the manual ChatML renderer and the Jinja tool path), so the protocol model keeps the role it was given while the prompt gets the turn it stands for; a leading `developer` message also takes the effort instruction into itself instead of getting a synthetic system block in front of it. Three tests with teeth, each shown failing with the mapping removed: the manual render, the Jinja render, and the Qwen3.8 effort fold — `swift test --filter 'ChatMLTemplateTests\|Qwen38TemplateTests'` goes from 26 passed to 4 failures without it. **What this does not fix:** the Responses surface still merges `developer` items into the leading system message, which is the same turn by a different road, and `docs/server-api.md` no longer claims a 500. |
-| **The launcher offers only installs that are under `models/`** | **2026-09-14.** The server's own catalog is per-install already, but the *fallback* list — used when the built server binary, `python3` or a readable catalog is missing, and reachable through `NVMAI_CATALOG_JSON` pointed at an older build — was the built-in table: it offered every supported family at both widths with a `(not installed)` note, its default was Ornith 1.5 8-bit, which this checkout does not have, and it did not list the dense installs at all (with a special error explaining why). The menu is what someone is about to load, so a model or a width that is not on disk is no longer a choice: `nvmai_static_catalog` checks each install directory and lists only what is there, `nvmai_catalog_keep_installed` applies the same check to the catalog path so a stale `NVMAI_CATALOG_JSON` cannot resurface a deleted install, the families and widths left out are named in one line (`Supported but not installed here: …`), an empty `models/` is a hard error with the install runbook instead of a menu, and asking for a width that is not installed answers with the widths that are. Verified: a symlink subset holding only `qwen3.8-flash-next_125B_A6B_4Bit` offers exactly one entry and refuses `--bits 8` with `installed here: 4-bit`; a dense-only directory offers the 9B 4-bit and its engine question; an empty directory exits 2. Filtering also required the fallback's entries to be truthful: each key now carries its family's real name (`qwen36`, `qwen38flash`, `qwen3_5_dense` — the engine message used to print the launcher key) and its engines and thinking levels, and `NVMAI_MODELS_DIR` is the test seam. |
+| **The launcher offers only installs that are under `models/`** | **2026-09-14.** The server's own catalog is per-install already, but the *fallback* list — used when the built server binary, `python3` or a readable catalog is missing, and reachable through `TINYTITAN_CATALOG_JSON` pointed at an older build — was the built-in table: it offered every supported family at both widths with a `(not installed)` note, its default was Ornith 1.5 8-bit, which this checkout does not have, and it did not list the dense installs at all (with a special error explaining why). The menu is what someone is about to load, so a model or a width that is not on disk is no longer a choice: `tinytitan_static_catalog` checks each install directory and lists only what is there, `tinytitan_catalog_keep_installed` applies the same check to the catalog path so a stale `TINYTITAN_CATALOG_JSON` cannot resurface a deleted install, the families and widths left out are named in one line (`Supported but not installed here: …`), an empty `models/` is a hard error with the install runbook instead of a menu, and asking for a width that is not installed answers with the widths that are. Verified: a symlink subset holding only `qwen3.8-flash-next_125B_A6B_4Bit` offers exactly one entry and refuses `--bits 8` with `installed here: 4-bit`; a dense-only directory offers the 9B 4-bit and its engine question; an empty directory exits 2. Filtering also required the fallback's entries to be truthful: each key now carries its family's real name (`qwen36`, `qwen38flash`, `qwen3_5_dense` — the engine message used to print the launcher key) and its engines and thinking levels, and `TINYTITAN_MODELS_DIR` is the test seam. |
 | **The launcher warns in red above 40% of physical memory, and starts anyway** | **2026-09-14.** The expert cache is wired and cannot be paged out, so it is not the only resident claim: the dense weights, the KV cache, the prompt cache, macOS and whatever else the person is running all have to fit beside it. The runtime holds the *derived* budget to half of physical memory (`RuntimeConfiguration.affordableExpertCacheBudget` = `min(profile, physicalMemory / 2)`), but an explicit `--ram-budget` is taken verbatim (`ServerInference.swift:671`) — and the launcher's menu offered 16 and 32 GB on any Mac, while the README's own example passed `--ram 16` on the 24 GB machine whose Qwen 3.8 profile row is 12 GiB. Measured on that Mac with `qwen3.8-flash-next_4-Bit` at the shipped default: server RSS **14.72 GB** and system-wide memory **11% free**, which is what glitches CoreAudio — so the launcher's own rule was then tightened from half to **40%** of `hw.memsize` (floored to whole GB: 3 on an 8 GB Mac, 6 on 16, 9 on 24, 12 on 32, 25 on 64). When `--ram` or the interactive choice crosses that line the launcher warns — bold red on a terminal, plain under `NO_COLOR`, `TERM=dumb` or a pipe — naming system instability, heavy swapping that stalls other apps, and slower generation, then `Starting anyway with N GB, because you asked for it`; the choice is kept, the summary line reads `N GB (your choice; over 40% of this Mac's RAM)`, and the banner repeats the warning before the model starts. The default path keeps the install's measured profile (the runtime's own half-of-memory clamp still applies there), and its note now says `40% of this Mac is N GB` so the recommendation is visible without pretending the default is bounded by it. An unreadable physical size means no rule and no warning rather than an invented one, and the CPU path is untouched. `benchmark/test_launcher_ram.py` pins the arithmetic and both sides of the boundary (5 tests: the rule per machine size, 9 GB silent and 10 GB warned on 24 GiB with `--ram-budget` kept, the default path silent, an unreadable size rule-free). **What this does not fix:** on a 24 GB Mac the default still lands at 12 GB, so this line is not the lever for that machine's audio pressure — a lower `--ram` (9 or 8) is, and the wiring gap below is the other half of it. |
-| **DeepSeek Harness reaches NVMAI natively; the QoL plugin is gone** | **2026-09-14.** The `dsh-qwen38-local-qol` bundle existed because the harness had no adapter for the local line: per-request thinking budgets, a compaction path that forces thinking off, and a settings tab. The server-side piece it depended on — `chat_template_kwargs.enable_thinking` — landed in `0739ccf`, so the harness's own `llm-pi-ai` route now covers the wire: `thinkingFormat: chat-template` puts `enable_thinking` and `reasoning_effort` inside `chat_template_kwargs` (pi-ai's `qwen` format sends the switch top-level, where NVMAI ignores it), and `compat.supportsDeveloperRole: false` was needed then because the Qwen template rejected the `developer` role pi-ai sends once a model reasons — optional now that the server renders that role as `system` (see the row above, added the same day). Verified on `qwen3.8-flash-next_4-Bit` loaded with thinking off: a direct wire probe (kwargs off ⇒ 0 reasoning characters and `reasoning_tokens: 0`; kwargs on at `medium`/`xhigh` ⇒ 25/33 reasoning tokens), then three `dsh --profile headless` turns — thinking off, thinking on per request against a server loaded off, and the route served from `$DSH_HOME/settings.yaml` — each answering exactly the asked string with the thoughts streamed as reasoning. The plugin was then removed from `~/.dsh/profiles/web/package.json` and the generated `qwen38` preset's compaction row replaced with the stock `@deepseek-ai/dsh-compaction-basic` at `maxTokens: 32768`. One plugin behavior has no native equivalent and stays open: `compaction-basic` sends `purpose: 'compaction'` but names no effort, and `dsh-llm` fills in the route's `reasoning` default, so auxiliary calls think unless that default is `off`. Also measured: `dsh-llm-pi-ai`'s `mapUsage` folds pi-ai's `reasoning` count into `outputTokens`, so the harness meter carries no separate `reasoningTokens` on this route even though the server reports it. |
+| **DeepSeek Harness reaches TinyTitan natively; the QoL plugin is gone** | **2026-09-14.** The `dsh-qwen38-local-qol` bundle existed because the harness had no adapter for the local line: per-request thinking budgets, a compaction path that forces thinking off, and a settings tab. The server-side piece it depended on — `chat_template_kwargs.enable_thinking` — landed in `0739ccf`, so the harness's own `llm-pi-ai` route now covers the wire: `thinkingFormat: chat-template` puts `enable_thinking` and `reasoning_effort` inside `chat_template_kwargs` (pi-ai's `qwen` format sends the switch top-level, where TinyTitan ignores it), and `compat.supportsDeveloperRole: false` was needed then because the Qwen template rejected the `developer` role pi-ai sends once a model reasons — optional now that the server renders that role as `system` (see the row above, added the same day). Verified on `qwen3.8-flash-next_4-Bit` loaded with thinking off: a direct wire probe (kwargs off ⇒ 0 reasoning characters and `reasoning_tokens: 0`; kwargs on at `medium`/`xhigh` ⇒ 25/33 reasoning tokens), then three `dsh --profile headless` turns — thinking off, thinking on per request against a server loaded off, and the route served from `$DSH_HOME/settings.yaml` — each answering exactly the asked string with the thoughts streamed as reasoning. The plugin was then removed from `~/.dsh/profiles/web/package.json` and the generated `qwen38` preset's compaction row replaced with the stock `@deepseek-ai/dsh-compaction-basic` at `maxTokens: 32768`. One plugin behavior has no native equivalent and stays open: `compaction-basic` sends `purpose: 'compaction'` but names no effort, and `dsh-llm` fills in the route's `reasoning` default, so auxiliary calls think unless that default is `off`. Also measured: `dsh-llm-pi-ai`'s `mapUsage` folds pi-ai's `reasoning` count into `outputTokens`, so the harness meter carries no separate `reasoningTokens` on this route even though the server reports it. |
 | **The six dense Qwen 3.5 installs now have golden baselines** | **2026-09-14** (`a5b9ae2`). They were the one supported shape a release never verified: `benchmark/golden/` held ten files, all for the MoE families, so the dense 2B/4B/9B had no target at all and were declared in `NON_GOLDEN_INSTALLS` because there was nothing to check them against. Found by the new coverage guard on its first real dry run. All six were captured while the installs were present — targets `qwen35-{2b,4b,9b}-{4,8}`, each re-checked byte-identical, each answer 400–425 characters of coherent prose rather than an empty capture — and the six left `NON_GOLDEN_INSTALLS`, which now holds only the MTP sidecar. The gate checks **ten** baselines here (four MoE plus six dense) and reports the six absent families as not checked, unchanged. Recorded with it: a baseline can only be captured while its model is installed, so the checked set moves with whatever is in `models/`, and a stored baseline is never deleted because its model is currently absent. |
 | **The release gate verifies only what is installed, and never fetches a model** | **2026-09-14** (`c35d17d`, `b1b89bf`, `774f455`, `759da43`, `df12310`, released as **5.4**). `models/` is kept below the full supported set on purpose, so `tools/release.sh` now says what it could not check instead of skipping in silence: it prints every golden target absent from `models/` (and every explicit skip), `--publish` refuses to publish unless the release notes name all of them, an installed model that no `check_golden` line covers is a hard error unless declared in `NON_GOLDEN_INSTALLS` with a reason, and the phase fingerprints the install set under
 `models/` before and after — every top-level entry by name, type, size and mtime,
 plus every receipt's bytes — and fails if any of it changed, so a gate can no
-longer install, remove or rewrite a model to pass. **Two defects were found by testing the new logic rather than trusting it:** target names were being recorded as the bare `4`/`8` alias, which would have made the notes check match almost anything (now `ornith-4`/`ornith-8`); and the first real dry run failed on `models/qwen3.5_2B_4Bit` because **the six dense installs have no stored baseline at all**, so the guard could not tell them from a forgotten model — which is how that gap surfaced (see planned work). A focused harness extracts the real block from `release.sh` and exercises the absence, coverage, immutability, skip and empty-`models/` cases. Documentation drift fixed in `AGENTS.md` (families, target layout, and the real default — `SupportedModelSource.default` is Ornith 1.5 **8-bit**, not 4-bit), `CONTRIBUTING.md` (four lint gates, the empty func-length ratchet) and `docs/adding-a-model.md`. The working copy was re-bound to `origin/main` (it had no `.git` at all), strays removed, and the wiki clone returned to `.qwen/wiki`. **All three open issues closed**: #3 (KAT) and #4 (Python) with evidence, #5 by replacing the upstream fork's bird icon with an NVMAI mark in the wordmark's own palette, reproducible via `tools/make_app_icon.py`. Verified on the cut: four lint gates clean (0 baselined, 0 new, 2012 scanned), **1470 tests in 228 suites passed** (119.5 s), a warning-free release build, all four installed goldens byte-identical (`qwen38-4`, `qwen38-8`, `katcoder-4`, `katcoder-8`), and CI's Markdown link gate clean (77 links). |
+longer install, remove or rewrite a model to pass. **Two defects were found by testing the new logic rather than trusting it:** target names were being recorded as the bare `4`/`8` alias, which would have made the notes check match almost anything (now `ornith-4`/`ornith-8`); and the first real dry run failed on `models/qwen3.5_2B_4Bit` because **the six dense installs have no stored baseline at all**, so the guard could not tell them from a forgotten model — which is how that gap surfaced (see planned work). A focused harness extracts the real block from `release.sh` and exercises the absence, coverage, immutability, skip and empty-`models/` cases. Documentation drift fixed in `AGENTS.md` (families, target layout, and the real default — `SupportedModelSource.default` is Ornith 1.5 **8-bit**, not 4-bit), `CONTRIBUTING.md` (four lint gates, the empty func-length ratchet) and `docs/adding-a-model.md`. The working copy was re-bound to `origin/main` (it had no `.git` at all), strays removed, and the wiki clone returned to `.qwen/wiki`. **All three open issues closed**: #3 (KAT) and #4 (Python) with evidence, #5 by replacing the upstream fork's bird icon with an TinyTitan mark in the wordmark's own palette, reproducible via `tools/make_app_icon.py`. Verified on the cut: four lint gates clean (0 baselined, 0 new, 2012 scanned), **1470 tests in 228 suites passed** (119.5 s), a warning-free release build, all four installed goldens byte-identical (`qwen38-4`, `qwen38-8`, `katcoder-4`, `katcoder-8`), and CI's Markdown link gate clean (77 links). |
 | **A model that thinks with the switch off no longer hides its answer** | **2026-09-11** (**C90**, found by the "Capital of Paris" matrix). With thinking off and no tool template, `StructuredAssistantDecoder.forGeneration` returned no decoder and the output streamed verbatim, on the reasoning that a prompt which closes the `<think>` block cannot produce a thought. Qwen AgentWorld 35B-A3B 8-bit disproves it: it opens a block of its own, so the scaffold arrived as `content`, `reasoning_content` stayed empty, and a client that caps `max_tokens` got a thinking transcript where it expected an answer. Every generation now runs a decoder -- the channel still comes from the prompt, so a generation that opens no marker is byte-identical -- and the CPU path gave up its separate per-token detokenization, because that decode skips exactly the marker text the split needs. `ServerCompletion.unrequestedReasoning` counts the characters and the server logs them, so the operator sees the switch was ignored instead of finding out from a truncated answer. Verified on the live server (`content: ''`, 477 characters in `reasoning_content`, log line present), and `tools/verify_cpu_models.sh` re-run on all four dense installs (`all continuations correct`) because the CPU text path changed. |
 | **The dense Qwen 3.5 models on the GPU engine** | **2026-09-11** (S1a `066b364` … the port's own commit). Family `qwen3_5_dense` is implemented on the GPU path, so the six dense installs (2B/4B/9B at 4 and 8 bits) are **no longer CPU-only**: decode and prefill skip the router, the prefetch probe, the residency classification and the streamed routed FFN when a model has no routed experts, and the dense `gate/up/down` FFN rides the shared-expert stage. The engine is now a *choice* for these installs and is selected per request — `<id>@cpu` or `<id>@gpu` beside the bare id, which stays GPU. Acceptance was **logit equivalence against the CPU engine on the real install**, layer by layer, before the refusal was lifted; then the three oracle continuations, both byte-identical golden baselines, 1461 tests in 227 suites and a clean lint. The port's real cost was not the FFN stage but five load- and dispatch-path assumptions that had never run without a mixture (**C85**–**C89**), the worst being `k_proj`/`v_proj` read through the attention slot's 4-bit kernel while the install stores them at 8 — a plausible-looking wrong attention output rather than an error. |
 | **The CPU models' engine, and their thinking levels** | **2026-09-11; the CPU-only part superseded the same day** (see the row above). The dense Qwen 3.5 2B/4B/9B (4- and 8-bit) ran **CPU-only** at the time -- the GPU runtime refused their family `qwen3_5_dense` by name -- so the launcher states the engine instead of leaving it to a column, `--engine cpu|gpu` asserts it and refuses the other with the family as the reason, and the RAM/KV/context/YaRN steps are skipped and reported rather than silently ignored for them. Their thinking levels are exactly `off|on` (the binary `enable_thinking` switch), now shown in the model list and asked with `off` first. Two server bugs surfaced while verifying that: **C82**, both thinking-switch paths handed `GFTokenizer.load(from:)` a model directory, so any `reasoning_effort` change on an installed CPU model was an HTTP 500 (`configurationMissing("tokenizer.json")`), and **C83**, a single-model `--cpu` server could not open an installed dense model at all, failing with a raw Cocoa `config.json` error. Both fixed, both with teeth. |
-| **Swift language standard enforced** | **2026-09-11** (`6bcd298`). The tree was already Swift 6.3.3 / tools-6.3 / Swift 6 language mode, but the three remaining upcoming features the tree is clean under were only *measured*, never enabled. `Package.swift` now declares `nvmaiLanguageStandard` once and applies it to all 28 targets: `InferIsolatedConformances` (0 diagnostics), `ImmutableWeakCaptures` (0) and `MemberImportVisibility` (12 files that used a module's members without importing it -- NVMAI in five, NIOCore in four, Metal in two, Tokenizers in two). `ExistentialAny` (63 errors / 32,332 warnings), `InternalImportsByDefault` (918 errors) and `NonisolatedNonsendingByDefault` (79 errors plus a semantics change) are recorded as deliberate, with their cost, in `docs/swift-language-standard.md`. Verified with the flags from the manifest: build 0/0, lint clean, 1458 tests, golden baseline byte-identical. |
-| **Structure pass: oversized files split, naming made uniform, warnings cleared** | **2026-09-11**. `HTTPServer.swift` (2,599 lines: an actor, a 2,111-line handler and five support types) is now eight files, the largest 604 lines. The bench went 1,153 → 3 files, `Model.swift` 1,472 → 878 + a 608-line loading file, `PreadExpertStreamer.swift` 1,590 → 1,391 + its 217 lines of value types. Two files named `main.swift` while holding `@main` are named after their type now — that layout stops compiling the moment a second file joins the target, which is how `NVMAIBench` was caught — and the runtime's test target moved from `tests/NVMAI/Core` to `tests/NVMAI` so the test tree mirrors the source tree. Eight compiler warnings were fixed, including a `defer` inside an `if` in `ContinuityDemo` that deleted its scratch directory *before* the journal was written to it. Layout, conventions and the file-size policy: `docs/repository-layout.md`. |
+| **Swift language standard enforced** | **2026-09-11** (`6bcd298`). The tree was already Swift 6.3.3 / tools-6.3 / Swift 6 language mode, but the three remaining upcoming features the tree is clean under were only *measured*, never enabled. `Package.swift` now declares `tinytitanLanguageStandard` once and applies it to all 28 targets: `InferIsolatedConformances` (0 diagnostics), `ImmutableWeakCaptures` (0) and `MemberImportVisibility` (12 files that used a module's members without importing it -- TinyTitan in five, NIOCore in four, Metal in two, Tokenizers in two). `ExistentialAny` (63 errors / 32,332 warnings), `InternalImportsByDefault` (918 errors) and `NonisolatedNonsendingByDefault` (79 errors plus a semantics change) are recorded as deliberate, with their cost, in `docs/swift-language-standard.md`. Verified with the flags from the manifest: build 0/0, lint clean, 1458 tests, golden baseline byte-identical. |
+| **Structure pass: oversized files split, naming made uniform, warnings cleared** | **2026-09-11**. `HTTPServer.swift` (2,599 lines: an actor, a 2,111-line handler and five support types) is now eight files, the largest 604 lines. The bench went 1,153 → 3 files, `Model.swift` 1,472 → 878 + a 608-line loading file, `PreadExpertStreamer.swift` 1,590 → 1,391 + its 217 lines of value types. Two files named `main.swift` while holding `@main` are named after their type now — that layout stops compiling the moment a second file joins the target, which is how `TinyTitanBench` was caught — and the runtime's test target moved from `tests/TinyTitan/Core` to `tests/TinyTitan` so the test tree mirrors the source tree. Eight compiler warnings were fixed, including a `defer` inside an `if` in `ContinuityDemo` that deleted its scratch directory *before* the journal was written to it. Layout, conventions and the file-size policy: `docs/repository-layout.md`. |
 | **Deep audit of the whole tree** | **83 code findings fixed, plus 8 false documents, 2026-09-11** (`fe46e82` … `5fcdd66`). **No finding is open; both golden baselines pass; the fused HC path is verified on the real model.** Seven read-only passes over every module, then verification of each finding against the source before any fix — a subagent's word is not evidence. The worst was an out-of-bounds router write on **Qwen3.8-Flash-Next** (a 512-expert model against a 256-float scratch, non-faulting only because driver allocations are page-granular), followed by a prompt-cache restore that left the sparse indexer holding the previous conversation's pooled keys — silently wrong output on a pinned model. Full register, with the 3 a reading disproved and nothing open or unconfirmed: `docs/audit-2026-09-11-findings.md`. |
 | **Dense Qwen 3.5 models are `.gturbo` installs** | **Fixed 2026-09-11** (`abe78a0`). All six — 2B/4B/9B at 4-bit and 8-bit — repack byte-identically and now match their snapshots' logits exactly through the CPU engine, with manifests and receipts. The blocker was the writer dropping the source's per-tensor widths, not the reader; a 4-bit build's 8-bit embedding and K/V were being dequantized as 4-bit. |
 | **Qwen 3.5 2B / 4B / 9B installable** | **Fixed 2026-09-11** (`195eb3c`). The 9B is the vision-language build and does not tie its output head; both the converter and the CPU engine assumed it did. Verified end to end: 831 tensors, 6.10 GB at 4-bit, 9.52 GB at 8, answering on the CPU. |
@@ -162,7 +163,7 @@ with family `qwen3_5_dense`, and the runtime refuses that family on the GPU path
 by name:
 
 ```
-$ NVMAIServer --model models/qwen3.5_2B_4Bit            # the GPU path
+$ TinyTitanServer --model models/qwen3.5_2B_4Bit            # the GPU path
 error: model declares family qwen3_5_dense, which this runtime does not implement
 ```
 
@@ -201,10 +202,10 @@ that reason (`--engine gpu` on a dense model and `--engine cpu` on a 35B both
 exit 2); a CPU model skips the expert-cache RAM question and `--ram`, `--kv`,
 `--context` and `--yarn` are reported as not applying; the thinking question
 names the binary switch, `off` first and default, with what each level does; an
-`NVMAI_THINKING_MODE` the model cannot render is reported instead of silently
+`TINYTITAN_THINKING_MODE` the model cannot render is reported instead of silently
 replaced; and the no-catalog fallback no longer calls an installed CPU model
 "not installed" -- it names both ways to start one. Verification used the new
-`NVMAI_LAUNCHER_ASSUME_TTY=1` seam, which answers the questions from a pipe
+`TINYTITAN_LAUNCHER_ASSUME_TTY=1` seam, which answers the questions from a pipe
 under `--dry-run`: the six dense installs and the GPU models were driven through
 the interactive flow, and the flag refusals were checked by exit status.
 
@@ -290,8 +291,8 @@ numbers match.
 **What verifies it, in the order it was required.**
 
 1. **Logit equivalence against the CPU engine** on the real install, layer by
-   layer (`NVMAI_DENSE_GPU_EQUIV=1`,
-   `tests/NVMAI/CPUEngine/DenseGPUEquivalenceTests.swift`; dump positions drive
+   layer (`TINYTITAN_DENSE_GPU_EQUIV=1`,
+   `tests/TinyTitan/CPUEngine/DenseGPUEquivalenceTests.swift`; dump positions drive
    both engines from the same prompt). L0-L2 matched the Python reference to
    bf16 rounding; **L3 -- the first full-attention layer -- exposed C89**: after
    the fix `v` matched exactly, and `k` differed only because the dump reads
@@ -328,14 +329,14 @@ already sets for this repository: incremental and behaviour-preserving, with
 the full gates — warning-free build, `tools/lint.sh`, the serial suite, and a
 byte-identical golden baseline — run over the result.
 
-**Files that were genuinely too big.** `sources/NVMAIServer/Core/HTTPServer.swift`
-held 2,599 lines: the `NVMAIHTTPServer` actor, a 2,111-line connection handler
+**Files that were genuinely too big.** `sources/TinyTitanServer/Core/HTTPServer.swift`
+held 2,599 lines: the `TinyTitanHTTPServer` actor, a 2,111-line connection handler
 covering routing, three API surfaces and the response plumbing, and five
 support types. It is eight files now, split along the seams the code already
 had (`+Routes`, `+Chat`, `+Responses`, `+Anthropic`, `+Plumbing`,
 `HTTPServerSupport`, and the handler's own state and lifecycle), the largest
-604 lines. `NVMAIBench/main.swift` had grown three unrelated benchmark families
-into one file and is now `NVMAIBench.swift` + `MetalBenchmarks.swift` +
+604 lines. `TinyTitanBench/main.swift` had grown three unrelated benchmark families
+into one file and is now `TinyTitanBench.swift` + `MetalBenchmarks.swift` +
 `CPUCommands.swift`. `Model.swift` kept its loading pipeline inline and is now
 878 lines plus `Model+Loading.swift` (608); `PreadExpertStreamer.swift` kept six
 public value types above a 1,336-line class and is now 1,391 plus
@@ -348,15 +349,15 @@ support types were widened; no signature, body or access from outside the
 module changed. The alternative — leaving 2,599 lines in one file to preserve
 file-private access — is worse for the person reading it.
 
-**Two names were wrong.** `NVMAIBench/main.swift` and
+**Two names were wrong.** `TinyTitanBench/main.swift` and
 `ContinuityDemo/main.swift` both held an `@main` type. That compiles only while
 the target is a single file and fails the moment a second file joins it, which
 is exactly what the bench split did to it; both are named after their type now
-(`NVMAIBench.swift`, `ContinuityDemo.swift`). The convention — `main.swift` for
+(`TinyTitanBench.swift`, `ContinuityDemo.swift`). The convention — `main.swift` for
 top-level code, a type-named file for `@main` — is written down in
 `docs/repository-layout.md`, along with the test-tree mirroring rule that the
-runtime's test target was breaking by sitting at `tests/NVMAI/Core` (it is
-`tests/NVMAI` now, target `NVMAITests`).
+runtime's test target was breaking by sitting at `tests/TinyTitan/Core` (it is
+`tests/TinyTitan` now, target `TinyTitanTests`).
 
 **The warnings were real, and one of them was a bug.** The tree was not
 warning-free, which this repository's own method document requires. A clean
@@ -374,12 +375,12 @@ clean and leaves nothing behind.
 **Two things that look wrong and are not**, recorded so the next reader does
 not "fix" them:
 
-- `tests/NVMAI/Runtime/qwen38_tensor_names.txt` and
-  `tests/NVMAIRepack/Core/Support/qwen38_tensor_names.txt` are byte-identical
+- `tests/TinyTitan/Runtime/qwen38_tensor_names.txt` and
+  `tests/TinyTitanRepack/Core/Support/qwen38_tensor_names.txt` are byte-identical
   200 KB fixtures. SwiftPM gives resources to one target, the two files belong
   to two different test targets, and neither may read the other's
   `Bundle.module`: the duplication is the mechanism.
-- The `func-length` gate is not blind. `NVMAIBench.main` measures 113 lines and
+- The `func-length` gate is not blind. `TinyTitanBench.main` measures 113 lines and
   not 663, because the 4-space `}` lines inside its span are the real ends of
   the functions around it; the two harness functions that do exceed 120 lines
   (`runMoE` 234, `runGDN` 208) carry inline `lint:allow-long` reasons, which is
@@ -600,7 +601,7 @@ Then four more, each a contract that held only by coincidence or by comment:
   what it wrote -- so the second vector is read from device memory now, the
   kernel builds, and the driver's own refusal ("Threadgroup memory size (40992)
   exceeds the maximum threadgroup memory allowed (32768)") is the test's teeth.
-  The fused path stays opt-in via `NVMAI_HC_FUSED=1` and still wants a Qwen3.8
+  The fused path stays opt-in via `TINYTITAN_HC_FUSED=1` and still wants a Qwen3.8
   measurement; the convert is a resourcing question, not a capability one.
 - **The consumer trusted a sampled token id to be in range.** The sampler's tests
   pin that every draw is inside the vocabulary, yet an out-of-range id has been
@@ -682,7 +683,7 @@ Two verification gaps, stated plainly:
 0. **The fused hyper-connection path is verified on the real model.** The kernel
    C78 fixed now not only builds: running the golden baseline with the path opted
    in reproduces the stored baseline exactly
-   (`NVMAI_HC_FUSED=1 tools/golden-baseline.sh --check qwen38-4` -> identical), so
+   (`TINYTITAN_HC_FUSED=1 tools/golden-baseline.sh --check qwen38-4` -> identical), so
    the composed path is numerically equivalent to the unfused one on the family
    that uses it. It stays opt-in because the profile rows are measured optima and
    benchmarking experimental controls is out of bounds here; the remaining step is
@@ -897,12 +898,12 @@ Two more, both found by migrating rather than by reading:
   claimed to be 4-bit — and that value is what becomes the `_<bits>-Bit` suffix
   in `/v1/models`, so all three 8-bit installs advertised themselves as
   `qwen3.5-2b_4-Bit` and the catalog skipped them as duplicates. It now starts
-  from the source's base affine width. Reading `NVMAIServer --catalog` caught
+  from the source's base affine width. Reading `TinyTitanServer --catalog` caught
   this; nothing in the test suite compares a manifest's slots to its contents.
 
 **The gate is the equivalence test, and it is a real test now** rather than a
-throwaway probe: `NVMAI_DENSE_EQUIV=1` with `NVMAI_DENSE_EQUIV_PAIRS`,
-`tests/NVMAI/Core/CPUEngine/DenseGTurboEquivalenceTests.swift`, driven by
+throwaway probe: `TINYTITAN_DENSE_EQUIV=1` with `TINYTITAN_DENSE_EQUIV_PAIRS`,
+`tests/TinyTitan/Core/CPUEngine/DenseGTurboEquivalenceTests.swift`, driven by
 `tools/repack_dense.sh`. It is opt-in because it loads models, which the unit
 tests otherwise never do. Its tokens are compared as logits, not as text: greedy
 text can agree while two argmaxes differ by 1e-9, and the claim being made is
@@ -989,7 +990,7 @@ cannot be issued by a run that failed, and the runtime validates the receipt and
 binds it to the manifest by hash. An install that serves has passed it.
 
 Twelve tests, no model, under a second
-(`tests/NVMAIRepack/Core/Verification/QuantManifestPayloadAgreementTests.swift`).
+(`tests/TinyTitanRepack/Core/Verification/QuantManifestPayloadAgreementTests.swift`).
 Two go end to end through a real repack of the synthetic snapshot: the writer
 must record the per-tensor widths, and a manifest edited to lie must fail
 verification. Reintroducing the writer bug makes them fail, which is how the
@@ -1085,11 +1086,11 @@ whose absence makes it request a `claude-*` id for its own background tasks
 and get a 404.
 
 Zed is new, via an `openai_compatible` provider. OpenCode previously got only
-a warning that its global config did not point at NVMAI; the provider block is
+a warning that its global config did not point at TinyTitan; the provider block is
 now written, **in OpenCode's own schema** — the first attempt wrote Zed's
 schema into OpenCode's file, which is the kind of error that looks like it
 worked because the JSON is valid and the keys are simply ignored. Both JSONC
-merges preserve every other key, keep a `.nvmai-backup`, and leave an
+merges preserve every other key, keep a `.tinytitan-backup`, and leave an
 unparseable file alone rather than truncating it.
 
 The `--ram` limit (1/2/4/8/16/32 GB) the request asked for maps to
@@ -1100,7 +1101,7 @@ launcher says so when the chosen model is a CPU one that has no expert cache.
 old five-argument and `openai|anthropic` forms the benchmark harness uses, the
 RAM tiers and their rejection, a full Codex run against a stand-in server, and
 both JSONC merges against copies of a real Zed config and OpenCode config.
-`tools/lint.sh` and `benchmark/test_nvmai_profile.py` pass.
+`tools/lint.sh` and `benchmark/test_tinytitan_profile.py` pass.
 
 ### Documentation defects found and fixed in the same pass
 
@@ -1110,7 +1111,7 @@ Three stale claims, each of which a reader would have believed:
   That is correct — `RuntimePrefillANE.environmentValue` returns `.on` when
   the variable is unset, and the runner degrades quietly to the GPU — but
   `docs/v4.5-ane-prefill.md` still says "Off by default; nothing changes
-  without `NVMAI_PREFILL_ANE=on`", and the enum's own doc comment says "off by
+  without `TINYTITAN_PREFILL_ANE=on`", and the enum's own doc comment says "off by
   default". The code and the wiki agree; the two design notes are stale. No
   shipped install carries the sidecar, so the fallback is what users get.
 - **`--expert-cache-slots`' accepted set is wider than its help text.**
@@ -1123,7 +1124,7 @@ Three stale claims, each of which a reader would have believed:
   one-port catalog launcher replaced. Rewritten.
 
 
-The converter is now the supported path, so NVMAI no longer depends on a
+The converter is now the supported path, so TinyTitan no longer depends on a
 third-party MLX repack for this model.
 
 The cause was a convention, not arithmetic. `Qwen3_5RMSNorm` initialises its
@@ -1137,7 +1138,7 @@ indexer layernorms. `linear_attn.norm` is correctly excluded, being
 
 The same commit fixed the MTP `pre_fc` norms, which were being quantised where
 the working build passes them through and needed the same fold.
-`3cc8a59`'s stray `NVMAI_ABLATE_HC` / `NVMAI_HC_REPEAT` diagnostics were
+`3cc8a59`'s stray `TINYTITAN_ABLATE_HC` / `TINYTITAN_HC_REPEAT` diagnostics were
 removed in `13bbcb1`; both Ornith goldens stayed byte-identical.
 
 **Verified after the fix:** " Paris. The capital of Germany is Berlin. The
@@ -1179,13 +1180,13 @@ operator's deliberate set (see the 5.3/5.4 entry below).
 
 ### The expert cache cannot be unwired on the models that wire it
 
-**2026-09-14.** `NVMAI_KEEP_WIRED` can only turn the wiring *on* —
-`ModelProfile.resolve` reads `if env["NVMAI_KEEP_WIRED"] == "1" { profile
+**2026-09-14.** `TINYTITAN_KEEP_WIRED` can only turn the wiring *on* —
+`ModelProfile.resolve` reads `if env["TINYTITAN_KEEP_WIRED"] == "1" { profile
 .keepExpertCacheWired = true }` — while the Qwen3.8 and 35B profile rows already
 set it to true for the measured time-to-first-token win. On a 24 GB Mac the
 result is a 12 GiB cache that cannot be paged out, measured at 14.72 GB RSS and
 11% system-wide memory free with the server idle, which is what makes CoreAudio
-glitch while a model is loaded. A `NVMAI_KEEP_WIRED=0` path (or a launcher flag
+glitch while a model is loaded. A `TINYTITAN_KEEP_WIRED=0` path (or a launcher flag
 for it) would let an operator trade that TTFT win for a pageable cache. The
 half-of-RAM warning added the same day is a different lever and does not help
 here: it only fires for an explicit `--ram`, and the default already sits at
@@ -1212,7 +1213,7 @@ the state it left:
 
 | Piece | State |
 | --- | --- |
-| Checkout | moved out of Dropbox to `~/Downloads/NVMAI`; no Dropbox copy remains, so `models/` now exists on one disk |
+| Checkout | moved out of Dropbox to `~/Downloads/TinyTitan`; no Dropbox copy remains, so `models/` now exists on one disk |
 | Hydration | **complete** — zero dataless files; every file each manifest declares is present at its declared size, and every `manifestSha256` matches its receipt |
 | Install set | **11 installs**, not 19: the Ornith 1.5, Qwen 3.6 and Qwen-AgentWorld 35B installs (6 golden targets plus their MTP sidecars) were **deleted deliberately to save disk and must stay deleted** |
 | Golden targets | **4 of 10 present** — `katcoder-4`, `katcoder-8`, `qwen38-4`, `qwen38-8`; `ornith-4/8`, `qwen36-4/8`, `agentworld-4/8` are absent |
@@ -1237,7 +1238,7 @@ immediately failed on `models/qwen3.5_2B_4Bit`. The cause was not an oversight i
 the list: `benchmark/golden/` held **ten** files, all for the five MoE families,
 and there had never been a stored baseline for the dense Qwen 3.5 2B/4B/9B at
 either width. So a release verified **none** of the dense installs — the opt-in
-`NVMAI_DENSE_EQUIV` / `NVMAI_DENSE_GPU_EQUIV` tests were the only things that
+`TINYTITAN_DENSE_EQUIV` / `TINYTITAN_DENSE_GPU_EQUIV` tests were the only things that
 touched them, and the release gate does not run those.
 
 **Closed** by capturing all six while the installs were present
@@ -1275,10 +1276,10 @@ returns. Never delete a stored baseline because its model is currently absent.
 
 | # | Where | What was wrong | Fix |
 | --- | --- | --- | --- |
-| B1 | `NVMAIRepack/Core/Format/IndexLoader.swift` (`maximumIndexBytes: 4 MiB`) | Refused KAT's **9.7 MB** snapshot index. The bound scales with `tensors x key length` and the converter's renames roughly double key length; the literal came from replacing `Data(contentsOf:)` with a bounded read, not from a measurement. `RemoteSnapshotLoader` had **the same 4 MiB cap copied in**, so neither the local nor the remote install path could build KAT. | Raised to 64 MiB (matching the repo's other metadata caps); the remote loader now references the same constant so the two cannot drift. |
-| B2 | `NVMAIRepack/Core/Writing/ResidentWriter.swift` (`BoundedScratch.defaultLimitBytes`, 1 MB) | Refused a resident index of ~4.2 MB. `BoundedScratch` is documented as the **per-worker staging** budget; the resident index is the finished output and scales with the expert count. | Bounded by `GTurboFormatV1.residentIndexMaxBytes` (32 MiB), the same constant `GTurboResidentIndexCodec` and `VerifiedInstallTool` enforce on read. |
-| B3 | `NVMAI/Infrastructure/ModelIO/ManifestReader.swift` (`defaultMaxBytes: 4 MiB`) | The runtime refused to **load** the install with `manifest.json size 6248789 exceeds metadata cap 4194304`, after `--verify-install` had already accepted the same file against its own 64 MiB cap. The manifest's `quant` table carries one entry per differing-width tensor. | Raised to 64 MiB; `VerifiedInstallReceiptReader.defaultMaxBytes` now references it, and a cross-module test asserts runtime == repacker so they cannot diverge again. |
-| B4 | `tools/prepare_agentworld.py` | **The important one.** KAT ships routed experts **unfused** (`model.language_model.layers.N.mlp.experts.E.{gate,up,down}_proj.weight`, 30,720 tensors), but the converter only fused the `experts.gate_up_proj` spelling, and `RepackPlanner.routedExpertRole` only recognises `.mlp.switch_mlp.`. So **every routed expert was classified as a resident weight**: the built install declared `expertsPerLayer: 0`, had no `packed_experts/layer_NN.bin`, and would have kept all 256 experts per layer **in RAM instead of streaming them from SSD** -- defeating the entire point of NVMAI. It was loadable, which is the dangerous part. | New `FusedExperts` accumulator stacks each layer's 256 per-expert tensors into the fused `switch_mlp.{gate,up,down}_proj.weight` form the repacker and runtime already understand, so KAT follows exactly the Qwen 3.6/AgentWorld path. It is bit-exact (group-64 quantization is last-dimension only), releases a layer as soon as its last expert lands (peak ~1.5 GiB), and `main` refuses to write the index if any layer is incomplete. `--plan` now reports the consolidation. |
+| B1 | `TinyTitanRepack/Core/Format/IndexLoader.swift` (`maximumIndexBytes: 4 MiB`) | Refused KAT's **9.7 MB** snapshot index. The bound scales with `tensors x key length` and the converter's renames roughly double key length; the literal came from replacing `Data(contentsOf:)` with a bounded read, not from a measurement. `RemoteSnapshotLoader` had **the same 4 MiB cap copied in**, so neither the local nor the remote install path could build KAT. | Raised to 64 MiB (matching the repo's other metadata caps); the remote loader now references the same constant so the two cannot drift. |
+| B2 | `TinyTitanRepack/Core/Writing/ResidentWriter.swift` (`BoundedScratch.defaultLimitBytes`, 1 MB) | Refused a resident index of ~4.2 MB. `BoundedScratch` is documented as the **per-worker staging** budget; the resident index is the finished output and scales with the expert count. | Bounded by `GTurboFormatV1.residentIndexMaxBytes` (32 MiB), the same constant `GTurboResidentIndexCodec` and `VerifiedInstallTool` enforce on read. |
+| B3 | `TinyTitan/Infrastructure/ModelIO/ManifestReader.swift` (`defaultMaxBytes: 4 MiB`) | The runtime refused to **load** the install with `manifest.json size 6248789 exceeds metadata cap 4194304`, after `--verify-install` had already accepted the same file against its own 64 MiB cap. The manifest's `quant` table carries one entry per differing-width tensor. | Raised to 64 MiB; `VerifiedInstallReceiptReader.defaultMaxBytes` now references it, and a cross-module test asserts runtime == repacker so they cannot diverge again. |
+| B4 | `tools/prepare_agentworld.py` | **The important one.** KAT ships routed experts **unfused** (`model.language_model.layers.N.mlp.experts.E.{gate,up,down}_proj.weight`, 30,720 tensors), but the converter only fused the `experts.gate_up_proj` spelling, and `RepackPlanner.routedExpertRole` only recognises `.mlp.switch_mlp.`. So **every routed expert was classified as a resident weight**: the built install declared `expertsPerLayer: 0`, had no `packed_experts/layer_NN.bin`, and would have kept all 256 experts per layer **in RAM instead of streaming them from SSD** -- defeating the entire point of TinyTitan. It was loadable, which is the dangerous part. | New `FusedExperts` accumulator stacks each layer's 256 per-expert tensors into the fused `switch_mlp.{gate,up,down}_proj.weight` form the repacker and runtime already understand, so KAT follows exactly the Qwen 3.6/AgentWorld path. It is bit-exact (group-64 quantization is last-dimension only), releases a layer as soon as its last expert lands (peak ~1.5 GiB), and `main` refuses to write the index if any layer is incomplete. `--plan` now reports the consolidation. |
 
 #### Verification evidence
 
@@ -1334,7 +1335,7 @@ the last tensor's end offset) and cross-checked against the CDN's
 
 The first fully-correct 4-bit snapshot was deleted by this session when
 `.build` was removed to clear a stale SwiftPM module cache (the move to
-`…/Dropbox/Coding/NVMAI` had left precompiled modules bound to the old path).
+`…/Dropbox/Coding/TinyTitan` had left precompiled modules bound to the old path).
 The conversion had been writing to `.build/katcoder-affine-4bit`, so the
 snapshot went with the cache. The handover's own note calls `.build`
 disposable, which is true of build products but was not true of a conversion
@@ -1546,7 +1547,7 @@ list, the served id `kat-coder-v2.5` with its display name, and ModelProfile
 rows for both widths. The naming was cross-checked rather than assumed: the
 installer's two directory names, the launcher's `katcoder` stem and its
 no-server fallback catalogue all resolve to
-`kat-coder-v2.5_35B_A3B_{4,8}Bit`, verified by sourcing `tools/nvmai_models.sh`
+`kat-coder-v2.5_35B_A3B_{4,8}Bit`, verified by sourcing `tools/tinytitan_models.sh`
 and resolving the key (the launcher's help and unknown-model error name it
 too). No other place in the tree enumerates models: the app's only list is the
 descriptor table below, and `AppModelLocation` composes paths from the
@@ -1587,7 +1588,7 @@ this runtime implements exactly one value, `0.0`, and refuses others by name, so
 KAT runs at 0.0. That is a sampler change with a numerics argument to make, not
 a config line, and it stays on the roadmap as the one genuine capability gap.
 Its template also accepts `preserve_thinking` (keep reasoning from *historical*
-turns instead of only the latest), which has no equivalent here: NVMAI renders
+turns instead of only the latest), which has no equivalent here: TinyTitan renders
 the latest turn's thought, as it does for every Qwen-family model. Both are
 inherited limitations of the platform KAT is joining, not regressions -- and
 neither is measured yet, so neither is claimed to be harmless. The
@@ -1903,7 +1904,7 @@ Each of these produced a confident wrong conclusion at least once.
   message at all. Seven installs cost 24 GB to hydrate; the 125B 8-bit install
   would have needed 134 GB against 123 GB free, so `qwen38-8` was skipped by
   name for the 5.3 release rather than deleted from the gate's list — see
-  `NVMAI_RELEASE_SKIP_GOLDENS` in `docs/release-process.md`.
+  `TINYTITAN_RELEASE_SKIP_GOLDENS` in `docs/release-process.md`.
 
 ---
 
@@ -1916,13 +1917,13 @@ confuse a provenance audit later.
 model makes it refuse to load: *"the receipt was issued for &lt;old&gt; but the
 model is now at &lt;new&gt;"*. The runtime is right to refuse -- it will not run an
 unverified payload -- and the error names both paths and the exact fix. Repair
-is `NVMAIRepack --verify-install --input-gturbo &lt;dir&gt;`, which re-hashes in
+is `TinyTitanRepack --verify-install --input-gturbo &lt;dir&gt;`, which re-hashes in
 place with no re-download: a few minutes for a 162 GiB install, seconds for a
 1.4 GiB draft head. **Plan the re-issue as part of any rename**, not as a
 discovery at load.
 
 **A re-issued receipt drops `sourceRepoID`.** After re-issue the field reads
-`None` and `toolVersion` becomes `NVMAIRepack verify-install`. This is not
+`None` and `toolVersion` becomes `TinyTitanRepack verify-install`. This is not
 damage from the re-issue path being wrong -- Ornith installs nobody has touched
 show the same, having been verified at some point too -- but it means a
 re-issued receipt records *what the payload hashes to* and no longer *where it
@@ -2059,8 +2060,8 @@ promoted 8-bit target. The pairing failed with
 which is exactly the promoted bf16 router -- 512 x 2560 at 2 bytes against the
 8-bit slot's 1. It looked like a fifth unpatched consumer of a promoted tensor.
 
-**It was a stale binary.** `NVMAIServer` was 15 hours older than the last
-promotion fix: the whole four-bug loop in 5b had rebuilt `NVMAICLI` and nothing
+**It was a stale binary.** `TinyTitanServer` was 15 hours older than the last
+promotion fix: the whole four-bug loop in 5b had rebuilt `TinyTitanCLI` and nothing
 else. On a rebuild the server loads the promoted model, and the 4-bit sidecar
 attaches to it and speculates correctly (`mtp=on:384MiB`,
 `emitted_per_pass=2.000`). Mixed-width pairing is supported by design --
@@ -2068,7 +2069,7 @@ attaches to it and speculates correctly (`mtp=on:384MiB`,
 width.
 
 The reason it went unnoticed is structural, not careless. `golden-baseline.sh`
-ran `NVMAICLI` exclusively, and its contention guard *refuses to run while a
+ran `TinyTitanCLI` exclusively, and its contention guard *refuses to run while a
 server is up*, so no gate in the repository had ever executed a line of the
 server path. It could drift arbitrarily far behind and every check would still
 be green.
@@ -2104,7 +2105,7 @@ principles a third time.
 
 ### Reference points
 
-Quantizing real checkpoint tensors with NVMAI's own quantiser, affine group-64:
+Quantizing real checkpoint tensors with TinyTitan's own quantiser, affine group-64:
 
 | | 4-bit | 8-bit |
 | --- | ---: | ---: |

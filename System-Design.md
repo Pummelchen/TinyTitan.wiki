@@ -1,8 +1,8 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # System Design
 
-NVMAI runs a model larger than the desired resident working set by separating
+TinyTitan runs a model larger than the desired resident working set by separating
 always-needed tensors from routed mixture-of-experts weights.
 
 ## Data flow
@@ -10,7 +10,7 @@ always-needed tensors from routed mixture-of-experts weights.
 ```text
 pinned checkpoint (safetensors)
       ↓ affine group-64 quantization   (skipped if already quantized)
-      ↓ NVMAIRepack
+      ↓ TinyTitanRepack
 verified .gturbo directory
       ↓ model load
 resident shared weights + bounded expert cache
@@ -20,15 +20,15 @@ Metal attention/router → selected expert reads → Metal MoE/head → token
 
 ## Installation format
 
-`NVMAIRepack` converts a pinned Hugging Face checkpoint into a directory that
+`TinyTitanRepack` converts a pinned Hugging Face checkpoint into a directory that
 contains aligned tensor data, a manifest, tokenizer assets, and a
 `verified-install.json` receipt. The receipt binds the payload to its absolute
 path. Moving the directory requires a local `--verify-install` pass, not a
 re-download.
 
-### What NVMAI actually requires of a checkpoint
+### What TinyTitan actually requires of a checkpoint
 
-NVMAI does not use MLX, and does not depend on an MLX release existing. It has
+TinyTitan does not use MLX, and does not depend on an MLX release existing. It has
 no MLX dependency at runtime: inference is native Swift over hand-written Metal
 kernels, and the only package dependencies are a tokenizer and an HTTP server.
 
@@ -38,7 +38,7 @@ which is why an `mlx-community` release can be repacked directly and why the
 tensor names in this project mention MLX. Publishing in that layout is a
 convenience, not a precondition.
 
-`NVMAIRepack` is a repacker rather than a quantizer: it expects `.weight`
+`TinyTitanRepack` is a repacker rather than a quantizer: it expects `.weight`
 already packed with companion `.scales` and `.biases`. The quantization step is
 separate and lives in this repository — `quantize_affine()` in
 `tools/prepare_ornith_mtp.py`, with a Swift equivalent in
@@ -65,7 +65,7 @@ per-layer cache only when selected.
 
 Expert reads bypass the OS page cache by default, making the configured cache
 budget the actual model working set. Cache misses are filled in parallel. During
-decode, NVMAI immediately executes phase 1 for cache hits while those miss reads
+decode, TinyTitan immediately executes phase 1 for cache hits while those miss reads
 are in flight, then runs a bounded fixup for the newly loaded experts. Slot
 leases prevent the GPU from observing an evicted or overwritten buffer. Decode
 speed can still be limited by scattered SSD reads when the active expert pool
@@ -76,7 +76,7 @@ does not fit in memory.
 - **Prefill** processes the prompt in chunks, builds model state, and produces
   the first-token state. Larger chunks reduce repeated expert sweeps but need
   more temporary GPU memory. An experimental opt-in path
-  (`NVMAI_PREFILL_ANE=on`) runs full-attention prefill blocks on the Neural
+  (`TINYTITAN_PREFILL_ANE=on`) runs full-attention prefill blocks on the Neural
   Engine from an exported Core ML sidecar; short prompts and decode stay on
   the GPU.
 - **Decode** generates one token at a time. Each token runs the model's attention or
@@ -121,12 +121,12 @@ restarts. The cache stores inference state rather than completed responses.
 
 ## Interfaces
 
-- `NVMAIRepack`: install, resume, discard, and verify models
-- `NVMAICLI`: one-process command-line generation
-- `NVMAIMac` plus `NVMAIDecodeService`: interactive app with model work in a
+- `TinyTitanRepack`: install, resume, discard, and verify models
+- `TinyTitanCLI`: one-process command-line generation
+- `TinyTitanMac` plus `TinyTitanDecodeService`: interactive app with model work in a
   sibling service
-- `NVMAIServer`: one-model loopback OpenAI-compatible API
-- `NVMAIBench`: kernel and runtime measurements
+- `TinyTitanServer`: one-model loopback OpenAI-compatible API
+- `TinyTitanBench`: kernel and runtime measurements
 
 All interfaces share the same runtime and model format. Read [Features](Features)
 for product capabilities and [Runtime Controls](Runtime-Controls) for supported

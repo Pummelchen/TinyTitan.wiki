@@ -1,8 +1,8 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Benchmarks
 
-NVMAI performance depends on the Mac, available memory, SSD behavior, prompt
+TinyTitan performance depends on the Mac, available memory, SSD behavior, prompt
 length, generated tokens, quantization, and cache state. Treat these as measured
 examples, not hardware limits.
 
@@ -79,11 +79,11 @@ Top-K `20`, presence penalty `0.0`, native 262K context, multi-prefix prompt
 cache on, 8-bit KV, an 8 GiB expert-cache budget, MTP off, Concise off,
 Thinking off, and the base model alias. The gain over v4.1 is the sampler
 path; sampled output at a fixed seed is unchanged token-for-token, and
-`NVMAI_SAMPLER_PATH=generic` reproduces the old speed for comparison.
+`TINYTITAN_SAMPLER_PATH=generic` reproduces the old speed for comparison.
 
 ### v4.6 experimental ANE prefill
 
-With the opt-in sidecar (`NVMAI_PREFILL_ANE=on`, exported once per model with
+With the opt-in sidecar (`TINYTITAN_PREFILL_ANE=on`, exported once per model with
 `tools/export_ane_prefill.py`), an interleaved gpu/ane/ane/gpu A/B on a
 6,103-token prompt, greedy, prompt cache off, fresh server per run:
 
@@ -95,7 +95,7 @@ With the opt-in sidecar (`NVMAI_PREFILL_ANE=on`, exported once per model with
 Prefill improved **2.31x** with decode unchanged. The ANE path's fp16
 attention is not byte-identical to the GPU path; each arm's greedy output was
 internally deterministic across its runs. It was opt-in when measured and has
-since become the default (`NVMAI_PREFILL_ANE=off` opts out), falling back to
+since become the default (`TINYTITAN_PREFILL_ANE=off` opts out), falling back to
 the GPU when a model has no exported sidecar.
 
 ## v4.1 continuous-generation benchmark
@@ -116,7 +116,7 @@ were byte-identical to their matching v4.0 responses.
 
 On 2026-08-20, the same base M3/24 GB machine qualified Ornith's official
 one-layer MTP draft against commit
-[`982ceb7`](https://github.com/Pummelchen/NVMAI/commit/982ceb7). Both modes used
+[`982ceb7`](https://github.com/Pummelchen/TinyTitan/commit/982ceb7). Both modes used
 greedy decoding, prompt cache off, native RoPE, 8-bit KV, a 4-bit MTP sidecar,
 and the same bounded SSD expert path. Higher is better:
 

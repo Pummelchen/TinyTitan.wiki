@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Roadmap
 
@@ -46,14 +46,14 @@ for 10 epochs. Reported SWE-bench Verified 69.40, Terminal-Bench 2.1 41.02,
 KAT-Code-Bench 46.21.
 
 **Why it fits.** This is the cheapest item here by a wide margin, because it is
-the architecture NVMAI already runs. The card is explicit that the open-weight
+the architecture TinyTitan already runs. The card is explicit that the open-weight
 release **ships language-model weights only** — "the vision/multimodal components
-are not included and are unavailable" — which is exactly the shape NVMAI's
+are not included and are unavailable" — which is exactly the shape TinyTitan's
 converter wants: it already drops the `model.visual.*` tower when converting the
 Qwen 3.5 9B and the Qwen3.8 build. The rope parameters on the card (`rope_theta`
 1e7, `partial_rotary_factor` 0.25, YaRN factor 4.0, `original_max_position_embeddings`
-262144) match the Qwen 3.6 family NVMAI already serves, and 262,144 native with a
-4× YaRN extension lands on the context limits NVMAI already supports.
+262144) match the Qwen 3.6 family TinyTitan already serves, and 262,144 native with a
+4× YaRN extension lands on the context limits TinyTitan already supports.
 
 **What exists today.** The Qwen 3.6 35B-A3B install, kernels, family defaults,
 sampling profile, and the `convert_qwen35moe` install path — all of it
@@ -67,17 +67,17 @@ architecture-identical and already verified against a golden baseline.
    The app's fingerprint is the one piece that needs the conversion to exist.
 2. **Presence penalty.** The card's own recommended sampling uses
    `presence_penalty: 1.5` for both the thinking and non-thinking defaults.
-   NVMAI implements exactly one value, `0.0`, and refuses others by name. This
+   TinyTitan implements exactly one value, `0.0`, and refuses others by name. This
    is the one genuine capability gap, and it is a sampler/kernel change with a
    numerics argument to make, not a config line.
 3. **Its chat template.** Thinking is on by default and is disabled with
-   `chat_template_kwargs: {"enable_thinking": false}`, which maps onto NVMAI's
+   `chat_template_kwargs: {"enable_thinking": false}`, which maps onto TinyTitan's
    existing load-time thinking switch. A second kwarg, `preserve_thinking`,
-   keeps reasoning from *historical* turns instead of only the latest — NVMAI
+   keeps reasoning from *historical* turns instead of only the latest — TinyTitan
    has no equivalent, and it interacts with the reasoning-level handling and the
    prompt cache.
 4. **Tool-call parsing.** The card serves it with `--tool-call-parser qwen3_coder`
-   and `--reasoning-parser qwen3`. Whether NVMAI's parser accepts the same
+   and `--reasoning-parser qwen3`. Whether TinyTitan's parser accepts the same
    dialect needs checking against real output, not against the name. **Half
    answered by reading (2026-09-11):** the runtime renders with the model's own
    `chat_template.jinja`, and KAT's `<tool_call>` section is byte-identical to
@@ -105,7 +105,7 @@ an open specification for interoperable LLM interfaces built on the OpenAI
 Responses API shape — a shared schema, event model, and client library so the
 same request runs against different providers. Current version **2026-04-24**.
 
-**Why it fits.** NVMAI already serves `/v1/responses`, so this is a conformance
+**Why it fits.** TinyTitan already serves `/v1/responses`, so this is a conformance
 pass rather than a new surface: the endpoint, the coordinator, the streaming
 outbox and the request models all exist. It is also the item with an objective
 external yardstick — the spec ships acceptance tests at
@@ -128,7 +128,7 @@ one rather than guessed:
   exhausted, terminal, and the response must then also be `incomplete`) or
   `completed`. No updates after a terminal status.
 - **Reasoning items.** `reasoning` items may carry `summary`, raw `content`, or
-  opaque `encrypted_content` — all optional, provider's choice. NVMAI has both a
+  opaque `encrypted_content` — all optional, provider's choice. TinyTitan has both a
   thinking mode and a structured reasoning decoder, so the mapping is a modelling
   question, not a capability one.
 - **Errors.** A structured `error` object with `type` from a fixed set
@@ -137,10 +137,10 @@ one rather than guessed:
   during a stream MUST be followed by `response.failed`.
 - **`previous_response_id`.** The server MUST load the referenced response's
   input *and* output and sample over `previous_response.input +
-  previous_response.output + input`. This is the largest gap: NVMAI has a prompt
+  previous_response.output + input`. This is the largest gap: TinyTitan has a prompt
   KV cache, but not response identifiers with stored input/output.
 - **`tool_choice`.** `auto` / `required` / `none`, plus a structured
-  `{"type":"function","name":…}` form that *requires* that function. NVMAI accepts
+  `{"type":"function","name":…}` form that *requires* that function. TinyTitan accepts
   `auto` and `none` and refuses the rest by name today.
 - **`allowed_tools`.** A hard constraint that narrows which tools may actually be
   invoked without mutating `tools` (deliberately, to preserve prompt/schema
@@ -155,10 +155,10 @@ one rather than guessed:
 tests for the HTTP/SSE surface and the event model, which is bounded and
 testable. Phase 2 is the stateful half — `previous_response_id`, `store`,
 compaction — which touches the memory layer and the prompt cache and is a real
-design job. Phase 3 is the WebSocket transport, which NVMAI's NIO server does not
+design job. Phase 3 is the WebSocket transport, which TinyTitan's NIO server does not
 currently speak.
 
-**Open questions.** How much of `previous_response_id` NVMAI can serve from the
+**Open questions.** How much of `previous_response_id` TinyTitan can serve from the
 existing prompt cache rather than by persisting responses. Whether to advertise
 the WebSocket transport at all, given the server is loopback-only and one model
 is resident.
@@ -173,7 +173,7 @@ publish the list of failures. A named gap list is worth more than an estimate.
 **What it is.** A companion iPhone app that runs the same engine and streams
 expert weights, so a model far larger than the device's memory can still answer.
 
-**Why it is plausible at all.** NVMAI's design is already the one this needs: a
+**Why it is plausible at all.** TinyTitan's design is already the one this needs: a
 `.gturbo` install is built so the runtime never holds the whole model, routed
 experts live in per-layer files streamed with `pread` into a bounded slot cache,
 and the resident weights are read through explicit offsets rather than by mapping
@@ -184,7 +184,7 @@ phone, not the ones to assume.
 **What is different on iOS, concretely.**
 
 - **No helper process.** The macOS app never loads a model in-process; it owns one
-  through a launchd-managed `NVMAIDecodeService`. iOS gives third-party apps no
+  through a launchd-managed `TinyTitanDecodeService`. iOS gives third-party apps no
   XPC service of that kind, so the app itself would own the model. That is not
   merely plumbing: the decode service is where cancellation, one-model-at-a-time
   and the outbox live today.
@@ -251,22 +251,22 @@ all because nothing is held whole.
 **Why it is very large.** This is a new architecture, not a new checkpoint, and
 several of its defining features have no counterpart in the codebase:
 
-- **A causal encoder *and* a decoder.** Every family NVMAI runs is a single
+- **A causal encoder *and* a decoder.** Every family TinyTitan runs is a single
   decoder stack with a mask per layer. A 20+20 split with different behaviour in
   each half is a new execution shape, new mask handling and new position
   semantics, not a config change.
-- **Asymmetric activation per phase.** NVMAI assumes one top-K per model; this
+- **Asymmetric activation per phase.** TinyTitan assumes one top-K per model; this
   activates 8B in prefill and 16B in decode, i.e. a different expert count per
   phase. The routing, the fetch planning and the slot cache all currently assume
   one K.
 - **384 routed experts with 6 active.** Within reach of the existing kernels,
   which are written for up to 512 experts, but the working-set and stride
   arithmetic would all need re-deriving and re-measuring.
-- **A KV scheme NVMAI does not have.** 890 bytes/token at 1M context is not
+- **A KV scheme TinyTitan does not have.** 890 bytes/token at 1M context is not
   FP16 KV and not the 4/8-bit group-64 quantization this project implements; it
   implies a different attention/KV design that would have to be read from the
   released implementation and then implemented.
-- **Multimodal by default.** Native vision, where NVMAI is deliberately text-only
+- **Multimodal by default.** Native vision, where TinyTitan is deliberately text-only
   and converts towers away.
 
 **What it would take.** Treat it as a project the size of the Qwen3.8-Flash-Next

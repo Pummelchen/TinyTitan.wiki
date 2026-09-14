@@ -1,8 +1,8 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Benchmarking Guide
 
-Use this guide for a small, reproducible NVMAI measurement. Do not compare a
+Use this guide for a small, reproducible TinyTitan measurement. Do not compare a
 result with another row unless the model, prompt, generated tokens, settings,
 and stop condition match.
 
@@ -15,7 +15,7 @@ and stop condition match.
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'NVMAIServer|NVMAIMac|NVMAIDecodeService|NVMAICLI|NVMAIPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Do not kill an existing process merely to run a benchmark. Build once:
@@ -45,7 +45,7 @@ command. Normal benchmark requests use the production policy: temperature
 overrides temperature with greedy generation to remove sampling variation:
 
 ```bash
-.build/release/NVMAICLI \
+.build/release/TinyTitanCLI \
   --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Explain what a mutex is and when you would use one." \
   --max-new 96 \
@@ -73,8 +73,8 @@ python3 benchmark/coder_cli_benchmark.py --round clients
 | `features` | direct OpenAI requests: the cache/fast/concise tracks plus Ornith MTP off/on | yes, and an MoE family |
 | `clients` | the launcher's client list and this harness's agreeing — binary, version, the launcher's own setup line, and the config this harness writes | **no** |
 
-The client list is not repeated here or in the harness: both read `NVMAI_CLIENTS`
-in `tools/nvmai_models.sh`. Four entries are **coder** clients the coder round
+The client list is not repeated here or in the harness: both read `TINYTITAN_CLIENTS`
+in `tools/tinytitan_models.sh`. Four entries are **coder** clients the coder round
 can prompt and score — `codex`, `claude`, `qwen`, `opencode` — and `zed` is an
 **editor** client: the launcher writes its provider config, and its CLI only
 opens windows and diffs files, so `--clients zed` is refused with a pointer to
@@ -101,7 +101,7 @@ answer; an exit code alone is not a quality result.
 
 Benchmarks select thinking explicitly and default it to off. To qualify the
 model's real binary reasoning branch, run the same command with
-`NVMAI_THINKING_MODE=on`. Ornith does not publish Low/Medium/High effort levels,
+`TINYTITAN_THINKING_MODE=on`. Ornith does not publish Low/Medium/High effort levels,
 so benchmark labels must remain `off` or `on`.
 
 To compare Concise Mode on real Python and Swift tool loops, plus a bounded
@@ -134,8 +134,8 @@ separate hidden inputs and source-contract checks decide the final pass. The
 four hidden outputs must all match to form the expected chained result.
 
 The harness uses conventional local virtual-environment paths by default. Set
-`NVMAI_BENCH_PYTHON_314`, `NVMAI_BENCH_TENSORFLOW_PYTHON`, or
-`NVMAI_BENCH_PYTORCH_PYTHON` to point to equivalent environments elsewhere.
+`TINYTITAN_BENCH_PYTHON_314`, `TINYTITAN_BENCH_TENSORFLOW_PYTHON`, or
+`TINYTITAN_BENCH_PYTORCH_PYTHON` to point to equivalent environments elsewhere.
 Compare full wall time only among passing cells; a faster public-only result
 that fails hidden validation is not a valid winner.
 

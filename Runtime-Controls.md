@@ -1,4 +1,4 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Runtime Controls
 
@@ -57,15 +57,15 @@ Examples:
 
 ```bash
 # Native context with the default 8-bit weights and KV cache
-.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Summarize this code" --max-context 262144
 
 # 1M YaRN with 4-bit KV; omit --max-context because 1M is the YaRN default
-.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Summarize this code" --rope-scaling yarn --kv-bits 4
 
 # Explicit 512K YaRN
-.build/release/NVMAICLI --model models/ornith-1.5_35B_A3B_8Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_8Bit \
   --prompt "Summarize this code" --rope-scaling yarn \
   --max-context 524288 --kv-bits 8
 ```
@@ -79,14 +79,14 @@ Examples:
 | Launcher RAM limit | `tools/server_launcher.sh --ram 1\|2\|4\|8\|16\|32` | Model default | Convenience tiers over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
-| Bounded expert I/O | `NVMAI_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
-| Parallel expert fills | `NVMAI_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
-| Decode expert execution | `NVMAI_DECODE_EXPERT_EXECUTION=hit-fixup|barrier` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path |
-| Expert I/O backend | `NVMAI_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
-| Sampler path | `NVMAI_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
-| MTP verify schedule | `NVMAI_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
-| ANE prefill | `NVMAI_PREFILL_ANE=off\|on` | `on` | Full-attention prefill on the Neural Engine from an exported sidecar, 2.31x prefill. Falls back to the GPU when no sidecar is present. Output is not byte-identical to the GPU path. Keep one model resident: the Core ML arenas evict the expert slot cache |
-| Speculative expert prefetch | `NVMAI_PREDICTIVE_PREFETCH=0\|1`, `NVMAI_PREFETCH_TOP_M=1…topK` | Per family (see below) | Reads the next layer's predicted experts during the current layer. Forces on or off in either direction |
+| Bounded expert I/O | `TINYTITAN_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
+| Parallel expert fills | `TINYTITAN_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
+| Decode expert execution | `TINYTITAN_DECODE_EXPERT_EXECUTION=hit-fixup|barrier` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path |
+| Expert I/O backend | `TINYTITAN_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
+| Sampler path | `TINYTITAN_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
+| MTP verify schedule | `TINYTITAN_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
+| ANE prefill | `TINYTITAN_PREFILL_ANE=off\|on` | `on` | Full-attention prefill on the Neural Engine from an exported sidecar, 2.31x prefill. Falls back to the GPU when no sidecar is present. Output is not byte-identical to the GPU path. Keep one model resident: the Core ML arenas evict the expert slot cache |
+| Speculative expert prefetch | `TINYTITAN_PREDICTIVE_PREFETCH=0\|1`, `TINYTITAN_PREFETCH_TOP_M=1…topK` | Per family (see below) | Reads the next layer's predicted experts during the current layer. Forces on or off in either direction |
 
 ### Per-family defaults
 
@@ -134,7 +134,7 @@ be evicted or reused early.
 | `--lazy-load` | Off | Defer model load until the first inference request |
 | `--idle-unload-seconds` | 0 | Unload after an idle period; implies lazy loading |
 
-Run `.build/release/NVMAIServer --help` for the complete accepted ranges.
+Run `.build/release/TinyTitanServer --help` for the complete accepted ranges.
 
 ## Answer modes
 
@@ -146,11 +146,11 @@ turn it off.
 | --- | --- |
 | Mac app | Concise toggle |
 | CLI | `--concise` |
-| Server | `NVMAI_CONCISE_MODE=1` |
+| Server | `TINYTITAN_CONCISE_MODE=1` |
 | Launcher | `default` selects standard responses; pass `concise` as the 4th argument to opt in |
 
 **Thinking mode** opens the model's reasoning branch. Thinking can add
-substantial output and wall time. Every NVMAI surface defaults to off.
+substantial output and wall time. Every TinyTitan surface defaults to off.
 
 What each family actually renders:
 
@@ -165,7 +165,7 @@ What each family actually renders:
 | CLI | `--thinking off|on`, plus `--reasoning-effort low|medium|xhigh` on a family that defines them |
 | Server | `--reasoning <off|on|minimal|low|medium|high|xhigh|max>`; the older `--thinking` and `--reasoning-effort` still work |
 | Launcher | `off`, `on`, or any level the chosen model lists |
-| Benchmarks | `NVMAI_THINKING_MODE=off|on` (default `off`) |
+| Benchmarks | `TINYTITAN_THINKING_MODE=off|on` (default `off`) |
 
 ### Reasoning requests are best-effort, never fatal
 

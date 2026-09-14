@@ -1,13 +1,13 @@
-<img src="assets/wordmark.svg" alt="NVMAI" height="34">
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
 
 # Features
 
-NVMAI is a native Swift 6 and Metal runtime for compatible Qwen-based MoE text
+TinyTitan is a native Swift 6 and Metal runtime for compatible Qwen-based MoE text
 models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 
 ## Core capabilities
 
-| Area | What NVMAI provides |
+| Area | What TinyTitan provides |
 | --- | --- |
 | Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit Qwen3.8-Flash-Next 125B-A6B and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads |
@@ -25,12 +25,12 @@ models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 - Text and function calls only; Ornith vision and audio input are not included.
 - One loaded model and one generated choice per server.
 - The local server has no remote authentication or TLS.
-- Tool calls are returned to the client; NVMAI never executes or authorizes
+- Tool calls are returned to the client; TinyTitan never executes or authorizes
   tools itself.
 - Native one-layer MTP speculative decoding is optional for Qwen and Ornith,
   target-verified, and experimental. It cannot be combined with YaRN. Current
   M3 measurements found no Ornith speed benefit, so it remains off by default.
-- Ornith and Qwen expose thinking as a binary chat-template switch. NVMAI does
+- Ornith and Qwen expose thinking as a binary chat-template switch. TinyTitan does
   not label prompt tricks as Low/Medium/High reasoning effort.
 
 Start with [Getting Started](Getting-Started), then use
