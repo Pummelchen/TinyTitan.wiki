@@ -1217,11 +1217,25 @@ documented in `docs/dsh-plugin-publication.md`:
 
 Readiness against the catalogue's checklist: `dsh.bundle` ✓, a `plugins/`
 subpackage (which its CI reads) ✓, the `repository` field ✓, 34 tests ✓, a repo
-older than a day ✓, and the npm name `dsh-tinytitan` unclaimed ✓. **Two gaps:** the
-`dsh-plugin` GitHub topic is not set on this repository, and no entry has been
-submitted. Remaining steps are decisions: `npm publish` (optional for listing),
-add the topic, open the one-file PR, and optionally add a `screenshots.json` to
-this repository.
+older than a day ✓, the `dsh-plugin` keyword ✓, and the npm name `dsh-tinytitan`
+unclaimed ✓. **Submitted 2026-09-14:** the `dsh-plugin` topic is set on the
+repository (it was the only topic there) and
+[PR #5094](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5094)
+adds the one data file — +6/−0, mergeable, fork kept level with `main`. Before
+opening it, the catalogue's own tooling was run against that fork:
+`validateEntries()` clean over 3,633 entries with the filename matching
+`slugFor(url)`, `generate-readme.mjs` regenerating the entry into both READMEs,
+`awesome-lint` at **79 warnings / 0 errors — identical to a pristine `main`
+checkout** (a first run in the fork clone showed an extra `awesome-github` error
+that came from that clone's remote layout, not the entry), `added-dates.test.mjs`
+3 passed, and `build-site.mjs` producing **3,633 rows × 2 locales** with detail
+pages at `docs/p/Pummelchen/TinyTitan--plugins-dsh-tinytitan/` and sitemap entries
+in both locales. One trap came out of it: **`build-site.mjs` parses the generated
+READMEs, not `data/plugins/*.yml`**, so a yml-only submission builds a site
+missing its own entry until `pr-check.yml`'s regeneration step is replicated — a
+local row count one below `readEntries()` is that, not a dropped entry. What
+remains: `npm publish` (optional for listing, and the operator's npm account) and
+the catalogue maintainer's review, plus an optional `screenshots.json`.
 
 ### The `thread-sanitizer` gate is intermittent
 
