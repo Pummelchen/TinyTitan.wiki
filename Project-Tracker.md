@@ -103,6 +103,39 @@ machine against the same tree (`swift build -c release` with 0 warnings,
 Markdown link check). That is weaker than a green CI run, and it is recorded as
 such rather than presented as one.
 
+### CI was red: the Metal RoPE was asserted bit-identical to a CPU reference
+
+**2026-09-14.** The first CI run to actually execute in this repository for some
+time failed on both jobs (`test` and `thread-sanitizer`), and it failed on one
+test: `YaRNRoPETests.scalarKernelMatchesCPUAtExtendedPositions`, at the two
+extended positions it exists to cover.
+
+`#expect(actual == expected)` demanded **bit-identical** fp16 between a Metal
+kernel and a CPU reference. Both evaluate `cos`/`sin` at about 145 radians —
+position 524287 times that pair's inverse frequency — Metal through its fast
+transcendentals and the reference through libm, so the argument reduction
+differs. Measured on the GitHub `macos-26` runner: the largest differing
+component was `0.3416` against `0.3247` (about 0.017 of full scale) at 524287 and
+`0.3196` against `0.3071` at 1048575. On this M3 the same cases agree exactly,
+which is why four local suite runs passed and CI did not.
+
+Bit-exactness against a CPU reference is not a property of the kernel, and this
+project already treats GPU-family numerics as machine-specific — the SCOPE note
+in `tools/golden-baseline.sh` says a baseline is valid for one (machine, build,
+model) triple, and `chunkedPrefillMatchesScalarYaRN` (two Metal paths, not Metal
+against the CPU) stayed exact throughout.
+
+**Fix:** the assertion bounds the worst component deviation at 2% of full scale
+and names the index and value when it fails (`e4837c7`). It still catches a wrong
+rotation — a swapped pair, a sign error or a wrong partial-rotary split moves a
+component by O(full scale) — and **runtime numerics were not touched**, because
+changing the kernel would invalidate the machine-bound golden baselines and needs
+its own deliberate re-capture.
+
+Worth carrying: a test that asserts bit-identity across a GPU/CPU boundary is a
+latent CI failure that only shows up on hardware you do not develop on. The
+suite is otherwise green on both machines.
+
 ### The CPU models: which engine, and which thinking levels
 
 **2026-09-11.** The three dense Qwen 3.5 models -- 2B, 4B and 9B, each at 4 and
