@@ -121,10 +121,15 @@ every question:
    rather than mapped to a neighbour, and a client can still switch it per
    request with `reasoning_effort`.
 6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
-   model's own measured profile (the default). A CPU model has no
-   routed-expert cache, so it does not ask: the step is skipped, and `--ram`,
-   `--kv`, `--context` and `--yarn` are reported as not applying rather than
-   passed along or dropped in silence.
+   model's own measured profile (the default). Either way the budget is capped
+   at **half of the Mac's physical memory** — the cache is wired, so it cannot
+   be paged out and macOS, the KV cache, the prompt cache and everything else
+   the person is running have to fit beside it. On a 24 GB Mac that is 12 GB, on
+   a 16 GB Mac 8 GB, on an 8 GB Mac 4 GB; a larger `--ram` is reported and
+   reduced rather than passed on, and the runtime applies the same ceiling to
+   the profile's own value. A CPU model has no routed-expert cache, so it does
+   not ask: the step is skipped, and `--ram`, `--kv`, `--context` and `--yarn`
+   are reported as not applying rather than passed along or dropped in silence.
 
 The same choices can be passed positionally or as flags:
 
