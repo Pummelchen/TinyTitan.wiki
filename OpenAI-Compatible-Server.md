@@ -84,12 +84,19 @@ See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 | `GET /v1/models` | Lists the base model and its `-fast` alias |
 | `POST /v1/chat/completions` | Chat Completions, JSON or SSE streaming |
 | `POST /v1/responses` | Responses API, JSON or SSE streaming |
+| `POST /v1/messages` | Anthropic Messages, JSON or SSE streaming; selected by the `anthropic-version` header |
+| `POST /v1/messages/count_tokens` | Anthropic token counting; never generates |
 | `POST /v1/models/unload` | Releases a dynamically managed model |
 
 The server supports system, developer, user, assistant, and tool messages;
 sampling controls; stop strings; seeds; usage reporting; and function tools.
 It does not provide embeddings, multimodal input, legacy Completions, model
 switching, batching, log probabilities, or structured-output enforcement.
+Thinking is a per-request control on all three surfaces — `reasoning_effort`
+on the OpenAI ones, `thinking` on the Messages API — so a session may think on
+one turn and answer directly on the next; the thoughts come back as
+`reasoning_content` (OpenAI) and as a `thinking` block with an empty signature
+(Messages).
 
 ## Launcher
 
@@ -124,7 +131,11 @@ every question:
    answer) and `on` (reason before answering); Qwen3.8-Flash-Next renders
    `off, low, medium, xhigh`. A level the model does not define is refused
    rather than mapped to a neighbour, and a client can still switch it per
-   request with `reasoning_effort`.
+   request — `reasoning_effort` (or `chat_template_kwargs`) on the OpenAI
+   surfaces, `thinking` on the Messages API, where `disabled` is a real off and
+   an enabled block's `budget_tokens` picks the rung (`<4096` low, `<16384`
+   medium, else `xhigh`). The level travels into generation, so a client may
+   think on one turn and answer directly on the next.
 6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
    model's own measured profile (the default). The question is built around
    **40% of the Mac's physical memory** — the cache is wired, so it cannot be
