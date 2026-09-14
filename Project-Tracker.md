@@ -71,6 +71,38 @@ Release were **claims broader or more specific than the code** — a guard descr
 as covering more than it read, and a number copied from the wrong run. Both were
 caught by testing the claim rather than trusting it.
 
+### Code scanning never analysed the Swift runtime
+
+**2026-09-14.** The repository's CodeQL *default setup* covered `actions`,
+`c-cpp` and `python` — and not `swift`, which is **5.1 MB of the tree** against
+0.8 MB of Python, 356 KB of Metal and 30 KB of C. The product is almost entirely
+Swift, so the runtime has never been code-scanned since default setup was
+configured on 2026-08-17. Open alerts were zero on both code scanning and
+Dependabot, which is exactly why the gap was invisible: nothing was looking.
+
+CodeQL does support Swift, so it is not a platform limit. Enabling it in default
+setup was tried and does work — an analysis ran on `macos-26-arm64` and its
+autobuild invoked `swift build` — but it was still compiling after 13 minutes,
+and default setup runs on **every push**. That puts a 15–25 minute macOS job in
+front of the compile, lint, test and link gates that actually block a merge, on
+the same shared runner pool.
+
+**Decision (the operator's):** Swift is analysed by an advanced-setup workflow
+instead — `.github/workflows/codeql-swift.yml`, weekly (Mondays 04:17 UTC) and on
+demand, on `macos-26`, with an explicit `swift build -c release` between `init`
+and `analyze`, and deliberately **no** `push`/`pull_request` trigger. Default
+setup keeps the other three languages.
+
+**How to read the Actions tab honestly.** Every CI run for the 5.4 commits shows
+`cancelled` with the jobs never started: the concurrency rule cancels the
+previous push's run, and the last one was cancelled while queued. So **the
+Actions CI workflow has not executed for any commit in this session**, and the
+evidence behind the 5.4 release is local — the same gates were run on this
+machine against the same tree (`swift build -c release` with 0 warnings,
+`tools/lint.sh` clean, `swift test --no-parallel` 1470 tests in 228 suites, the
+Markdown link check). That is weaker than a green CI run, and it is recorded as
+such rather than presented as one.
+
 ### The CPU models: which engine, and which thinking levels
 
 **2026-09-11.** The three dense Qwen 3.5 models -- 2B, 4B and 9B, each at 4 and
