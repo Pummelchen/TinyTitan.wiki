@@ -226,6 +226,49 @@ Set any API key required by the client, for example
 `OPENAI_API_KEY=local`. The CLI launcher writes isolated Codex and Qwen Code
 configurations automatically; it does not replace their normal config homes.
 
+DeepSeek Harness is not a launcher entry: it reaches the server through its own
+`llm-pi-ai` provider route, with no plugin. The section below is
+`$DSH_HOME/settings.yaml` (hot-reloaded, or written by the Models page); the
+port is the one the server was started on — 8083 here to match this page, 8080
+by the launcher's default.
+
+```yaml
+llm-pi-ai:
+  providers:
+    nvmai:
+      displayName: NVMAI
+      api: openai-completions
+      baseURL: http://127.0.0.1:8083/v1
+      headers:
+        authorization: Bearer nvmai-local   # pi-ai refuses a keyless route; the server has no auth
+      reasoning: medium                      # level for calls that name none (compaction, session titles)
+      streamIdleTimeoutMs: 3600000           # a cold local prefill outlives pi-ai's five-minute default
+      models:
+        - id: qwen3.8-flash-next_4-Bit       # exactly what GET /v1/models lists
+          contextWindow: 262144              # the launcher's "context=" value
+          maxTokens: 32768
+          reasoningEfforts:
+            off:
+            low: low
+            medium: medium
+            xhigh: xhigh                     # what the Qwen3.8 template renders (default xhigh)
+          compat:
+            supportsDeveloperRole: false     # without it the Qwen template rejects `developer` with a 500
+            thinkingFormat: chat-template    # the only place NVMAI reads enable_thinking; pi-ai's `qwen` format sends it top-level
+            chatTemplateKwargs:
+              enable_thinking: { $var: thinking.enabled }
+              reasoning_effort: { $var: thinking.effort }
+            maxTokensField: max_tokens
+            supportsUsageInStreaming: true
+```
+
+Verified 2026-09-14 against `qwen3.8-flash-next_4-Bit` started with
+`tools/server_launcher.sh --client server --model qwen38 --bits 4`: thinking off
+and on per request against a server loaded either way, thoughts returned as
+reasoning, and `completion_tokens_details.reasoning_tokens` in the usage. KAT is
+the binary-thinking family, so its route declares `off:` plus one level mapped
+to `on`.
+
 ## Base model or fast alias
 
 Use the selected model's base ID for coding agents and tool loops. Append

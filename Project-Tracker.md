@@ -22,6 +22,7 @@ the launcher mandate for the benchmark scripts.
 
 | | |
 | --- | --- |
+| **DeepSeek Harness reaches NVMAI natively; the QoL plugin is gone** | **2026-09-14.** The `dsh-qwen38-local-qol` bundle existed because the harness had no adapter for the local line: per-request thinking budgets, a compaction path that forces thinking off, and a settings tab. The server-side piece it depended on — `chat_template_kwargs.enable_thinking` — landed in `0739ccf`, so the harness's own `llm-pi-ai` route now covers the wire: `thinkingFormat: chat-template` puts `enable_thinking` and `reasoning_effort` inside `chat_template_kwargs` (pi-ai's `qwen` format sends the switch top-level, where NVMAI ignores it), and `compat.supportsDeveloperRole: false` is required because the Qwen template rejects the `developer` role pi-ai sends once a model reasons. Verified on `qwen3.8-flash-next_4-Bit` loaded with thinking off: a direct wire probe (kwargs off ⇒ 0 reasoning characters and `reasoning_tokens: 0`; kwargs on at `medium`/`xhigh` ⇒ 25/33 reasoning tokens), then three `dsh --profile headless` turns — thinking off, thinking on per request against a server loaded off, and the route served from `$DSH_HOME/settings.yaml` — each answering exactly the asked string with the thoughts streamed as reasoning. The plugin was then removed from `~/.dsh/profiles/web/package.json` and the generated `qwen38` preset's compaction row replaced with the stock `@deepseek-ai/dsh-compaction-basic` at `maxTokens: 32768`. One plugin behavior has no native equivalent and stays open: `compaction-basic` sends `purpose: 'compaction'` but names no effort, and `dsh-llm` fills in the route's `reasoning` default, so auxiliary calls think unless that default is `off`. Also measured: `dsh-llm-pi-ai`'s `mapUsage` folds pi-ai's `reasoning` count into `outputTokens`, so the harness meter carries no separate `reasoningTokens` on this route even though the server reports it. |
 | **The six dense Qwen 3.5 installs now have golden baselines** | **2026-09-14** (`a5b9ae2`). They were the one supported shape a release never verified: `benchmark/golden/` held ten files, all for the MoE families, so the dense 2B/4B/9B had no target at all and were declared in `NON_GOLDEN_INSTALLS` because there was nothing to check them against. Found by the new coverage guard on its first real dry run. All six were captured while the installs were present — targets `qwen35-{2b,4b,9b}-{4,8}`, each re-checked byte-identical, each answer 400–425 characters of coherent prose rather than an empty capture — and the six left `NON_GOLDEN_INSTALLS`, which now holds only the MTP sidecar. The gate checks **ten** baselines here (four MoE plus six dense) and reports the six absent families as not checked, unchanged. Recorded with it: a baseline can only be captured while its model is installed, so the checked set moves with whatever is in `models/`, and a stored baseline is never deleted because its model is currently absent. |
 | **The release gate verifies only what is installed, and never fetches a model** | **2026-09-14** (`c35d17d`, `b1b89bf`, `774f455`, `759da43`, `df12310`, released as **5.4**). `models/` is kept below the full supported set on purpose, so `tools/release.sh` now says what it could not check instead of skipping in silence: it prints every golden target absent from `models/` (and every explicit skip), `--publish` refuses to publish unless the release notes name all of them, an installed model that no `check_golden` line covers is a hard error unless declared in `NON_GOLDEN_INSTALLS` with a reason, and the phase fingerprints the install set under
 `models/` before and after — every top-level entry by name, type, size and mtime,
@@ -1167,6 +1168,27 @@ operator's deliberate set (see the 5.3/5.4 entry below).
 ---
 
 ## 2. Planned work
+
+### The Chat Completions surface rejects the `developer` role
+
+**2026-09-14 — found by pointing a harness at the server, not by reading it.**
+A `developer` message — the OpenAI role that replaced `system` — sent to
+`/v1/chat/completions` fails with HTTP 500 `internal_error`; the server's log
+line is `Jinja.TemplateException("Unexpected message role.")`. Reproduced twice:
+first from a real pi-ai route, where the role is auto-detected as supported for
+a custom URL and is sent only once the model reasons, then directly with `curl`
+beside a `system` control that answered 200. The role is parsed and validated
+like `system` (`OpenAIModels.swift:836`, "leading guidance") but reaches the
+template as its own raw value (`Tokenizer.swift:640`), and the installed Qwen
+templates define only `system`/`user`/`assistant`/`tool` (the `else` branch of
+`tokenizer/chat_template.jinja` is the raise). The Responses surface is
+unaffected — it merges `developer` items into the leading system message
+(`ResponsesAPIModels.swift:314`) — which is why Codex, the client that sends
+them, never hit it. `docs/server-api.md` claimed the role on the Chat Completions
+surface and now states the failure instead. The fix is to read `developer` as
+`system` there, as the spec and the Responses path already do; it is not
+implemented. A client can work around it today (pi-ai:
+`compat.supportsDeveloperRole: false`).
 
 **The dense-GPU item that used to open this section is closed** — the dense
 Qwen 3.5 models run on both engines now, and the engine is a per-request
