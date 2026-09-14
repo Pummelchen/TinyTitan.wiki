@@ -17,6 +17,7 @@ unmeasured says so.
 
 | | |
 | --- | --- |
+| **The six dense Qwen 3.5 installs now have golden baselines** | **2026-09-14** (`a5b9ae2`). They were the one supported shape a release never verified: `benchmark/golden/` held ten files, all for the MoE families, so the dense 2B/4B/9B had no target at all and were declared in `NON_GOLDEN_INSTALLS` because there was nothing to check them against. Found by the new coverage guard on its first real dry run. All six were captured while the installs were present — targets `qwen35-{2b,4b,9b}-{4,8}`, each re-checked byte-identical, each answer 400–425 characters of coherent prose rather than an empty capture — and the six left `NON_GOLDEN_INSTALLS`, which now holds only the MTP sidecar. The gate checks **ten** baselines here (four MoE plus six dense) and reports the six absent families as not checked, unchanged. Recorded with it: a baseline can only be captured while its model is installed, so the checked set moves with whatever is in `models/`, and a stored baseline is never deleted because its model is currently absent. |
 | **The release gate verifies only what is installed, and never fetches a model** | **2026-09-14** (`c35d17d`, `b1b89bf`, `774f455`, `759da43`, `df12310`, released as **5.4**). `models/` is kept below the full supported set on purpose, so `tools/release.sh` now says what it could not check instead of skipping in silence: it prints every golden target absent from `models/` (and every explicit skip), `--publish` refuses to publish unless the release notes name all of them, an installed model that no `check_golden` line covers is a hard error unless declared in `NON_GOLDEN_INSTALLS` with a reason, and the phase fingerprints the install set under
 `models/` before and after — every top-level entry by name, type, size and mtime,
 plus every receipt's bytes — and fails if any of it changed, so a gate can no
@@ -1200,33 +1201,30 @@ download, conversion or re-install as a way to make a gate pass.
 
 ### The six dense installs have no golden baseline
 
-**Found 2026-09-14 by the new coverage guard, on its first real dry run.** The
-guard errors on an installed model that no `check_golden` line covers, and it
-immediately failed on `models/qwen3.5_2B_4Bit`. The cause is not an oversight in
-the list: `benchmark/golden/` holds **ten** files, and they cover the five MoE
-families (Ornith 1.5, Qwen 3.6, Qwen-AgentWorld, Qwen3.8-Flash-Next and KAT) at
-4- and 8-bit. **There has never been a stored baseline for the dense Qwen 3.5
-2B/4B/9B at either width.**
+**Found 2026-09-14 by the new coverage guard on its first real dry run; closed
+the same day.** Kept here as the record of how it was found.
 
-The consequence is worth stating plainly: a release runs the golden gate over
-every installed MoE target and verifies **none** of the dense installs. What does
-cover them is a different, opt-in check — `NVMAI_DENSE_EQUIV` /
-`NVMAI_DENSE_GPU_EQUIV`, which compare `.gturbo` against the source snapshot and
-the CPU engine against the GPU engine and require identical logits — and the
-release gate does not run it. So the dense path is verified when someone runs
-those tests deliberately and **not** verified by a release.
+The guard errors on an installed model that no `check_golden` line covers, and it
+immediately failed on `models/qwen3.5_2B_4Bit`. The cause was not an oversight in
+the list: `benchmark/golden/` held **ten** files, all for the five MoE families,
+and there had never been a stored baseline for the dense Qwen 3.5 2B/4B/9B at
+either width. So a release verified **none** of the dense installs — the opt-in
+`NVMAI_DENSE_EQUIV` / `NVMAI_DENSE_GPU_EQUIV` tests were the only things that
+touched them, and the release gate does not run those.
 
-Recorded rather than papered over; `NON_GOLDEN_INSTALLS` in `tools/release.sh`
-names the six so the guard stays meaningful for genuinely forgotten models, and
-the 5.4 notes say in `### Verification` that the dense installs are not
-golden-checked.
+**Closed** by capturing all six while the installs were present
+(`a5b9ae2`): targets `qwen35-{2b,4b,9b}-{4,8}` in `tools/golden-baseline.sh` and
+in `release.sh`'s `check_golden`, the six removed from `NON_GOLDEN_INSTALLS`
+(which now holds only the MTP sidecar), and six stored baselines each re-checked
+byte-identical. The gate now checks ten baselines on this machine: four MoE plus
+six dense.
 
-**To close it:** capture a golden per dense install (six files) into
-`benchmark/golden/`, add the targets to `tools/golden-baseline.sh` and to
-`release.sh`'s `check_golden`, then remove the six from `NON_GOLDEN_INSTALLS`.
-That is a model run each and a deliberate new baseline, not a re-capture to hide
-a mismatch — follow `docs/adding-a-model.md` §4. The GPU-versus-CPU equivalence
-tests are the natural acceptance evidence for the capture.
+**The constraint that made this urgent, and that governs it from here:** a
+baseline can only be captured while its model is installed, and `models/` is
+pruned for disk. The checked set therefore moves with whatever is on the machine
+— a target with no install is reported as *not checked* and named in the release
+notes, and its stored file stays in the repository for whenever the install
+returns. Never delete a stored baseline because its model is currently absent.
 
 ### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed, then the ordering bug the install exposed
 
