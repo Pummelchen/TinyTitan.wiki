@@ -244,10 +244,21 @@ Set any API key required by the client, for example
 configurations automatically; it does not replace their normal config homes.
 
 DeepSeek Harness is not a launcher entry: it reaches the server through its own
-`llm-pi-ai` provider route, with no plugin. The section below is
-`$DSH_HOME/settings.yaml` (hot-reloaded, or written by the Models page); the
-port is the one the server was started on — 8083 here to match this page, 8080
-by the launcher's default.
+`llm-pi-ai` provider route. **Do not hand-write that route:** this checkout
+generates it from the installs it has —
+
+```bash
+tools/dsh_route.sh                 # print the block
+tools/dsh_route.sh --write         # replace the llm-pi-ai section in ~/.dsh/settings.yaml
+tools/dsh_route.sh --models qwen38 --reasoning off --write
+```
+
+It reads the server's own catalog (or `NVMAI_CATALOG_JSON`), so the picker
+follows `models/` — served ids, each template's thinking levels, and the three
+switches that are easy to get wrong by hand. `plugins/dsh-nvmai/` does the same
+at DSH boot and additionally mounts a compaction backend that forces thinking
+off for the auxiliary calls. What it writes, for reference, looks like this
+(port 8083 to match this page; 8080 by the launcher's default):
 
 ```yaml
 llm-pi-ai:
@@ -270,7 +281,6 @@ llm-pi-ai:
             medium: medium
             xhigh: xhigh                     # what the Qwen3.8 template renders (default xhigh)
           compat:
-            supportsDeveloperRole: false     # optional since the server renders `developer` as `system`; keeps the wire identical to a system prompt
             thinkingFormat: chat-template    # the only place NVMAI reads enable_thinking; pi-ai's `qwen` format sends it top-level
             chatTemplateKwargs:
               enable_thinking: { $var: thinking.enabled }
@@ -278,6 +288,9 @@ llm-pi-ai:
             maxTokensField: max_tokens
             supportsUsageInStreaming: true
 ```
+
+`supportsDeveloperRole: false` is no longer needed — the server serves
+`developer` as `system` — but a route may keep it to send the identical wire.
 
 Verified 2026-09-14 against `qwen3.8-flash-next_4-Bit` started with
 `tools/server_launcher.sh --client server --model qwen38 --bits 4`: thinking off
