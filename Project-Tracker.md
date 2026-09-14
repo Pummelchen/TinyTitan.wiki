@@ -11,7 +11,9 @@ ships today; nothing here is a promise, a roadmap commitment, or a supported
 feature. Every claim carries the measurement it came from, and anything
 unmeasured says so.
 
-**Current handover:** `docs/handover-post-5.4.md` in the checkout. It starts with
+**Current handover:** `docs/handover-tinytitan.md` in the checkout — the only one,
+after the three earlier handovers were deleted on 2026-09-14 so nothing competes
+with it. It starts with
 the prompt for the next session, and carries the rules a gate or a harness has to
 follow — installed-models-only verification, when a baseline can be captured, and
 the launcher mandate for the benchmark scripts.
@@ -79,8 +81,9 @@ found four things the lead had missed, which is the point of running it:
   (`ARCHIVE_BYTES_PENDING`), `--publish` refuses to publish unless the notes carry
   the placeholder or the real value, and the published body was corrected in
   place.
-- One `## New in 5.` survives in `docs/handover-dropbox-exit.md`, inside a file
-  headed "Superseded": historical text, kept deliberately.
+- One `## New in 5.` callout survived for a while in a handover document; both
+  it and the handover are gone now, and the rule stands: an announcement belongs
+  in this Changelog, not in the README or a handover.
 
 The lesson worth keeping: both defects that reached a dry run or a published
 Release were **claims broader or more specific than the code** — a guard described
@@ -1594,9 +1597,11 @@ inherited limitations of the platform KAT is joining, not regressions -- and
 neither is measured yet, so neither is claimed to be harmless. The
 `qwen3_coder` tool-call dialect also remains unchecked against real output.
 
-The next session's brief -- what is verified, the receipt loop after a move,
-the conversion and its checks, the disk decision and the traps -- is
-`docs/handover-kat-coder.md` in the repository.
+The brief that covered this work -- what is verified, the receipt loop after a
+move, the conversion and its checks, the disk decision and the traps -- lived in
+a KAT-era handover document. Those handovers were deleted on 2026-09-14 and the
+traps that still bite were folded into `docs/handover-tinytitan.md`, which is the
+one current brief.
 
 **Disk is the constraint on the 8-bit build, and it is arithmetic now, not an
 estimate.** The volume holds 473 GB of installs with 70 GB free. Both builds run
