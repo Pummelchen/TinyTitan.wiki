@@ -22,6 +22,19 @@ space.
 | KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Supported; same answers, slower |
 | Qwen 3.5 2B / 4B / 9B | about 1.3–9.5 GB | 4-bit and 8-bit; GPU by default, CPU on request |
 
+> [!NOTE]
+> The dense Qwen 3.5 **2B** is a light worker, not a small agent. Measured: it
+> got a two-part instruction (copy a six-character code, add two three-digit
+> numbers) wrong — or dropped the code — in three to five of eight attempts with
+> thinking off, and six of eight at the model's own sampling. Thinking does not
+> fix it: at 8-bit with thinking on it answered five of eight but took 42 to 253
+> seconds per reply and produced nothing at all on the other three, spending the
+> whole budget inside the reasoning block (with thinking off those answers took
+> about three seconds). Decoded greedily it never answers with thinking on —
+> that path loops until the budget runs out. Use it for chat, summaries and
+> recall beside a larger model; use a 4B/9B, or a 35B for real work, when the
+> output has to be right.
+
 Before loading a model, confirm that memory pressure is acceptable and no
 other local-model process is running:
 
