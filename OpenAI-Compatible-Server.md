@@ -301,6 +301,7 @@ llm-pi-ai:
       streamIdleTimeoutMs: 3600000           # a cold local prefill outlives pi-ai's five-minute default
       models:
         - id: qwen3.8-flash-next_4-Bit       # exactly what GET /v1/models lists
+          name: Qwen 3.8 Flash Next 125B-A6B (4-bit)   # what the picker shows; the width is part of it
           contextWindow: 262144              # the launcher's "context=" value
           maxTokens: 32768
           reasoningEfforts:
