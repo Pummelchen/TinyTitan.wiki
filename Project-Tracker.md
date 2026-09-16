@@ -779,6 +779,22 @@ scheduler — but **0.4–0.7x of the gap remains unaccounted for**.
 
 Each of these produced a confident wrong conclusion at least once.
 
+- **`find` does not follow a symlink given as its own starting point, and a
+  release shipped without its resources because of it.** `release.sh` staged the
+  products with `cp "$BIN/$product"` and the bundles with `find "$BIN" -maxdepth
+  1 -name '*.bundle'`. Both are correct as written — except that this toolchain's
+  `$SCRATCH/release` is a symlink to `out/Products/Release`, which `cp` follows
+  and `find` does not. The bundle copy matched nothing, no gate noticed (nothing
+  asserted the archive's *contents*), and the 5.6 release was published with six
+  executables and no `TinyTitan_TinyTitan.bundle`: every downloaded binary died
+  with `Fatal error: unable to find bundle named TinyTitan_TinyTitan` on the first
+  model load. The script now resolves the products directory physically, refuses
+  to stage without that bundle, and greps the finished archive for it. **The rule
+  this cost a release to learn: after publishing, download the artifact and run
+  it from a clean directory.** Every gate in the runbook passed while the
+  published binaries were unusable; the asset was repaired from the same tagged
+  build, without moving the published tag.
+
 - **Renaming the checkout folder invalidates more than the model receipts.**
   `.build`'s *debug* half is compiled against absolute paths, and after
   `Downloads/NVMAI` → `Downloads/TinyTitan` it held 7,312 files naming the old
