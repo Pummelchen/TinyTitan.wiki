@@ -143,23 +143,26 @@ one rather than guessed:
 - **`allowed_tools`.** A hard constraint that narrows which tools may actually be
   invoked without mutating `tools` (deliberately, to preserve prompt/schema
   cacheability). The spec requires servers to enforce it.
-- **WebSocket transport** (added 2026-04-24) at the same `/v1/responses`
-  resource: `type: "response.create"` turns, one in-flight response per
-  connection, a 60-minute connection limit, connection-local continuation for
-  `store=false`, and a `/responses/compact` endpoint. Optional for servers, and
-  clearly a separate phase of work.
 
 **What it would take.** Phase 1 is a conformance audit against the acceptance
 tests for the HTTP/SSE surface and the event model, which is bounded and
 testable. Phase 2 is the stateful half — `previous_response_id`, `store`,
 compaction — which touches the memory layer and the prompt cache and is a real
-design job. Phase 3 is the WebSocket transport, which TinyTitan's NIO server does not
-currently speak.
+design job. There is no Phase 3: the WebSocket transport is out of scope by
+decision, below.
 
 **Open questions.** How much of `previous_response_id` TinyTitan can serve from the
-existing prompt cache rather than by persisting responses. Whether to advertise
-the WebSocket transport at all, given the server is loopback-only and one model
-is resident.
+existing prompt cache rather than by persisting responses.
+
+**Out of scope: the WebSocket transport.** The spec added it (2026-04-24) as an
+optional transport for servers, and TinyTitan will not implement it. The server is
+loopback-only with one resident model, so a persistent socket buys no reach; the
+same event model already travels over HTTP and SSE; and the continuity the
+transport would add — continuing a turn without resending and re-prefilling the
+context — is what the prompt cache already does. The conformance record keeps the
+seven suite tests that exercise it, recorded as the suite reported them and
+excluded from the score, so the decision is visible rather than a gap that keeps
+being re-litigated.
 
 **First step.** Run the spec's acceptance tests against a served model and
 publish the list of failures. A named gap list is worth more than an estimate.
