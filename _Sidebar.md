@@ -4,6 +4,7 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Cookbook](Cookbook)
 - [Features](Features)
 
 **Use TinyTitan**

@@ -4,9 +4,7 @@
 
 Four things people have asked for, with what each would actually take. This page
 is **aspirational, not a commitment** — nothing here is promised, scheduled, or
-supported today. Work that is real lives in the [Project Tracker](Project-Tracker);
-the audit that produced the current bug list is in the repository at
-`docs/audit-2026-09-11-findings.md`.
+supported today. Work that is real lives in the [Project Tracker](Project-Tracker).
 
 | Item | Size of the job | Builds on |
 | --- | --- | --- |

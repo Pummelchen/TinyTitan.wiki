@@ -134,7 +134,7 @@ the history it records.
   router write on Qwen3.8-Flash-Next, a prompt-cache restore that left the
   sparse indexer holding the previous conversation's keys, and a fused kernel
   that could never be built, so every measurement of that path had measured the
-  unfused one. Register: `docs/audit-2026-09-11-findings.md`.
+  unfused one.
 - **Watchdogs, off by default:** `NVMAI_WATCHDOGS=1` watches for a repetition
   loop, a stall, a stub answer and a ping-pong turn, and names which of them may
   stop a generation rather than only report it.

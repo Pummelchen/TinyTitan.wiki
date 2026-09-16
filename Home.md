@@ -22,25 +22,48 @@ OpenAI-compatible server.
 
 ## Start here
 
-1. Check the requirements and install a model with [Getting Started](Getting-Started).
-2. Run a local prompt with `TinyTitanCLI` or launch `TinyTitanMac`.
-3. To connect Codex, Qwen Code, OpenCode, or another client, use the
-   [local server guide](OpenAI-Compatible-Server).
-4. Start with 8-bit, standard responses, and Thinking off; change one control
-   at a time with [Runtime Controls](Runtime-Controls).
+**Nothing installed yet?** [Getting Started](Getting-Started) checks the Mac,
+builds, and installs a model. It is the only page you have to read in order.
+
+**Already have a model?** Three commands get you an answer:
+
+```bash
+tools/install_models.sh                                     # what is installed
+.build/release/TinyTitanCLI --model models/qwen3.5_2B_4Bit \
+  --prompt "The capital of France is" --max-new 32 --temperature 0
+tools/server_launcher.sh --client codex --model qwen38 --bits 4   # API + Codex
+```
+
+Generated text goes to stdout and timing to stderr, so a pipeline sees only the
+answer. [Cookbook](Cookbook) has a copy-paste recipe for each common task —
+serving the API, connecting a client, JSON output, memory, long context, the CPU
+engine, repairing a moved model — and says what you should see.
+
+Then, in this order:
+
+1. [Getting Started](Getting-Started) — requirements, install, first run.
+2. [Cookbook](Cookbook) — the task you are trying to do right now.
+3. Start with 8-bit, standard responses, and Thinking off; change one control at
+   a time with [Runtime Controls](Runtime-Controls).
 
 ## Guides
 
 | Goal | Page |
 | --- | --- |
 | Install and run TinyTitan | [Getting Started](Getting-Started) |
+| Do a specific task, with commands | [Cookbook](Cookbook) |
 | See supported capabilities | [Features](Features) |
 | Start the API or a coding CLI | [Local Server](OpenAI-Compatible-Server) |
 | Choose context, sampling, and memory settings | [Runtime Controls](Runtime-Controls) |
+| Solve common problems | [FAQ](FAQ) |
 | Understand the runtime | [System Design](System-Design) |
 | Read or reproduce measurements | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
-| Solve common problems | [FAQ](FAQ) |
 | Review releases | [Changelog](Changelog) |
+
+The **Engineering** and **Project** sections in the navigation are for people
+building on or contributing to TinyTitan — deep-dive articles, the project
+tracker and the roadmap. Nothing there is needed to use it, and nothing in them
+is a promise or a supported feature.
 
 ## Requirements
 
