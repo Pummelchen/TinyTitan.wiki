@@ -11,7 +11,7 @@ complete source changes and assets.
 
 ## 5.6 — the three reported bugs, and an ANE answer of "no"
 
-**Released 2026-09-16.** The prebuilt binaries and their checksum are on the
+**Released 2026-09-17.** The prebuilt binaries and their checksum are on the
 [release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.6).
 
 - **The app can change models.** **Model → Change Model** now lists every
