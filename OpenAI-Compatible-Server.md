@@ -84,6 +84,7 @@ See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 | `GET /v1/models` | Lists the served model(s): the one model, or every install under `--models-dir` (plus `<id>@cpu` where a second engine is a real choice). The `-fast` alias is accepted but not listed |
 | `POST /v1/chat/completions` | Chat Completions, JSON or SSE streaming |
 | `POST /v1/responses` | Responses API, JSON or SSE streaming |
+| `POST /v1/responses/compact` | Compaction: a conversation in, a compacted input window out, which the next response takes as its base `input` |
 | `POST /v1/messages` | Anthropic Messages, JSON or SSE streaming; selected by the `anthropic-version` header |
 | `POST /v1/messages/count_tokens` | Anthropic token counting; never generates |
 | `POST /v1/models/unload` | Releases a dynamically managed model |
