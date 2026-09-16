@@ -151,6 +151,15 @@ compaction — which touches the memory layer and the prompt cache and is a real
 design job. There is no Phase 3: the WebSocket transport is out of scope by
 decision, below.
 
+**In progress: `/v1/responses/compact`.** The piece being built now. `POST` a long
+conversation and it returns one opaque state item that stands in for that history
+while preserving the system prompt, attachments and the core reasoning, so the
+next turn sends that item instead of the whole transcript — which is what keeps a
+long session affordable to continue. The first pieces are in the tree already:
+compaction runs today for DeepSeek Harness, Items carry an `encrypted_content`
+field, and `include: ["reasoning.encrypted_content"]` is accepted. Missing: the
+endpoint, the opaque item it returns, and the state behind it.
+
 **Open questions.** How much of `previous_response_id` TinyTitan can serve from the
 existing prompt cache rather than by persisting responses.
 
