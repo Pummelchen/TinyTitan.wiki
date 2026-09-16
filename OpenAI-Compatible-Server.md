@@ -151,10 +151,10 @@ every question:
    think on one turn and answer directly on the next.
 6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
    model's own measured profile (the default). The question is built around
-   **40% of the Mac's physical memory** — the cache is wired, so it cannot be
+   **30% of the Mac's physical memory** — the cache is wired, so it cannot be
    paged out and macOS, the KV cache, the prompt cache and everything else the
-   person is running have to fit beside it. On a 24 GB Mac that is 9 GB, on a
-   16 GB Mac 6 GB, on an 8 GB Mac 3 GB. A `--ram` above it is **allowed and
+   person is running have to fit beside it. On a 24 GB Mac that is 7 GB, on a
+   16 GB Mac 4 GB, on an 8 GB Mac 2 GB. A `--ram` above it is **allowed and
    warned about**, in red, before the model starts: system instability while the
    model is loaded, heavy swapping that stalls other apps, and much slower
    generation, because a paging cache loses more than the extra slots gain. The
@@ -162,8 +162,10 @@ every question:
    keeps the fact visible. The default is the install's own measured profile,
    which the runtime separately holds to half of physical memory — measured on a
    24 GB Mac with Qwen 3.8 4-bit, that machine's 12 GB profile left 11% of
-   memory free and glitched audio, which is why this launcher's own rule is the
-   tighter 40%. A CPU model has no routed-expert cache, so it does not ask: the
+   memory free and glitched audio. That is why the launcher's own rule is the
+   tighter one, and why it is 30% rather than 40%: real usage ran past half of
+   physical memory even with the cache at 40%, so the recommendation that
+   overshot had to move. A CPU model has no routed-expert cache, so it does not ask: the
    step is skipped, and `--ram`, `--kv`, `--context` and `--yarn` are reported
    as not applying rather than passed along or dropped in silence.
 

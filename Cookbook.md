@@ -134,7 +134,7 @@ The launcher starts the server and wires the chosen client's provider config to
 it, on `127.0.0.1:8080` unless you answer the port question otherwise
 (`--port` or `TINYTITAN_PORT` skips the question). Clients: `server`,
 `codex`, `claude`, `qwen`, `opencode`, `zed`. `--ram` caps the expert cache in GB;
-anything over 40% of physical memory is warned about and used anyway, and the
+anything over 30% of physical memory is warned about and used anyway, and the
 default is the install's own measured profile. Every other installed model stays
 reachable by name, one resident at a time.
 
