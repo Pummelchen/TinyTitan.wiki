@@ -9,6 +9,51 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.6 — the three reported bugs, and an ANE answer of "no"
+
+**Released 2026-09-16.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.6).
+
+- **The app can change models.** **Model → Change Model** now lists every
+  selectable build and records the choice; a banner says to reopen, because the
+  model directory, its settings file and the decode-service process are bound at
+  launch. Previously the app read a model preference it had no way to write.
+- **The model installer finds its own binary.** `tools/install_models.sh` used a
+  target-triple build path that exists only when SwiftPM's triple matches the
+  toolchain, and can point at a stale tree when it does. It uses the stable
+  product path now, and a lint gate fails any build path that hardcodes a triple.
+- **A sidecar the Neural Engine refused can no longer be written or run.** The
+  exporter checks the compile markers, loads every function it records, and asks
+  the compute plan which device each operation is assigned to — the refused
+  Qwen 3.8 `h12288` measures 0 of 173 operations on the ANE. The runtime declines
+  a sidecar that lacks `aneCompileVerified`, so an old sidecar costs a GPU
+  prefill instead of a ~38× slower CPU one.
+- **Qwen 3.8's sparse attention is correct on the ANE, and still stays on the
+  GPU.** The runtime folds the indexer's key selection into the mask the sidecar
+  already takes — 0.47% against an independent reference, where a causal-only
+  mask is off by 7.6%. Measured, the ANE is 0.72× the GPU at 4-bit and 0.87× at
+  8-bit, so no sidecar is installed for it; the gather-graph variant that would
+  have removed the extra arithmetic was sized and rejected.
+- **Building from source needs Swift 6.4 (Xcode 27).** The manifest floor now
+  matches the toolchain the project is built and tested on.
+- **The dense Qwen 3.5 installs reach the ANE.** They were on the 128-token
+  default prefill chunk, which never matches the sidecar's fixed 4,096-token
+  program; at 4,096 the 2B prefill measured 1.30× faster at ~2,500 tokens.
+- **The server has per-session KV and GDN state** and admits up to four sessions,
+  but serves them **one at a time**: width > 1 produced degenerate output on the
+  real 2B and 4B, so the batched width is held at 1 until multi-session output is
+  verified correct. The Responses API now echoes the sampling the server used
+  instead of `null`.
+- **The wiki is a user guide.** New: a [Cookbook](Cookbook) of copy-paste recipes
+  with the output to expect, and a [Technical Articles](Technical-Articles)
+  section whose first entry is the
+  [ANE prefill research](ANE-Prefill-Research).
+- **Repository cleanup:** the processed deep-audit register was removed, the
+  project tracker no longer carries a closure log, and three oversized source
+  files were split as pure code motion with the build and 1,566 tests verified.
+- **Internal speeds are a release gate** with a committed baseline, so a kernel
+  or bandwidth regression fails a release instead of being noticed later.
+
 ## 5.5 — the project is TinyTitan, and JSON is enforced by a grammar
 
 **Released 2026-09-14.** The prebuilt binaries and their checksum are on the
