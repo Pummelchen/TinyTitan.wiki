@@ -234,8 +234,10 @@ install served as `<id>@cpu` gets the CPU one.
 > [!WARNING]
 > The launcher stops an TinyTitanServer already listening on its port so it can
 > bind, and it never touches a process on that port that is not TinyTitanServer.
-> Start the server by hand when another session must stay up; `TINYTITAN_PORT`
-> overrides the port (default 8080).
+> Start the server by hand when another session must stay up. The launcher asks
+> for the port and uses 8080 if you press Enter; `--port` or `TINYTITAN_PORT`
+> answers it without the question. On any port other than the default the
+> launcher prints the command that re-points the DeepSeek Harness route.
 
 ## Connect a client
 

@@ -127,10 +127,12 @@ streaming, prompt reuse and tool calls.
 tools/server_launcher.sh --client codex --model qwen38 --bits 4
 tools/server_launcher.sh --client zed --model qwen38 4 --ram 8
 tools/server_launcher.sh                       # ask me everything
+tools/server_launcher.sh --client server --port 9123   # a port of your own
 ```
 
 The launcher starts the server and wires the chosen client's provider config to
-it, on `127.0.0.1:8080` (`TINYTITAN_PORT` overrides it). Clients: `server`,
+it, on `127.0.0.1:8080` unless you answer the port question otherwise
+(`--port` or `TINYTITAN_PORT` skips the question). Clients: `server`,
 `codex`, `claude`, `qwen`, `opencode`, `zed`. `--ram` caps the expert cache in GB;
 anything over 40% of physical memory is warned about and used anyway, and the
 default is the install's own measured profile. Every other installed model stays
