@@ -131,3 +131,7 @@ restarts. The cache stores inference state rather than completed responses.
 All interfaces share the same runtime and model format. Read [Features](Features)
 for product capabilities and [Runtime Controls](Runtime-Controls) for supported
 settings.
+
+For the measurements and rejected approaches behind specific subsystems, see
+[Technical Articles](Technical-Articles) — engineering write-ups that are not
+required reading for using TinyTitan.
