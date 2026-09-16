@@ -283,9 +283,14 @@ tools/dsh_route.sh --models qwen38 --reasoning off --write
 
 It reads the server's own catalog (or `TINYTITAN_CATALOG_JSON`), so the picker
 follows `models/` — served ids, each template's thinking levels, and the three
-switches that are easy to get wrong by hand. `plugins/dsh-tinytitan/` does the same
-at DSH boot and additionally mounts a compaction backend that forces thinking
-off for the auxiliary calls. What it writes, for reference, looks like this
+switches that are easy to get wrong by hand. Only installs really present are
+listed, one row per width.
+
+`plugins/dsh-tinytitan/` does the same at DSH boot, watches `models/` while the
+harness runs so an install or a deletion reaches the picker without a restart,
+reads the folder directly when no server has been built yet, and additionally
+mounts a compaction backend that forces thinking off for the auxiliary calls.
+What it writes, for reference, looks like this
 (port 8083 to match this page; 8080 by the launcher's default):
 
 ```yaml
