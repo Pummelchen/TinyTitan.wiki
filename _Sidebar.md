@@ -13,6 +13,10 @@
 - [Runtime Controls](Runtime-Controls)
 - [FAQ](FAQ)
 
+**DeepSeek Harness**
+
+- [LAN Manager](LAN-Manager)
+
 **Reference**
 
 - [System Design](System-Design)
