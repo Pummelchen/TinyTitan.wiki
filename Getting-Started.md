@@ -11,7 +11,9 @@ its lower storage use and higher raw decode speed matter more than that result.
 > **Prefer one command?** `tools/install_tinytitan.sh` does steps 1–3 for you: it
 > checks the Mac, gets the source, builds the server, offers to download a model,
 > and installs a `tinytitan` command that starts the server — then offers to
-> start it, so you finish with the base URL a client points at. From a clone:
+> start it, so you finish with the base URL a client points at. With `--web` it
+> also sets up the browser chat window (see [step 5](#5-choose-an-interface)).
+> From a clone:
 >
 > ```bash
 > tools/install_tinytitan.sh
@@ -205,6 +207,9 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 ## 5. Choose an interface
 
 - CLI and scripts: `.build/release/TinyTitanCLI --help`
+- A prompt box in the browser: `tools/server_launcher.sh --web`, which starts the
+  server and opens TinyTitan's own DeepSeek Harness on a local page already
+  pointed at the model
 - API and coding CLIs: `tools/server_launcher.sh`, which starts the server on
   its own or opens Codex, Claude Code, Qwen Code, OpenCode or Zed against it —
   see [Local Server](OpenAI-Compatible-Server)
@@ -213,7 +218,16 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 tools/server_launcher.sh                                   # asks everything
 tools/server_launcher.sh --client server --model ornith 4   # API only
 tools/server_launcher.sh --client codex  --model ornith 4   # API + client
+tools/server_launcher.sh --web --model ornith 4             # API + browser chat
 ```
+
+The browser window is optional and set up by `tools/dsh_local.sh`, which installs
+a **pinned** DeepSeek Harness into `~/.tinytitan` and keeps it entirely separate
+from any DeepSeek Harness you already run: its own home, its own npm prefix, its
+own pnpm store, and port 7788 (the next free port if that one is taken) rather
+than the stock 3080. The installer offers it as `--web`, or you can run
+`tools/dsh_local.sh ensure` afterwards. `tools/dsh_local.sh status` reports what
+is installed and where.
 
 Pick the model with `--model` and `--bits`: the keys are `ornith`, `qwen36`,
 `agentworld`, `katcoder`, `qwen38`, and `qwen35-2b`/`qwen35-4b`/`qwen35-9b`;
