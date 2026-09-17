@@ -9,11 +9,12 @@ its lower storage use and higher raw decode speed matter more than that result.
 
 > [!TIP]
 > **Prefer one command?** `tools/install_tinytitan.sh` does steps 1–3 for you: it
-> checks the Mac, gets the source, builds the server, offers to download a model,
-> and installs a `tinytitan` command that starts the server — then offers to
-> start it, so you finish with the base URL a client points at. With `--web` it
-> also sets up the browser chat window (see [step 5](#5-choose-an-interface)).
-> From a clone:
+> checks the Mac, downloads the published `arm64` executables and verifies their
+> published checksum, offers to download a model, and installs a `tinytitan`
+> command that starts the server — then offers to start it, so you finish with
+> the base URL a client points at. It needs no Xcode, Homebrew, git or Node. With
+> `--web` it also sets up the browser chat window (see
+> [step 5](#5-choose-an-interface)). From a clone:
 >
 > ```bash
 > tools/install_tinytitan.sh
@@ -22,8 +23,12 @@ its lower storage use and higher raw decode speed matter more than that result.
 > or without a clone already on disk:
 >
 > ```bash
-> curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/main/tools/install_tinytitan.sh | bash
+> bash -c "$(curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/main/tools/install_tinytitan.sh)"
 > ```
+>
+> Use that form rather than `curl … | bash`: a pipe makes the script's stdin the
+> pipe, so it cannot ask anything and takes the default at every step — including
+> the model download and the browser window.
 >
 > It is safe to re-run, and it never deletes a model. The rest of this page is
 > the same installation by hand, one step at a time, for when you want to see or
@@ -31,8 +36,9 @@ its lower storage use and higher raw decode speed matter more than that result.
 
 ## 1. Check the Mac
 
-You need Apple Silicon, macOS 26+, Swift 6.4+, and enough free internal SSD
-space.
+You need Apple Silicon, macOS 26+, and enough free internal SSD space. The
+one-command install needs nothing else; building from source
+([step 2](#2-build-from-source)) also needs Swift 6.4+.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
@@ -68,7 +74,11 @@ pgrep -fl 'TinyTitanServer|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-he
 Continue only when the process check prints nothing. Do not terminate a process
 you did not start.
 
-## 2. Build
+## 2. Build from source
+
+Skip this step if you used the one-command install above: it downloads the
+released binaries instead. Building by hand is the contributor path and needs
+Swift 6.4+ (Xcode 27 or a matching toolchain).
 
 ```bash
 git clone https://github.com/Pummelchen/TinyTitan.git
