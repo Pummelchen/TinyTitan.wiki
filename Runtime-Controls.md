@@ -126,7 +126,8 @@ be evicted or reused early.
 | `--thinking` | `off` | Select the model's binary reasoning mode |
 | `--mtp-model` | Off | Native Qwen/Ornith MTP sidecar; greedy and native RoPE only |
 | `--mtp-memory-mib` | 384 | Strict incremental MTP budget, 256–512 MiB |
-| `--queue-limit` | 4 | Maximum queued requests while one generation runs |
+| `--queue-limit` | 4 | Maximum queued requests behind the concurrent width |
+| `--max-concurrent-sequences` | 1 | Generations served at once: a power of two up to 256. Above 1 each running sequence keeps its own KV cache, so memory use rises and one shared GPU makes every answer slower — it buys fairness, not throughput, and the prompt cache is off above 1. The width actually built is clamped to what memory allows, and the server logs it |
 | `--prompt-cache-mode` | `multi-prefix` | `off`, `single-prefix`, or `multi-prefix` state reuse |
 | `--prompt-cache-entries` | 4 | Retained prefix count |
 | `--prompt-cache-memory-mib` | 256 | RAM snapshot budget |
