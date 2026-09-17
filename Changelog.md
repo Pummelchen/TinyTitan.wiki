@@ -9,6 +9,43 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.7 — one command installs a built engine, and the app is gone
+
+**Released 2026-09-17.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.7).
+
+- **The install builds nothing.** `tools/install_tinytitan.sh` downloads the
+  published arm64 executables, verifies their sha256, unpacks them under
+  `~/.tinytitan` and asks one question — which model. No Xcode, Homebrew, Python
+  or Node is needed, and `--version TAG` pins a release while `--from-source`
+  keeps the clone-and-build path. See [Getting Started](Getting-Started).
+- **The model is a menu.** All 16 builds are listed with their installed size and
+  what each is for; Enter takes the default, `--model NAME` skips the menu, and
+  through a pipe the installer takes the default and says so rather than hanging.
+- **Every script runs on the shell a factory Mac actually has.** `/bin/bash`
+  there is **3.2.57**, and these scripts had only ever run under Homebrew's 5.x.
+  Three classes were closed: a heredoc apostrophe that stopped 3.2 *parsing* the
+  launcher at all, `${v^^}`/`mapfile` that died mid-menu, and `"${a[@]}"` on an
+  empty array (`unbound variable` under `set -u`), which broke the default
+  `--web` path. `tools/lint.sh shell` now fails on all three.
+- **An optional browser chat window**, isolated from any DeepSeek Harness you
+  run: its own home, npm prefix, pnpm store and port, under `~/.tinytitan`. The
+  launcher's `--web` opens it already pointed at your model, with a chat preset
+  that cuts a nine-word question from 4222 to 124 prompt tokens and a warm expert
+  cache, so the first answer lands in 8.3 s instead of 161 s on the 35B.
+- **The Mac app is removed.** The engine and its loopback server are the product;
+  the supported clients are the ones you already have, plus the browser window as
+  a client of the loopback server. This also leaves `ServerVersion.current` as the
+  tree's single version literal, which `release.sh` enforces.
+- **`POST /v1/responses/compact`** returns one opaque state item standing in for
+  a conversation, preserving the system prompt and the core reasoning. The note is
+  metered with the server's own tokenizer and compressed rather than truncated
+  when it is over budget. Verified on the 4B and 9B.
+- **The concurrent width is any power of two up to 256** (the default stays 1),
+  with the per-load memory budget doing the clamping and saying so in the log.
+- **Repository cleanup:** the forum article series is gone with the forum, and
+  adding a model is eight wiring points now that the app descriptor is not one.
+
 ## 5.6 — the three reported bugs, and an ANE answer of "no"
 
 **Released 2026-09-17.** The prebuilt binaries and their checksum are on the
