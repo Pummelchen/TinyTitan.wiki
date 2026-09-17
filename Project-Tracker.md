@@ -388,7 +388,7 @@ build cleanup can touch it again.** Cost: one 69 GB re-download.
 | 4 | Receipt | **DONE** — re-issued and verified at both widths |
 | 5 | 8-bit build | **DONE** — 36.9 GB snapshot, installed, `expertsPerLayer: 256`, receipt verifies |
 | 6 | 8-bit verification | **PASSED** — same continuations; `katcoder-8` baseline captured and re-checks identical |
-| 7 | App descriptors | **DONE** — both `converted(...)` entries with the per-width `sourceSnapshotHash`, `all`, `installerTarget`, `selectedDescriptor`; `AppModelInstallTests` now lists ten builds and passes |
+| 7 | Install descriptors | **DONE** — both widths carry the per-width `sourceSnapshotHash` in the install manifest |
 | 8 | Docs flipped to supported | **DONE** — README, `Getting-Started`, `Features`, `Roadmap` |
 | 9 | Root cause of the wrong output | **FOUND AND FIXED** — expert fusion was by arrival order (`862241d`), with a `tools/lint.sh converter` gate |
 | 10 | Idea: stream KAT from Hugging Face directly | parked (a real feature, not scheduled) |
@@ -467,9 +467,11 @@ installer's two directory names, the launcher's `katcoder` stem and its
 no-server fallback catalogue all resolve to
 `kat-coder-v2.5_35B_A3B_{4,8}Bit`, verified by sourcing `tools/tinytitan_models.sh`
 and resolving the key (the launcher's help and unknown-model error name it
-too). No other place in the tree enumerates models: the app's only list is the
-descriptor table below, and `AppModelLocation` composes paths from the
-directory name. The rows carry **KAT's own temperature (1.0)**, not
+too). No other place in the tree enumerates models: `tools/install_models.sh`
+and its shared `tools/tinytitan_models.sh` catalogue are the list, the
+repacker's pinned source table (`SupportedModelSource.all`) is the source list,
+and an install path is composed from the install's directory name. The rows
+carry **KAT's own temperature (1.0)**, not
 Qwen 3.6's 0.6: its `generation_config.json` specifies 1.0 / top-k 20 /
 top-p 0.95, and a fine-tune does not inherit its base's sampling by default.
 The cache budget, prefetch depth and wired cache are **inherited from the
@@ -490,13 +492,12 @@ conversion ran):
    its final path (an install receipt is bound to an absolute path, and this
    move invalidates all of them; `Getting-Started` has the re-issue command).
    **Done 2026-09-12**: the receipts were re-issued, 17/17 OK.
-2. The app's two install descriptors. Their `sourceIndexSHA256` is the
-   **converted snapshot's** index hash -- the value the install manifest
-   records as `sourceSnapshotHash` -- so it cannot be pinned before the
-   conversion, and the descriptors land with the install. **Still pending, and
-   the pre-fusion value `cd431080…` must not be used**: the fixed converter
-   changes the index, so the hash has to be read from the new install's
-   manifest.
+2. ~~The two install descriptors.~~ **Superseded**: KAT is wired through the
+   pinned `katcoder` revision in `tools/prepare_agentworld.py` and the
+   `katcoder`/`katcoder-8bit` catalogue rows, and the install manifest records
+   the converted snapshot's index hash as `sourceSnapshotHash`. The pre-fusion
+   value `cd431080…` must not be used: the fixed converter changes the index, so
+   the hash is read from the new install's manifest.
 3. Real-model verification (the continuations this project uses) and the first
    measured row. **Still pending**, blocked on the install.
 
@@ -553,8 +554,8 @@ Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
 detail for each.
 
 For model and interface work that people have asked for but nothing here
-commits to — KAT-Coder-V2.5-Dev, the Open Responses specification, an iPhone
-app, and DeepSeek V4.1-Flash — see the [Roadmap](Roadmap). It is deliberately
+commits to — KAT-Coder-V2.5-Dev, the Open Responses specification, and
+DeepSeek V4.1-Flash — see the [Roadmap](Roadmap). It is deliberately
 separate: this page records work that is real and its state, that page records
 what each request would actually take.
 
@@ -635,21 +636,25 @@ to RAM under `F_NOCACHE`, and their planner assumes every KV page is needed
 every token. Routed experts are sparsely selected — ten of 512 — and reused, so
 our problem is prediction, not bounded full scans.
 
-### Requested app features (from issue #5)
+### Requests from issue #5 that do not apply here
 
-The icon request in issue #5 also listed three Fieldfare features the requester
-would like here. They are separate from the icon, which is done and shipped in
-5.4, and are recorded so they are not lost:
+The icon request in issue #5 is done and shipped in 5.4. The same issue listed
+three Fieldfare features the requester wanted here, and all three were features
+of a GUI front end — which TinyTitan does not have: it is an engine and a
+loopback server, and the client owns everything with a window. They are
+recorded as closed rather than open, so nothing here sends a future session
+after a front end:
 
-- **Image upload** — a prompt that carries an image. Note this is a runtime
-  feature rather than wiring: every model here is text-only, the Qwen 3.5 9B
-  among them (its vision tower is deliberately not repacked), so nothing in the
-  current engine can consume an image.
-- **Conversation history** — durable, resumable conversations in the Mac app.
-  The server already has stored Responses and the app has "Last run"; what is
-  missing is a per-conversation history the UI persists and reopens.
-- **LaTeX rendering** — typeset math in responses. `ResponseMarkdownRenderer`
-  exists on the app side, so this is a renderer feature with no runtime impact.
+- **Image upload** — a prompt that carries an image. Every model here is
+  text-only, the Qwen 3.5 9B among them (its vision tower is deliberately not
+  repacked), so nothing in the current engine can consume an image with or
+  without a UI.
+- **Conversation history** — durable, resumable conversations. This was a
+  renderer feature. A client gets the equivalent from the server's stored
+  Responses and its prompt-state reuse; the engine persists no conversation of
+  its own.
+- **LaTeX rendering** — typeset math in responses. This was a renderer
+  feature; typesetting is the client's job now.
 
 Not scheduled, not sized, and not a commitment.
 
@@ -816,8 +821,9 @@ Each of these produced a confident wrong conclusion at least once.
   a control.
 - **GPU contention looks exactly like a regression.** A background game halved
   decode once. Check `ioreg` before believing any regression.
-- **A full `swift test` starves `@MainActor` tests for 60–80 s.** Wall-clock
-  waits in app tests are wrong by construction.
+- **A full `swift test` can starve a task for tens of seconds.** Wall-clock
+  waits are wrong by construction: a test that sleeps for a fixed interval and
+  then asserts is a flake, so wait on a signal or inject the clock instead.
 - **Top-k A/B is chaotic.** Compare sparse-selection paths at the first layer
   on shared input, never on downstream logits.
 - **Dispatch-count arithmetic predicts cost badly here.** Folding two gates

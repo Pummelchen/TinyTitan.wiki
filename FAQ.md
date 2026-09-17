@@ -5,7 +5,7 @@
 ## Which model should I install?
 
 Start with Ornith 1.5 8-bit using standard responses and Thinking off. It is
-the default installer, app, launcher, benchmark, and real-inference baseline
+the default installer, launcher, benchmark, and real-inference baseline
 because it passed every 8-bit cell in the current coding/tooling qualification;
 its fastest correct cell also beat the passing 4-bit cell. Choose Ornith 4-bit
 when about 19.5 GB storage and faster raw decode matter more than that result.
@@ -108,12 +108,12 @@ swift run -c release TinyTitanRepack \
 
 Do not edit the receipt manually.
 
-## Can I run the Mac app, CLI, and server together?
+## Can I run the CLI and the server together?
 
 Do not run multiple model processes. Check with:
 
 ```bash
-pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Stop only a process you launched.

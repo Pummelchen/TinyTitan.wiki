@@ -8,7 +8,7 @@
 TinyTitan runs compatible **Qwen-based MoE and dense text models** locally on Apple
 Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
 Because the experts are streamed rather than resident, it runs models far larger
-than the machine's RAM. It provides a Mac app, a CLI, and a loopback
+than the machine's RAM. It provides a CLI, an installer/repacker, and a loopback
 OpenAI-compatible server.
 
 > [!IMPORTANT]

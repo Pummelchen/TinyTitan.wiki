@@ -13,7 +13,7 @@ It binds to `127.0.0.1` without authentication or TLS.
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Continue only when the process check prints nothing.

@@ -10,7 +10,7 @@ is checked, the release build exists, and at least one model is installed.
 > One model process at a time. Before any run below, this should print nothing:
 >
 > ```bash
-> pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|mlx_lm'
+> pgrep -fl 'TinyTitanServer|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 > ```
 >
 > If it prints a process you did not start, stop and ask rather than killing it.

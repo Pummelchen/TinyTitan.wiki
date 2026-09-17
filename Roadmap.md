@@ -2,16 +2,21 @@
 
 # Roadmap
 
-Four things people have asked for, with what each would actually take. This page
-is **aspirational, not a commitment** — nothing here is promised, scheduled, or
-supported today. Work that is real lives in the [Project Tracker](Project-Tracker).
+Three things people have asked for, with what each would actually take. This
+page is **aspirational, not a commitment** — nothing here is promised,
+scheduled, or supported today. Work that is real lives in the
+[Project Tracker](Project-Tracker).
 
 | Item | Size of the job | Builds on |
 | --- | --- | --- |
 | [KAT-Coder-V2.5-Dev](#kat-coder-v25-dev) | small — a new family row, plus one real capability gap | the existing Qwen 3.6 35B-A3B path, unchanged |
 | [Open Responses](#open-responses) | medium — a spec-conformance pass over an endpoint that already exists | `/v1/responses` as it ships today |
-| [iOS app](#ios-app-streaming-larger-models-on-iphone) | large — a new front end against the same engine | the expert-streaming design, which is the whole reason it is conceivable |
 | [DeepSeek V4.1-Flash](#deepseek-v41-flash) | very large — a new architecture, not a new model | the installer/streaming pipeline; little else transfers |
+
+**A GUI or mobile front end is out of scope, not deferred.** TinyTitan is an
+engine and a loopback server; anything with a window is the client's job, and a
+second front end would be a second surface to build, keep in step with every
+engine feature, and support.
 
 ---
 
@@ -62,7 +67,8 @@ architecture-identical and already verified against a golden baseline.
 1. ~~A catalogue row and an install path~~ **Done in prep**: the revision is
    pinned (`7be56fe`), the catalogue rows exist (`katcoder`, `katcoder-8bit`),
    the served id is `kat-coder-v2.5`, and `--plan` classifies the checkpoint.
-   The app's fingerprint is the one piece that needs the conversion to exist.
+   The snapshot fingerprint was the one piece that had to wait for the
+   conversion.
 2. **Presence penalty.** The card's own recommended sampling uses
    `presence_penalty: 1.5` for both the thinking and non-thinking defaults.
    TinyTitan implements exactly one value, `0.0`, and refuses others by name. This
@@ -181,63 +187,6 @@ publish the list of failures. A named gap list is worth more than an estimate.
 
 ---
 
-## iOS app: streaming larger models on iPhone
-
-**What it is.** A companion iPhone app that runs the same engine and streams
-expert weights, so a model far larger than the device's memory can still answer.
-
-**Why it is plausible at all.** TinyTitan's design is already the one this needs: a
-`.gturbo` install is built so the runtime never holds the whole model, routed
-experts live in per-layer files streamed with `pread` into a bounded slot cache,
-and the resident weights are read through explicit offsets rather than by mapping
-the world. That is the same reason a 236 GB install is served from a 24 GB Mac.
-The measurements that make it a *maybe* on a Mac are the ones to re-take on a
-phone, not the ones to assume.
-
-**What is different on iOS, concretely.**
-
-- **No helper process.** The macOS app never loads a model in-process; it owns one
-  through a launchd-managed `TinyTitanDecodeService`. iOS gives third-party apps no
-  XPC service of that kind, so the app itself would own the model. That is not
-  merely plumbing: the decode service is where cancellation, one-model-at-a-time
-  and the outbox live today.
-- **Memory limits are not macOS's.** macOS `mmap`s `model_weights.bin` and holds
-  the mapping for the process's life. On iOS both the app's memory budget and
-  `MTLDevice` limits are far smaller, so the streaming path stops being an
-  optimisation and becomes mandatory for the resident weights too — including the
-  embedding, which is currently read as one mapping.
-- **Storage and download.** A 20 GB install in the app container, downloaded
-  resumably and verified against its receipt, with the user able to delete it.
-  The installer's range-resume machinery is the right shape; the App Store and
-  sandbox rules around it are not something the current CLI answers.
-- **Thermals and power.** Sustained decode at Mac rates will throttle a phone.
-  This is where ANE prefill earns its place — it is already on by default here
-  with a quiet GPU fallback, and a Core ML sidecar is the difference between a
-  usable and an unusable power budget on a phone. (The sidecar is roughly 540 MB
-  per model and is not yet covered by the install receipt — that would need to be
-  fixed first.)
-- **Foreground/background.** iOS will not let the app hold the model across
-  suspension in the way a Mac process does; the model has to be released and
-  reloaded, which changes what "one model resident" costs.
-
-**What it would take.** A shared inference core with the file-backed layers
-swappable (this is the modularity work already noted in the tracker), an iOS
-storage/download/verification layer, an in-process session owner replacing the
-decode service, and an app that is honest about the memory ceiling — the model
-picker should show what fits, and refuse the rest, rather than fail on load.
-
-**Open questions.** Whether `MTLDevice` limits on the target devices allow the
-expert slot cache to be large enough for the routing working set. What the real
-sustained decode rate is before thermal throttling. Whether the smallest useful
-model is a 4-bit 35B-A3B (about 20 GB) or something smaller still.
-
-**First step.** Measure, on one device, the two numbers everything else depends
-on: achievable read bandwidth from the app container, and sustained decode rate
-before the phone throttles. If either is far below the Mac's, the design changes
-before any UI is written.
-
----
-
 ## DeepSeek V4.1-Flash
 
 **What it is.** A multimodal Mixture-of-Experts release, MIT-licensed, posted to
@@ -308,7 +257,5 @@ it is much cheaper than discovering it mid-install.
 If any of these is picked up, the useful order is the one that buys information
 cheapest: **KAT-Coder** is nearly free and tests the install path against a
 familiar architecture; **Open Responses** has an external conformance suite and
-turns an estimate into a list; **iOS** depends on two measurements that can be
-taken in an afternoon before any code is written; **DeepSeek V4.1-Flash** is a
-research question first and an engineering task second, and should not start with
-a download.
+turns an estimate into a list; **DeepSeek V4.1-Flash** is a research question
+first and an engineering task second, and should not start with a download.

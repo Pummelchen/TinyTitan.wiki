@@ -7,9 +7,29 @@ qualification cell in the current matrix, and the fastest correct
 configuration used standard responses with Thinking off. Choose 4-bit when
 its lower storage use and higher raw decode speed matter more than that result.
 
+> [!TIP]
+> **Prefer one command?** `tools/install_tinytitan.sh` does steps 1–3 for you: it
+> checks the Mac, gets the source, builds the server, offers to download a model,
+> and installs a `tinytitan` command that starts the server — then offers to
+> start it, so you finish with the base URL a client points at. From a clone:
+>
+> ```bash
+> tools/install_tinytitan.sh
+> ```
+>
+> or without a clone already on disk:
+>
+> ```bash
+> curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/main/tools/install_tinytitan.sh | bash
+> ```
+>
+> It is safe to re-run, and it never deletes a model. The rest of this page is
+> the same installation by hand, one step at a time, for when you want to see or
+> control each part.
+
 ## 1. Check the Mac
 
-You need Apple Silicon, macOS 26+, Swift 6.3+, and enough free internal SSD
+You need Apple Silicon, macOS 26+, Swift 6.4+, and enough free internal SSD
 space.
 
 | Model | Installed size | Status |
@@ -40,7 +60,7 @@ other local-model process is running:
 
 ```bash
 memory_pressure -Q
-pgrep -fl 'TinyTitanServer|TinyTitanMac|TinyTitanDecodeService|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
+pgrep -fl 'TinyTitanServer|TinyTitanCLI|TinyTitanPackageTests|swiftpm-testing-helper|mlx_lm|mlx-lm'
 ```
 
 Continue only when the process check prints nothing. Do not terminate a process
@@ -184,7 +204,6 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 
 ## 5. Choose an interface
 
-- Mac app: `.build/release/TinyTitanMac`
 - CLI and scripts: `.build/release/TinyTitanCLI --help`
 - API and coding CLIs: `tools/server_launcher.sh`, which starts the server on
   its own or opens Codex, Claude Code, Qwen Code, OpenCode or Zed against it —
@@ -196,13 +215,12 @@ tools/server_launcher.sh --client server --model ornith 4   # API only
 tools/server_launcher.sh --client codex  --model ornith 4   # API + client
 ```
 
-The Mac app model preference accepts `qwen36`, `qwen36-8bit`, `ornith15`, and
-`ornith15-8bit`:
-
-```bash
-defaults write TinyTitan model ornith15-8bit
-.build/release/TinyTitanMac
-```
+Pick the model with `--model` and `--bits`: the keys are `ornith`, `qwen36`,
+`agentworld`, `katcoder`, `qwen38`, and `qwen35-2b`/`qwen35-4b`/`qwen35-9b`;
+`--bits 4|8` selects the width, and a served id from `/v1/models` names its own.
+The launcher serves OpenAI-compatible on `http://127.0.0.1:8080/v1` and Anthropic
+Messages at `http://127.0.0.1:8080`, and accepts any API key because it never
+authenticates.
 
 ## If the model directory moves
 

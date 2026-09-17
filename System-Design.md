@@ -123,8 +123,6 @@ restarts. The cache stores inference state rather than completed responses.
 
 - `TinyTitanRepack`: install, resume, discard, and verify models
 - `TinyTitanCLI`: one-process command-line generation
-- `TinyTitanMac` plus `TinyTitanDecodeService`: interactive app with model work in a
-  sibling service
 - `TinyTitanServer`: one-model loopback OpenAI-compatible API
 - `TinyTitanBench`: kernel and runtime measurements
 

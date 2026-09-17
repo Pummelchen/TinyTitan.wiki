@@ -11,7 +11,7 @@ changing a load-time control.
 | --- | --- | ---: | --- |
 | Response limit | `--max-new` | 1,024 | Maximum generated tokens |
 | Context scaling | `--rope-scaling none|yarn` | `none` | Native RoPE or extended YaRN RoPE |
-| Context | `--max-context` | Native: CLI/app 4K, server 256K; YaRN: 1M | Prompt plus response capacity |
+| Context | `--max-context` | Native: 256K (CLI and server); YaRN: 1M | Prompt plus response capacity |
 | KV cache | `--kv-bits 16|8|4` | 8-bit | Attention-cache precision; independent of model weight precision |
 | Temperature | `--temperature` | 0.6; **1.0 on Qwen3.8-Flash-Next** | `0` is greedy; positive values sample. A family whose model card specifies otherwise overrides the house value |
 | Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
@@ -36,9 +36,8 @@ KAT-Coder-V2.5-Dev**, which is a Qwen 3.6 fine-tune but specifies its own
 temperature in `generation_config.json` — it does not inherit the series'
 0.6.
 
-These are gap-fillers, not overrides: an explicit `--temperature`, a request
-field, or a change in the Mac app always wins. The Mac app's temperature
-tracks the loaded model while its "sampling follows model" toggle is on.
+These are gap-fillers, not overrides: an explicit `--temperature` or a request
+field always wins.
 
 KV storage starts at 8,192 tokens and grows on demand. For the production
 Qwen/Ornith topology, full-length attention KV uses approximately:
@@ -75,7 +74,7 @@ Examples:
 | Control | Values | Default | Notes |
 | --- | --- | --- | --- |
 | Server expert RAM | `--ram-budget 8G` or another positive size | Per family (see below) | Overrides the tuned default; the runtime otherwise derives slots from the family and expert stride |
-| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived; app: 64 | Server and CLI both derive from the budget; an explicit count overrides it. The `--help` list is narrower than the accepted set |
+| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived | Server and CLI both derive from the budget; an explicit count overrides it. The `--help` list is narrower than the accepted set |
 | Launcher RAM limit | `tools/server_launcher.sh --ram 1\|2\|4\|8\|16\|32` | Model default | Convenience tiers over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
@@ -145,7 +144,6 @@ turn it off.
 
 | Surface | Control |
 | --- | --- |
-| Mac app | Concise toggle |
 | CLI | `--concise` |
 | Server | `TINYTITAN_CONCISE_MODE=1` |
 | Launcher | `default` selects standard responses; pass `concise` as the 4th argument to opt in |
@@ -162,7 +160,6 @@ What each family actually renders:
 
 | Surface | Control |
 | --- | --- |
-| Mac app | Thinking picker; reload the model after changing it |
 | CLI | `--thinking off|on`, plus `--reasoning-effort low|medium|xhigh` on a family that defines them |
 | Server | `--reasoning <off|on|minimal|low|medium|high|xhigh|max>`; the older `--thinking` and `--reasoning-effort` still work |
 | Launcher | `off`, `on`, or any level the chosen model lists |
