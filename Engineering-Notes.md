@@ -1363,6 +1363,60 @@ they do not say how much the answers do.
 
 ---
 
+## Does precision buy quality? A first end-to-end check (TT-025, 2026-09-18)
+
+TT-025's premise is that a few megabytes of precision-sensitive tensors are
+worth promoting inside a 4-bit install. The weight-space case is measured
+(`tools/precision_plan_qwen35.py`: `k_proj`/`v_proj` at 8 bits removes 94% of
+their error for 16 MB), and the note in `prepare_qwen35.py` says plainly that
+**the 4B keeps the rule unmeasured end to end**. So this measures it, with
+`benchmark/quant_quality_ab.py`: twenty prompts whose answers a script checks —
+arithmetic including multi-step, a counting task, a syllogism, a format
+constraint, a reversal, a calendar step, a fact — greedy, identical prompts,
+identical system message, one generation each.
+
+| installs compared | what differs | first | second |
+| --- | --- | ---: | ---: |
+| Qwen 3.5 4B 4-bit vs 8-bit | ~2x the bytes, whole model | 18/20 | 17/20 |
+| Qwen 3.5 4B 4-bit vs a `--no-promote` 4-bit build | **the 16 MB `k_proj`/`v_proj` promotion, nothing else** | 18/20 | 18/20 |
+| Qwen 3.5 9B 4-bit vs 8-bit | ~2x the bytes, whole model | 18/20 | 18/20 |
+
+**A wash, everywhere.** The two 4B configurations miss the same two cases and
+produce the same wrong answers — "if today is Wednesday, what day is it in 10
+days?" → Tuesday, and "the sum of the first five prime numbers" → 17, which is
+the first four. Both are reasoning failures that precision does not touch. The
+9B gets both right at either width, which is a capacity effect, not a precision
+one, and its two misses differ by configuration (4-bit fumbles "stressed" →
+"destrets", 8-bit fumbles Wednesday+10 → Monday) — noise rather than an
+advantage.
+
+**What this establishes.** At this instrument's resolution, and for this family,
+there is no end-to-end quality case for a per-tensor promotion: the whole-slot
+8-bit build doubles the bytes for nothing the check can see, so a ~10 MB subset
+of the same change will not show either. TT-025's mechanism ships and is tested;
+its *policy* has no measured justification, and the 125B rebuild that would test
+it there is not affordable on this machine (the bf16 source is 360 GB, and the
+install's 95.4 GiB table is the only part that could have been reused).
+
+**What it does not establish.** Twenty short prompts are a coarse instrument and
+a small perplexity effect could sit below its floor. A sharper check would be
+held-out perplexity or the book-scenario accuracy the memory work already uses;
+neither was run, and both are cheap enough to run before anyone concludes
+precision never matters.
+
+The controls are what make it readable: the promotion pair differs *only* in
+those tensors — the shipped manifest carries `k_proj`/`v_proj` at 8 bits on the
+eight full-attention layers, the control at 4 everywhere else — and the 4-bit
+and 8-bit installs are the shipped ones, not rebuilds. The control takes five
+minutes:
+
+    python3.13 tools/prepare_qwen35.py --size 4b --bits 4 --no-promote \
+        --output .build/qwen35-4b-uniform --work .build/qwen35-4b-shards
+    .build/release/TinyTitanRepack --input-snapshot .build/qwen35-4b-uniform \
+        --model-id qwen3.5-4b-uniform --output .build/qwen35-4b-uniform.gturbo
+
+Both come from `Qwen/Qwen3.5-4B` at its pinned revision — the official repo.
+
 ## Parked ideas
 
 Two ideas deliberately not scheduled, each with its reasoning, are tasks in the
