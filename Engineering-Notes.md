@@ -1049,6 +1049,45 @@ that; the pageable arm's decode rates are not usable and are not quoted.
 
 ---
 
+## TT-003: the AgentWorld 8-bit think block — what is established, and what needs the install (2026-09-18)
+
+**What is recorded.** On 2026-09-11, with `--reasoning off`, Qwen AgentWorld
+35B-A3B 8-bit answered "Capital of Paris" by opening a `<think>` block of its own
+and spending the whole budget inside it — 477 characters, three repeats,
+byte-identical, and at a 512-token cap it closes and answers at 482. Its own
+control prompt is clean (31 characters, no reasoning), and the 4-bit install of the
+same family answers in 8 tokens under the same server and request. Raw rows:
+`benchmark/benchmark-results/capital-of-paris-20260911T1935/`.
+
+**What is ruled out locally.**
+
+- *The template.* The installed 4-bit template renders `enable_thinking: false` as
+  a **closed** block — `<think>\n\n</think>\n\n`
+  (`models/qwen-agentworld_35B_A3B_4Bit/tokenizer/chat_template.jinja:154`) — so the
+  model sees a closed block and opens a second one. The two installs' templates were
+  checked byte-identical when both existed, and the only documented sidecar
+  difference is `config.json`'s quantisation spec.
+- *The request path.* C90 (`c7fca53`) already handles the output: a `<think>` the
+  model opens with thinking off rides `reasoning_content`, `content` stays
+  answer-only, and the server logs the character count. That is the client-facing
+  half, and it is fixed.
+- *So the disagreement is in the weights.* 8-bit is closer to the bf16 checkpoint
+  than 4-bit, which makes the testable prediction that the **reference reopens the
+  block too and the 4-bit answer is the outlier** — quantisation error, not the
+  switch, decided this prompt.
+
+**Why it is not closed here.** AgentWorld 8-bit is not installed (`models/` holds
+only the 4-bit), it was never part of the verification set, and the rules forbid
+fetching, converting or re-installing one to satisfy a task. Neither the 8-bit
+weights, template or manifest nor a bf16 reference is on this machine, so neither
+the causal claim nor the catalogue decision — whether an install whose weights
+ignore the closed-block cue should still advertise `off` — can be carried by
+measurement. The catalogue is generated per install, and with no such install here
+there is nothing to advertise differently; changing the generator for hardware this
+repository cannot test would be an assurance. **Blocked on the install.**
+
+---
+
 ## Closed by measurement — do not re-propose
 
 Three cheap-looking ways to raise 4-bit quality, each measured and each

@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | Explain why two widths of one checkpoint disagree, and decide what `/v1/models` should advertise for that install. The client-facing half is fixed (C90) |
 | TT-002 | Qwen 3.5 2B 4-bit answers degenerately on the GPU path and cleanly on the CPU path from the same weights | Bug | Engine | L | Find which near-tie diverges, and how close a tie must be for the two engines to disagree. The port's equivalence gate compares layer dumps, not the argmax of the final logits |
 | TT-004 | The ANE decode gap: three hypotheses tested and dead, the fourth untested | Investigation | Engine | L | Test whether Core ML's E5RT arenas are actually returned at `releaseModels()`. The reads are identical either way, and the ANE path waits 3.6x longer for them |
 | TT-010 | Move the QSA indexer selections to the GPU | Improvement | Engine | L | Both selections are host computations behind a barrier, on prefill and decode alike; the current code is the reference to optimize against |
@@ -54,6 +53,7 @@ work in this checkout closes them.
 | ID | Task | Type | Area | Blocked by |
 | --- | --- | --- | --- | --- |
 | TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | The harness accepts only `127.0.0.1` or `0.0.0.0` and refuses the latter, so no bind exposes it. Needs upstream to allow a specific interface — see TT-019 |
+| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | The 8-bit install is absent from `models/` and was never part of the verification set, so the width difference cannot be explained by measurement and fetching one to satisfy a task is forbidden. The template, the request path and C90 are already ruled out — Engineering Notes records what is established and the prediction to test |
 | TT-021 | Validate on M1, M2, M4, M5 and M6 | Chore | Release | Those machines |
 | TT-022 | ANE behaviour across chip generations | Investigation | Engine | Those machines |
 | TT-023 | Long-context parity beyond the exactness window | Investigation | Engine | A machine that can hold the bf16 reference (~360 GB). Qwen3.8 is verified only at a lowered budget |
