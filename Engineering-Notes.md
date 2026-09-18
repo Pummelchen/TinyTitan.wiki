@@ -49,32 +49,19 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - A member's answer is cached **including a failure**. Twelve stale `.local`
   names cost **30 s per cycle** uncached and **0 s** on the second cycle cached,
   which is the difference between a Bonjour-heavy LAN working and not.
-- Endpoints: `/peers`, `/peers/:id`, `/inventory`, `POST /gossip`, `POST /prompt`,
+- Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `POST /workspaces`, `/sessions/:id/archive`,
   `/workspaces/:id/delete`, `/health`.
-- **82** plugin tests and **44** manager tests. The source-address fence is the
+- **92** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
 
-#### Open tasks
+#### Not built
 
-One heading each, so a task can be deleted when it closes rather than annotated.
-
-#### Starting a session is not wired
-
-The endpoint answers `501`, and the trust level (`read-only` /
-`workspace-write` / `danger-full-access`) is not accepted at all. Registering an
-existing folder works. `agents.create` wants a `sessionId` plus `meta.setup`, and
-the reference implementation is the harness's own session controller. This is the
-one capability asked for by name and not built.
-
-#### Bonjour is browse-only
-
-`discoverBonjour` runs `dns-sd -B` and `-L`; nothing runs `dns-sd -R`, so on a LAN
-with neither Tailscale nor seeded peers it looks for records that no machine
-publishes. The plugin README says "Browse/advertise" — that claim is **wrong**
-until the registration exists.
+Two capabilities are documented as absent and are tracked as **TT-028** (starting a
+session) and **TT-029** (Bonjour advertisement) in the
+[Project Tracker](Project-Tracker).
 
 **Verified against the harness we now pin.** `tools/dsh_local.sh` moved from
 `0.1.5-rc.2` to **`0.1.6-alpha.2`** on 2026-09-18 — an alpha, and npm agrees:

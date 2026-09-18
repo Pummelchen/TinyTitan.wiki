@@ -67,7 +67,9 @@ supported feature.
 
 ## Requirements
 
-- Apple M1 through M6
+- Apple Silicon (`arm64`), M1 or newer. Every published measurement comes from one
+  M3, so the wider range is design intent rather than a tested result — nothing is
+  known to be wrong on the other chips, and nothing has been run on them
 - macOS 26 or later
 - Swift 6.4 or later
 - SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB

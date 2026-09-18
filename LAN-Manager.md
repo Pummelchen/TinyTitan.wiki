@@ -31,7 +31,7 @@ there, and can I drive it?"*.
 | Delete a workspace | `POST /dsh-lan/workspaces/:id/delete` |
 | Who else is in the group, and what each one holds | `GET /dsh-lan/peers` · `GET /dsh-lan/peers/:id` |
 | The whole group in one answer: this Mac **and** every member | `GET /dsh-lan/inventory` |
-| Share address lists between members (mesh) | carried in the `peers` array of `GET /dsh-lan/inventory`. `POST /dsh-lan/gossip` exists and is validated, but nothing calls it |
+| Share address lists between members (mesh) | carried in the `peers` array of `GET /dsh-lan/inventory` — there is no push endpoint, by design |
 | Liveness, and where the request came from | `GET /dsh-lan/health` |
 
 **Active means what the page shows.** A session is visible when it is not in the
