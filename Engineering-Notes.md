@@ -1213,7 +1213,10 @@ measured around them.
 
 Three cheap-looking ways to raise 4-bit quality, each measured and each
 rejected. The numbers are here so the ideas are not re-derived from first
-principles a third time.
+principles a third time. A fourth, **per-tensor bit widths inside a 4-bit
+install (TT-025)**, is now closed the same way: its runtime half ships, and the
+two end-to-end checks under *Does precision buy quality?* below both find no
+measurable quality case for the converter policy.
 
 ### Reference points
 
@@ -1358,12 +1361,17 @@ path**. `docs/cpu-coexecution-plan.md` carries the full argument, including what
 is left for a 2x: the idle is the only slack (a 1.71x ceiling), and during
 compute the bus already runs at 83% of what a pure CPU streaming read achieves.
 
-### What none of this establishes
+### What none of this establishes, and how TT-025 closes
 
-There is still **no end-to-end quality measurement at any width** -- no pass@k,
-no coding benchmark, no A/B on real tasks. Every number above is weight-space
-fidelity or selection stability. They bound how much the model *could* differ;
-they do not say how much the answers do.
+These numbers are weight-space fidelity and selection stability: they bound how
+much the model *could* differ, not how much the answers do. The two
+end-to-end quality measurements are below — a twenty-prompt checkable suite
+and a paired held-out perplexity A/B — and both say the same thing at this
+machine's resolution: per-tensor precision has no measurable quality case.
+That is why **TT-025 is closed**: the runtime half ships and is tested, and
+the converter policy it would have enabled is deliberately not built, because
+no measurement justifies it and the 125B that could resolve the effect is not
+affordable here.
 
 ---
 
@@ -1463,6 +1471,12 @@ held-out set could move the estimate. And no downstream task — the book
 scenario's continuity quiz, a coding pass@k — was run, so this bounds
 weight-space quality, not task quality.
 
+**TT-025 closes here.** The mechanism ships and is tested; the quality case is
+absent at both resolutions this machine can reach, and the 125B rebuild that
+would sharpen it further needs a 360 GB bf16 source there is no disk for. The
+converter policy and the GDN a/b kernel's int8 branch are not built, and this
+entry is the reason not to re-propose them.
+
 ## T7 has a caller it can afford: a ranking hint from the idle window (TT-033, 2026-09-19)
 
 T7 ranked better than the token match from the first measurement — recall@1 4
@@ -1511,12 +1525,13 @@ carries the matrix these follow from.
 
 ## Parked ideas
 
-**TT-025**, per-tensor bit widths in the resident index, is the one idea still
-deliberately unscheduled: its tracker row carries the state, and the two
-measurements above — the twenty-prompt floor and the held-out perplexity check
-— are why the remaining converter policy has no measured justification.
+Nothing is parked. **TT-025**, the one idea that stood here, is closed by
+measurement: both the twenty-prompt floor and the paired perplexity check put
+its quality case below this machine's floor, so the converter policy and the
+GDN a/b int8 branch are not built. **TT-033** closed when its caller landed
+above.
 
-Three that stood here were closed instead of revived. **TT-026** (sharing
+Three ideas were closed here earlier instead of revived. **TT-026** (sharing
 `ngram_table.bin`) and **TT-027** (a streaming path for KAT-Coder and AgentWorld)
 were already implemented when their rows were checked —
 `TinyTitanRepack --share-ngram-table` with `prepare_qwen38.py
