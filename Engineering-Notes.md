@@ -810,6 +810,56 @@ promoted-tensor call sites, and now of an entire front end.
 
 ---
 
+## The ThreadSanitizer gate has one suppression, scoped to the top frame (TT-001, 2026-09-18)
+
+The `thread-sanitizer` CI job had been red on some commits and green on others. It
+was never diagnosed from a CI log here, so the first job was to make it reproduce:
+**six instrumented `TinyTitanServerTests` processes at once**, which report the same
+race in several of them. A single process is almost always clean, which is why the
+gate read as flaky rather than broken.
+
+The report is always this shape:
+
+```
+Write of size 8 … by thread T3:
+  #0 closure #1 in SSEOutbox.next() HTTPServerSupport.swift
+Previous read of size 8 … by thread T72:
+  #0 UnsafeContinuation.resume(returning:) <compiler-generated>
+  #1 closure #1 in closure #1 in EventLoopFuture.get() AsyncAwaitSupport.swift:90
+  … SelectableEventLoop.run …
+Location is heap block of size 1016 allocated by thread T2:
+  #2 closure #1 in closure #3 in ServerHTTPHandler.handleResponses(…) Responses.swift:108
+```
+
+**It is not a race in `SSEOutbox`.** The racy block is the **drainer task's own heap
+allocation** — the `Task { … }` closure context created at Responses.swift:108, the
+allocation the async frame is carved from — not the outbox, which is a separate small
+object. Every `SSEOutbox` field (`frames`, `pendingDrain`, `closed`, `overflowed`,
+`abandoned`, `closeAfterDrain`, `drainCancelled`) is only touched under its `NSLock`,
+and all four resume sites were read looking for a double-resume path: there is none.
+What the two stacks show is the NIO event loop **resuming** the drainer
+(`EventLoopFuture.get()`, from `writeSSEChunk`) and that task, woken on a GCD worker,
+writing its own frame: the happens-before edge of a `swift_task_switch` that TSan does
+not see when the resumer is not a Swift task. Contention is what makes it land, which
+is why CI — and six local processes — expose it while one run does not.
+
+**Decision: one suppression, `race_top:UnsafeContinuation.resume`**, in
+`tools/tsan-suppressions.txt`, wired into the CI job through `TSAN_OPTIONS`.
+`race_top` matches only the top frame of one of the two stacks, so the rule fires on
+Swift's own continuation-resume helper and nothing else: a real race in TinyTitan code
+still has a TinyTitan top frame and still fails the job. Measured: with the file, a
+six-process storm reports nothing and TSan prints `Matched 1 suppressions` on the runs
+that would have fired; with a pattern that matches nothing, the same storm reports the
+race three times out of six.
+
+`tools/tsan-storm.sh` is the reproduction, kept so the decision can be re-checked —
+ `--no-suppressions` runs the raw storm — and the entry should be deleted if a
+toolchain or swift-nio update makes it clean. This is a toolchain false positive worth
+reporting upstream; it is not in this repository's gift to fix without giving up the
+async→NIO bridge the whole streaming path is built on.
+
+---
+
 ## Closed by measurement — do not re-propose
 
 Three cheap-looking ways to raise 4-bit quality, each measured and each
