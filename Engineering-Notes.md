@@ -1325,6 +1325,35 @@ is what buys the throughput.
 Worth revisiting on a machine with more memory, or against a measured
 cache-size/quality trade. Not free on this one.
 
+### CPU co-execution · REJECTED, the CPU makes the GPU 45% slower (TT-024)
+
+The premise was that decode leaves seven of eight cores idle while the GPU is
+busy 39.5 to 48.5 percent of the token, so a share of the routed experts could
+be computed on the CPU in the gaps. A streaming-read probe supported it: 45–60
+GB/s during inference without slowing the GPU. The probe was wrong about the
+workload — a sequential read is prefetch-friendly and low-power, a dequant
+kernel is neither.
+
+Running the actual CPU expert kernel (8 threads, int4 dequant plus GEMV) as a
+load generator during decode:
+
+| CPU load | tok/s | GPU busy/token |
+| --- | ---: | ---: |
+| off | 19.886 | 27.335 ms |
+| 8 threads of real dequant work | 15.387 | **39.608 ms** |
+
+GPU-busy rose **44.9%** and throughput fell 22.6%: the dequant kernel competes
+with the GPU for the memory controller and the package power budget. The
+arithmetic closes it rather than deferring it — at best the CPU absorbs ~32% of
+the work, but the GPU then does the remaining 68% at 0.69x, which is slower than
+the GPU doing all of it alone. There is no split ratio that wins.
+
+`CPUExpertFFN` and the `TinyTitanKernelsC` target stay in the tree because they
+are correct, tested and cheap to keep; **nothing may call them from the decode
+path**. `docs/cpu-coexecution-plan.md` carries the full argument, including what
+is left for a 2x: the idle is the only slack (a 1.71x ceiling), and during
+compute the bus already runs at 83% of what a pure CPU streaming read achieves.
+
 ### What none of this establishes
 
 There is still **no end-to-end quality measurement at any width** -- no pass@k,
@@ -1336,11 +1365,17 @@ they do not say how much the answers do.
 
 ## Parked ideas
 
-Four ideas deliberately not scheduled, each with its reasoning, are tasks
-**TT-024** to **TT-027** in the [Project Tracker](Project-Tracker): CPU
-co-execution, per-tensor bit widths in the resident index, sharing
-`ngram_table.bin` between quantizations, and a streaming path for KAT-Coder and
-AgentWorld.
+Two ideas deliberately not scheduled, each with its reasoning, are tasks in the
+[Project Tracker](Project-Tracker): **TT-025**, per-tensor bit widths in the
+resident index, and **TT-033**, retrieval has no caller that can afford it.
+
+Three that stood here were closed instead of revived. **TT-026** (sharing
+`ngram_table.bin`) and **TT-027** (a streaming path for KAT-Coder and AgentWorld)
+were already implemented when their rows were checked —
+`TinyTitanRepack --share-ngram-table` with `prepare_qwen38.py
+--reuse-ngram-table` on one side, `prepare_agentworld.py`'s three-way shard
+fetcher on the other — and **TT-024** (CPU co-execution) is closed by
+measurement, in the entry above.
 
 ## Closed elsewhere — do not re-propose
 
