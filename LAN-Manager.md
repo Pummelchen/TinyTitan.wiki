@@ -26,6 +26,7 @@ there, and can I drive it?"*.
 | List one workspace's sessions | `GET /dsh-lan/workspaces/:id/sessions` |
 | Prompt one session | `POST /dsh-lan/prompt` |
 | Prompt **every** active session | `POST /dsh-lan/prompt-all` |
+| Read a session's messages back — the answers, not just the questions | `GET /dsh-lan/sessions/:id/messages` |
 | Archive a session | `POST /dsh-lan/sessions/:id/archive` |
 | Register an existing folder as a workspace | `POST /dsh-lan/workspaces` |
 | Delete a workspace | `POST /dsh-lan/workspaces/:id/delete` |
@@ -156,12 +157,23 @@ exhausted, or a site losing power.
 
 ### 2. Fleet audit
 
-Ask every agent what it is doing, before you touch anything:
+Ask every agent what it is doing, before you touch anything, and then read the
+answers back:
 
 ```bash
-ttlanmanager prompt-all --text "Report your current task, the files you have open, \
-and anything uncommitted, in three lines."
+curl -H "x-dsh-token: $DSH_LAN_KEY" -H 'content-type: application/json' \
+  -d '{"prompt":"Report your current task, the files you have open, and anything uncommitted, in three lines."}' \
+  http://127.0.0.1:3080/dsh-lan/prompt-all
+
+curl -H "x-dsh-token: $DSH_LAN_KEY" \
+  "http://127.0.0.1:3080/dsh-lan/sessions/<session-id>/messages?limit=4"
 ```
+
+The answers arrive per session, so one machine that cannot be reached does not stop
+the audit. Reading goes through the **live agent's** session — one the UI has open
+or that is running — because that is where the harness derives history from; a
+session with no live agent answers `404` and says so, rather than reporting an
+empty conversation.
 
 ### 3. Incident broadcast
 

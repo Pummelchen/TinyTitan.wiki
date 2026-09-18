@@ -50,9 +50,9 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
   names cost **30 s per cycle** uncached and **0 s** on the second cycle cached,
   which is the difference between a Bonjour-heavy LAN working and not.
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
-  `/prompt-all`, `POST /workspaces`, `/sessions/:id/archive`,
-  `/workspaces/:id/delete`, `/health`.
-- **92** plugin tests and **44** manager tests. The source-address fence is the
+  `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
+  `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
+- **96** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
