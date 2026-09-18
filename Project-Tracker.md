@@ -96,13 +96,32 @@ probing table merges it. Either wire the push or delete the endpoint.
 So a fleet-wide "audit" delivers the question and cannot collect the answers. The
 plugin can instruct a fleet; it cannot yet report what the fleet said.
 
-#### It has never run inside a real harness
+#### It has not run across two instances, or against a live model
 
-No two-instance run either. All 126 tests drive the modules directly; `apply()` —
-the route registration on `webServer` — has **no** test, and the plugin is
-installed in no profile anywhere. This is the
-developer-machine-versus-user-machine gap in a new place: the parts that are
-tested are the parts that were chosen.
+**The mount half is closed (2026-09-18).** The plugin was installed and run inside
+a real harness — **0.1.6-alpha.2**, in an isolated root — and every route
+answered: `/health`, `/workspaces`, `/sessions`, `/inventory`, with
+`self.dshVersion` resolving to `0.1.6-alpha.2`, `messageStrategy:
+dsh-llm:createUserMessage` (upstream's own factory, not the fallback), and a
+discovery cycle recorded in `lastDiscovery`. That also answers the release note
+telling plugin authors to re-check their loading and unloading logic: loading is
+verified, unloading is still only unit-tested.
+
+What remains: **two instances finding each other** — the mesh has never seen a
+second member — and a live prompt through the whole path. `apply()` still has no
+test of its own.
+
+The gap this leaves is narrower but real: the parts that are tested are still the
+parts that were chosen, and no run has yet exercised the plugin against a
+*model*.
+
+**Verified against the harness we now pin.** `tools/dsh_local.sh` moved from
+`0.1.5-rc.2` to **`0.1.6-alpha.2`** on 2026-09-18 — an alpha, and npm agrees:
+`latest` and `next` are still `0.1.5-rc.2`. Two consequences were checked rather
+than assumed: the notice version the pin "moves with" is unchanged
+(`2026-08-13.1`), and the alpha falls *below* `^0.1.6-rc.1` in semver, so
+`dsh-tinytitan`'s `dsh-compaction-basic` peer range was widened to
+`^0.1.5-rc.2 || ^0.1.6-alpha.1`.
 
 **Deliberate, so it is not re-litigated:**
 
