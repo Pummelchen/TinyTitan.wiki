@@ -9,6 +9,38 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.8 — a memory side-engine, and a LAN manager for a fleet
+
+**Released 2026-09-19.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.8).
+
+- **Agent memory has a resident side-engine.** A 4B runs on the CPU and answers
+  one closed question at a time — keep this fact, do these two say the same
+  thing, do they disagree, which kind of change is this — while the main model
+  keeps the GPU. Durability, duplication, contradiction and supersession are
+  wired into consolidation under a budget of six questions; `nil` means no
+  decision, so an absent engine leaves the old path alone. The 4B is the
+  default, the 9B optional, the 2B unused.
+- **A stored rule can hold a write back.** `rules/eyes` now stops
+  `characters/marcus/eyes` from changing, found by key with no model call; only
+  model-derived facts are checked, so the person always overrules a rule.
+- **Retrieval ranks by rarity.** Weighting each term by inverse document
+  frequency takes the authored paraphrase set from recall@1 1 of 4 to 3 of 4,
+  and T7 — the one scorer that reaches the semantic miss — now works in the
+  background during idle windows instead of on the request path.
+- **The 102 GB n-gram table is shared between builds**, not copied per
+  quantization, with a gate that refuses a table whose constants do not match.
+- **Per-tensor bit widths resolve in the resident index**, the enabler for a
+  ~10 MB precision promotion. Its quality case was measured twice and is absent
+  (18/20 against 18/20; 0.0097 ± 0.0067 nats, inside the instrument's floor), so
+  the converter policy is deliberately not built.
+- **A LAN manager for a DeepSeek Harness fleet.** `dsh-lan-manager` adds a
+  LAN-scoped API for workspaces, sessions and prompts, and `ttlanmanager` is a
+  terminal dashboard over it; reaching it from another machine is blocked until
+  the harness allows a non-loopback bind.
+- **Both DSH plugins pin exactly `0.1.6-alpha.2`** and refuse to run on any
+  other release rather than write into a harness home they cannot identify.
+
 ## 5.7 — one command installs a built engine, and the app is gone
 
 **Released 2026-09-17.** The prebuilt binaries and their checksum are on the
