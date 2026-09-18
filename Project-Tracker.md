@@ -17,6 +17,11 @@ ships today; nothing here is a promise, a roadmap commitment, or a supported
 feature. Every claim carries the measurement it came from, and anything
 unmeasured says so.
 
+**The DeepSeek Harness plugins are tracked in their own section** —
+[Plugins](#plugins), first below — because they follow the harness's pinned
+version rather than the engine's release, and none of them ships in a TinyTitan
+install.
+
 **Current handover:** `docs/handover-tinytitan.md` in the checkout — the only one,
 after the three earlier handovers were deleted on 2026-09-14 so nothing competes
 with it. It starts with the prompt for the next session, and carries the rules a
@@ -25,61 +30,142 @@ baseline can be captured, and the launcher mandate for the benchmark scripts.
 
 ---
 
-## 1. Planned work
+## Plugins
 
-### Publishing `plugins/dsh-tinytitan` — researched; what is left is a decision, not code
+The DeepSeek Harness bundles in `plugins/` are **clients and sidecars around the
+loopback server, not the engine**, so they are tracked here rather than in the
+numbered sections below: they follow the harness's pinned version instead of the
+engine's release, and they are not part of what a TinyTitan install ships. One
+subsection per plugin.
 
-**2026-09-14.** Handover open item 2. All three parts are now resolved or
-documented in `docs/dsh-plugin-publication.md`:
+### `plugins/dsh-lan-manager` — TinyTitan DSH LAN Manager (`ttlanmanager`)
 
-- **Where a plugin is published is known.** Upstream has **no registry and no
-  catalogue**: a tree search of `deepseek-ai/deepseek-harness` at `master` (11,905
-  entries) finds no catalogue, marketplace or `screenshots.json`, and
-  `dsh plugin --profile <name> …` only forwards to **pnpm in the profile
-  directory** (confirmed in the launcher's `--help`, the shipped README and the
-  command itself). Distribution is therefore npm, a `pnpm pack` tarball, or a git
-  host — the last needing a `prepare` script and the user's `allowBuilds`
-  permission, which upstream describes as permission to execute the package's code
-  at install time. Discovery is the **community** curated list
-  `awesome-dsh-plugin/awesome-dsh-plugin` (15,655 stars, CC0-1.0), whose whole
-  submission is one generated-data file, `data/plugins/<owner>__<repo>.yml`, at
-  most 3 per PR, behind CI checks for `dsh.bundle`, repo age, the `dsh-plugin`
-  topic and an accurate description. **The handover's "one-file catalogue PR" is
-  that repository, not upstream.** The ready-to-copy entry for this subpackage
-  (`Pummelchen__TinyTitan--plugins-dsh-tinytitan.yml`, `category: model`, quoted
-  because the description contains `: `) is in the document.
-- **The licence is settled: MIT on purpose.** The operator's decision, recorded —
-  with its reason — in the plugin README: the package is an independent work that
-  talks to the server over its HTTP API and copies nothing from the fork's
-  lineage, so it is deliberately *not* aligned with the repository's Apache-2.0.
-  The tracker's earlier "licence is unsettled" note was wrong.
+**2026-09-18 — the first commit (`0ddce77`) is pushed; everything below it is
+uncommitted in the working tree.** The plugin mounts a LAN-scoped management API
+on a running harness's web server; `ttlanmanager` (`sources/TinyTitanFleet/`) is
+the CLI that drives a group of them. The plugins *find* each other; the CLI is
+the only thing that prompts or mutates, and it talks to the member that owns the
+thing it is acting on — **a plugin never relays a prompt**. User-facing page:
+[LAN Manager](LAN-Manager).
+
+**Working, and measured:**
+
+- Discovery finds tailnet peers on any OS and any continent (the first cut
+  filtered on `OS === "macOS"`, which hid every Linux box in every datacenter),
+  plus Bonjour browse, configured seeds and an opt-in `/24` sweep, on a jittered
+  60 s timer. One cycle over **513 candidates**: 2.5 s to find, 8.1 s to probe,
+  and a **worst event-loop delay of 26 ms** — discovery does not block the
+  harness it runs inside.
+- A member's answer is cached **including a failure**. Twelve stale `.local`
+  names cost **30 s per cycle** uncached and **0 s** on the second cycle cached,
+  which is the difference between a Bonjour-heavy LAN working and not.
+- Endpoints: `/peers`, `/peers/:id`, `/inventory`, `POST /gossip`, `POST /prompt`,
+  `/prompt-all`, `POST /workspaces`, `/sessions/:id/archive`,
+  `/workspaces/:id/delete`, `/health`.
+- **82** plugin tests and **44** manager tests. The source-address fence is the
+  best-covered part: every allowed range, the address just outside each one, the
+  malformed literals that used to be repaired into an allowed range, and the
+  spoofed forwarded header.
+
+#### Open tasks
+
+One heading each, so a task can be deleted when it closes rather than annotated.
+
+#### Starting a session is not wired
+
+The endpoint answers `501`, and the trust level (`read-only` /
+`workspace-write` / `danger-full-access`) is not accepted at all. Registering an
+existing folder works. `agents.create` wants a `sessionId` plus `meta.setup`, and
+the reference implementation is the harness's own session controller. This is the
+one capability asked for by name and not built.
+
+#### Bonjour is browse-only
+
+`discoverBonjour` runs `dns-sd -B` and `-L`; nothing runs `dns-sd -R`, so on a LAN
+with neither Tailscale nor seeded peers it looks for records that no machine
+publishes. The plugin README says "Browse/advertise" — that claim is **wrong**
+until the registration exists.
+
+#### `POST /gossip` has no caller
+
+The mesh gossips by pull only: `/inventory` returns each member's peer list and a
+probing table merges it. Either wire the push or delete the endpoint.
+
+#### Nothing exposes a session's content
+
+So a fleet-wide "audit" delivers the question and cannot collect the answers. The
+plugin can instruct a fleet; it cannot yet report what the fleet said.
+
+#### It has never run inside a real harness
+
+No two-instance run either. All 126 tests drive the modules directly; `apply()` —
+the route registration on `webServer` — has **no** test, and the plugin is
+installed in no profile anywhere. This is the
+developer-machine-versus-user-machine gap in a new place: the parts that are
+tested are the parts that were chosen.
+
+**Deliberate, so it is not re-litigated:**
+
+- The group key ships with a **public default**, so by default it *groups* rather
+  than *protects*. That was an explicit operator decision; change `DSH_LAN_KEY`
+  on a network that is not solely yours.
+- A plugin never sends a prompt or mutates another instance. Only the CLI does.
+- Gossiped addresses are **candidates, validated like any other** against the
+  LAN/Tailscale fence before anything is dialled, and the list is capped.
+- `discoverSubnet` is **off** by default: it is the only source that touches hosts
+  which never opted in.
+- `ttlanmanager` is **not** a release product. It is an operator tool and stays
+  out of `release.sh`'s `PRODUCTS`.
+- The manager's scanner was deliberately *not* built on `worker_threads`: it never
+  blocks the loop, and libuv's threadpool is per process, so a worker would share
+  the same four threads and buy nothing.
+
+### `plugins/dsh-tinytitan` — the bundle behind the browser chat window
+
+The preset and route bundle that the launcher's `--web` installs. Its open item is
+publication, below.
+
+#### Publishing — the listing attempt closed without landing
+
+**2026-09-18 — status corrected.** The research is settled and the code half is
+done; what changed is the submission itself. **PR #5094 was closed on 2026-09-15
+with no comment**, and the catalogue carries no entry for this plugin
+(`data/plugins/Pummelchen__TinyTitan--plugins-dsh-tinytitan.yml` → 404). It is not
+on npm either (`dsh-tinytitan` → 404), which was always optional for a listing.
+
+So the open item is a **decision, not a review**: either resubmit the entry — the
+file is ready in `docs/dsh-plugin-publication.md` — or take the other route the
+research already found (npm, or a git host). Ask why the first one closed before
+repeating it; no reason was left.
+
+What is settled, so it is not re-researched:
+
+- **Where a plugin is published.** Upstream has **no registry and no catalogue**;
+  `dsh plugin --profile <name> …` forwards to **pnpm in the profile directory**.
+  Distribution is therefore npm, a `pnpm pack` tarball, or a git host — the last
+  needing a `prepare` script and the user's `allowBuilds` permission. Discovery is
+  the **community** list `awesome-dsh-plugin/awesome-dsh-plugin`, whose whole
+  submission is one generated file, `data/plugins/<owner>__<repo>.yml`: the
+  handover's "one-file catalogue PR" is that repository, not upstream.
+- **The licence is MIT on purpose**, recorded with its reason in the plugin
+  README: the package is an independent work that talks to the server over its
+  HTTP API and copies nothing from the fork's lineage, so it is deliberately *not*
+  aligned with the repository's Apache-2.0.
 - **The code half is closed** (`2d9daa9`): the route refresh no longer needs a
   checkout — `generate.js` runs the discovered
-  `TinyTitanServer --catalog --models-dir <dir>`, formats the same block and
-  applies the same settings surgery, and `test/generate.test.js` pins it
-  **byte-for-byte** to `tools/dsh_route.sh --print`.
+  `TinyTitanServer --catalog --models-dir <dir>` — and `test/generate.test.js`
+  pins the generated block **byte-for-byte** to `tools/dsh_route.sh --print`.
+- **Readiness passed** against the list's checklist before the first attempt:
+  `dsh.bundle`, the `plugins/` subpackage, the `repository` field, 34 tests, repo
+  age, the `dsh-plugin` topic, and the npm name unclaimed. One trap the dry run
+  found, worth keeping: `build-site.mjs` parses the generated READMEs rather than
+  `data/plugins/*.yml`, so a yml-only submission builds a site missing its own
+  entry until the regeneration step runs — a local row count one below
+  `readEntries()` is that, not a dropped entry.
 
-Readiness against the catalogue's checklist: `dsh.bundle` ✓, a `plugins/`
-subpackage (which its CI reads) ✓, the `repository` field ✓, 34 tests ✓, a repo
-older than a day ✓, the `dsh-plugin` keyword ✓, and the npm name `dsh-tinytitan`
-unclaimed ✓. **Submitted 2026-09-14:** the `dsh-plugin` topic is set on the
-repository (it was the only topic there) and
-[PR #5094](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5094)
-adds the one data file — +6/−0, mergeable, fork kept level with `main`. Before
-opening it, the catalogue's own tooling was run against that fork:
-`validateEntries()` clean over 3,633 entries with the filename matching
-`slugFor(url)`, `generate-readme.mjs` regenerating the entry into both READMEs,
-`awesome-lint` at **79 warnings / 0 errors — identical to a pristine `main`
-checkout** (a first run in the fork clone showed an extra `awesome-github` error
-that came from that clone's remote layout, not the entry), `added-dates.test.mjs`
-3 passed, and `build-site.mjs` producing **3,633 rows × 2 locales** with detail
-pages at `docs/p/Pummelchen/TinyTitan--plugins-dsh-tinytitan/` and sitemap entries
-in both locales. One trap came out of it: **`build-site.mjs` parses the generated
-READMEs, not `data/plugins/*.yml`**, so a yml-only submission builds a site
-missing its own entry until `pr-check.yml`'s regeneration step is replicated — a
-local row count one below `readEntries()` is that, not a dropped entry. What
-remains: `npm publish` (optional for listing, and the operator's npm account) and
-the catalogue maintainer's review, plus an optional `screenshots.json`.
+---
+
+## 1. Planned work
 
 ### The `thread-sanitizer` gate is intermittent
 
@@ -96,6 +182,13 @@ Next: reproduce it under load, or with `TSAN_OPTIONS=halt_on_error=0` so every
 report is collected, and then fix it, document a suppression, or narrow the
 scope. Deleting the job is not one of the options.
 
+**2026-09-18 — not seen since, still undiagnosed.** The job has been green in
+every CI run on `main` since (`16f8d4e`, `ce3c1d8`, `44e1ae9`, `0bcf751`,
+`008510e`, `0ddce77` — five successes and one cancelled by a push). A race that
+has not recurred in six commits is quieter, not fixed, so the steps above stand
+unchanged; if it stays silent for a release cycle, narrow the scope rather than
+delete the job.
+
 ### The expert cache cannot be unwired on the models that wire it
 
 **2026-09-14.** `TINYTITAN_KEEP_WIRED` can only turn the wiring *on* —
@@ -109,487 +202,6 @@ for it) would let an operator trade that TTFT win for a pageable cache. The
 half-of-RAM warning added the same day is a different lever and does not help
 here: it only fires for an explicit `--ram`, and the default already sits at
 that line.
-
-**The dense-GPU item that used to open this section is closed** — the dense
-Qwen 3.5 models run on both engines now, and the engine is a per-request
-choice for them; the full account is
-[the GPU port](#the-dense-qwen-35-models-on-the-gpu-engine) under Recently
-closed.
-
-### Release 5.3 — tagged but never published; superseded by 5.4
-
-**2026-09-14 — resolved by shipping the content as 5.4.** 5.3's code was
-complete; only the gate record and the publish were missing, and the blocker was
-never the release. It was the storage provider: Dropbox had made most installs
-online-only on a nearly-full volume and then refused to fetch them
-(`FP -1004 "Sync paused" … domain: serverUnreachable`), so `ornith-4` and then
-`qwen38-8` could not be read and the phase reported
-`parallel expert read failed: Operation timed out`.
-
-Leaving Dropbox removed the cause permanently. What the next session found, and
-the state it left:
-
-| Piece | State |
-| --- | --- |
-| Checkout | moved out of Dropbox to `~/Downloads/TinyTitan`; no Dropbox copy remains, so `models/` now exists on one disk |
-| Hydration | **complete** — zero dataless files; every file each manifest declares is present at its declared size, and every `manifestSha256` matches its receipt |
-| Install set | **11 installs**, not 19: the Ornith 1.5, Qwen 3.6 and Qwen-AgentWorld 35B installs (6 golden targets plus their MTP sidecars) were **deleted deliberately to save disk and must stay deleted** |
-| Golden targets | **4 of 10 present** — `katcoder-4`, `katcoder-8`, `qwen38-4`, `qwen38-8`; `ornith-4/8`, `qwen36-4/8`, `agentworld-4/8` are absent |
-| Receipts | all 11 were path-bound to the Dropbox root, so **0 loaded**; re-issued in place on 2026-09-14 (`--verify-install` re-hashes the payload; no re-download) |
-| `.build` | rebuilt from scratch — the old products carried the Dropbox absolute path |
-| Publish | 5.3 is **not** published and will not be; its content first shipped to users as 5.4 |
-
-**The rule this leaves behind.** Verification uses only the installs already in
-`models/` and never fetches a missing one. `tools/release.sh` now reports every
-unchecked target by name, refuses to publish unless the notes name them, errors
-on an installed model that no gate covers, and fails if the golden phase changed
-`models/` at all. `docs/release-process.md` §5 states it; do not reintroduce a
-download, conversion or re-install as a way to make a gate pass.
-
-### The six dense installs have no golden baseline
-
-**Found 2026-09-14 by the new coverage guard on its first real dry run; closed
-the same day.** Kept here as the record of how it was found.
-
-The guard errors on an installed model that no `check_golden` line covers, and it
-immediately failed on `models/qwen3.5_2B_4Bit`. The cause was not an oversight in
-the list: `benchmark/golden/` held **ten** files, all for the five MoE families,
-and there had never been a stored baseline for the dense Qwen 3.5 2B/4B/9B at
-either width. So a release verified **none** of the dense installs — the opt-in
-`TINYTITAN_DENSE_EQUIV` / `TINYTITAN_DENSE_GPU_EQUIV` tests were the only things that
-touched them, and the release gate does not run those.
-
-**Closed** by capturing all six while the installs were present
-(`a5b9ae2`): targets `qwen35-{2b,4b,9b}-{4,8}` in `tools/golden-baseline.sh` and
-in `release.sh`'s `check_golden`, the six removed from `NON_GOLDEN_INSTALLS`
-(which now holds only the MTP sidecar), and six stored baselines each re-checked
-byte-identical. The gate now checks ten baselines on this machine: four MoE plus
-six dense.
-
-**The constraint that made this urgent, and that governs it from here:** a
-baseline can only be captured while its model is installed, and `models/` is
-pruned for disk. The checked set therefore moves with whatever is on the machine
-— a target with no install is reported as *not checked* and named in the release
-notes, and its stored file stays in the repository for whenever the install
-returns. Never delete a stored baseline because its model is currently absent.
-
-### KAT-Coder-V2.5-Dev: four converter/loader bugs fixed, then the ordering bug the install exposed
-
-> **Status, 2026-09-13 — RESOLVED, KAT is supported at both widths.** The four
-> converter/loader bugs below were fixed first, and the conversion that followed
-> produced an install which passed every structural check and generated nonsense;
-> that turned out to be a **fifth** bug, the converter filing routed experts by
-> arrival order instead of index, and it is fixed in `862241d` (see
-> [RESOLVED — the converter fused experts in arrival order](#resolved--the-converter-fused-experts-in-arrival-order)
-> below). Both installs are in `models/` —
-> `kat-coder-v2.5_35B_A3B_4Bit` and `..._8Bit` — with 256 experts per layer,
-> `expertStride 1769472`, 41 packed expert files, verifying receipts, verified
-> continuations at both widths, and a stored golden baseline per width
-> (`katcoder-4`, `katcoder-8`, checked in `tools/release.sh`). Measured on the
-> base M3: **17.86 tok/s** at 4-bit, **6.91** at 8-bit. The consumer installers
-> cover both (`tools/install_models.sh katcoder`, `katcoder-8bit`, or
-> `katcoder both`).
-
-#### The four bugs (all fixed, with tests)
-
-| # | Where | What was wrong | Fix |
-| --- | --- | --- | --- |
-| B1 | `TinyTitanRepack/Core/Format/IndexLoader.swift` (`maximumIndexBytes: 4 MiB`) | Refused KAT's **9.7 MB** snapshot index. The bound scales with `tensors x key length` and the converter's renames roughly double key length; the literal came from replacing `Data(contentsOf:)` with a bounded read, not from a measurement. `RemoteSnapshotLoader` had **the same 4 MiB cap copied in**, so neither the local nor the remote install path could build KAT. | Raised to 64 MiB (matching the repo's other metadata caps); the remote loader now references the same constant so the two cannot drift. |
-| B2 | `TinyTitanRepack/Core/Writing/ResidentWriter.swift` (`BoundedScratch.defaultLimitBytes`, 1 MB) | Refused a resident index of ~4.2 MB. `BoundedScratch` is documented as the **per-worker staging** budget; the resident index is the finished output and scales with the expert count. | Bounded by `GTurboFormatV1.residentIndexMaxBytes` (32 MiB), the same constant `GTurboResidentIndexCodec` and `VerifiedInstallTool` enforce on read. |
-| B3 | `TinyTitan/Infrastructure/ModelIO/ManifestReader.swift` (`defaultMaxBytes: 4 MiB`) | The runtime refused to **load** the install with `manifest.json size 6248789 exceeds metadata cap 4194304`, after `--verify-install` had already accepted the same file against its own 64 MiB cap. The manifest's `quant` table carries one entry per differing-width tensor. | Raised to 64 MiB; `VerifiedInstallReceiptReader.defaultMaxBytes` now references it, and a cross-module test asserts runtime == repacker so they cannot diverge again. |
-| B4 | `tools/prepare_agentworld.py` | **The important one.** KAT ships routed experts **unfused** (`model.language_model.layers.N.mlp.experts.E.{gate,up,down}_proj.weight`, 30,720 tensors), but the converter only fused the `experts.gate_up_proj` spelling, and `RepackPlanner.routedExpertRole` only recognises `.mlp.switch_mlp.`. So **every routed expert was classified as a resident weight**: the built install declared `expertsPerLayer: 0`, had no `packed_experts/layer_NN.bin`, and would have kept all 256 experts per layer **in RAM instead of streaming them from SSD** -- defeating the entire point of TinyTitan. It was loadable, which is the dangerous part. | New `FusedExperts` accumulator stacks each layer's 256 per-expert tensors into the fused `switch_mlp.{gate,up,down}_proj.weight` form the repacker and runtime already understand, so KAT follows exactly the Qwen 3.6/AgentWorld path. It is bit-exact (group-64 quantization is last-dimension only), releases a layer as soon as its last expert lands (peak ~1.5 GiB), and `main` refuses to write the index if any layer is incomplete. `--plan` now reports the consolidation. |
-
-#### Verification evidence
-
-- **The fusion is bit-exact and correctly ordered**, measured directly:
-  quantization of a stacked `[E, F, H]` tensor is byte-identical per expert to
-  quantizing each expert alone (`packed`, `scales` and `biases` all compared),
-  and expert ordering is preserved (checked through the biases, which is where
-  an affine offset lands).
-- **A conversion built with B4 ran to completion**: 20.0 GB, 13 shards, exit 0.
-  The snapshot index has **all 40 layers** with `switch_mlp` gate/up/down at
-  **256 experts each** (120 tensors per role) and **zero** leftover
-  `mlp.experts.N` names. That snapshot was then lost (below).
-- **B1–B3 have regression tests that reproduce the production error**: with the
-  old 4 MiB bound restored, `IndexLoaderSizeTests` fails with the exact
-  `size ... exceeds 4194304-byte cap` message; `ResidentWriterTests` pins the
-  format ceiling and both sides of it; `ManifestReaderTests` pins runtime ==
-  repacker. The release binary was also checked directly to accept a 13.5 MB
-  index.
-- **Full suite green on the fixed tree**: `swift test --no-parallel` →
-  **1470 tests in 228 suites passed**, plus `tools/lint.sh` clean.
-- **Install receipts re-issued after the checkout move**: all **17/17** installs
-  verify (`reissued ok=17 fail=0`). No install was lost to the move.
-
-#### The download is the whole critical path: what was tried, and what worked
-
-Four things were changed to get the 69 GB checkpoint down this link, and each
-was measured rather than assumed:
-
-| Attempt | Result |
-| --- | --- |
-| HTTP/2 (the default) | Unusable: the host resets the stream every few seconds (`curl: (92) HTTP/2 stream N reset`), so the run lived in retries. 214 KB/s over a 90 s sample and it never finished the range. |
-| HTTP/1.1 | 908 KB/s over the same range and it completed. Forced from then on. |
-| Concurrent connections | **This beats the throttle.** The host limits *per connection*: while one download ran at 205 KB/s, a second beside it added 488 KB/s. A pool of three holds ~2.2 MB/s aggregate. |
-| **The Intel VPS as a relay** | **Tested and rejected -- do not retry.** The VPS pulls from Hugging Face at **40 MB/s** (5.37 GB in 45 s), but this Mac pulls *from the VPS* at **1.40 MB/s**, the same as from Hugging Face. The Mac's own link is the ceiling, so no relay can help. |
-
-The last change is the one that makes the run possible at all. A single
-connection cannot hold 5.3 GB: the host truncates the response every few
-minutes (`curl: (18) end of response with N bytes missing`). Downloading whole
-files made every truncation cost everything, so a run could never finish -- the
-attempts were shorter than the interval between truncations. Shards are now
-fetched as **64 MiB ranged requests**, each length-verified before it is
-accepted, and a partial file is resumed at its own offset. Byte ranges do work
-(the CDN answers 206), and a truncation now costs one chunk.
-
-Resuming is safe *because of the length check*: the dangerous case -- curl
-appending a fresh copy to a truncated prefix -- yields a file whose size is not
-the header's, so it is rejected instead of decoded into silently wrong weights.
-The expected size is derived from the shard's own header (8 + header length +
-the last tensor's end offset) and cross-checked against the CDN's
-`Content-Length`; the two agreed exactly on every shard checked.
-
-#### The operator error, recorded rather than hidden
-
-The first fully-correct 4-bit snapshot was deleted by this session when
-`.build` was removed to clear a stale SwiftPM module cache (the move to
-`…/Dropbox/Coding/TinyTitan` had left precompiled modules bound to the old path).
-The conversion had been writing to `.build/katcoder-affine-4bit`, so the
-snapshot went with the cache. The handover's own note calls `.build`
-disposable, which is true of build products but was not true of a conversion
-output stored inside it. **The re-run writes to `.katcoder-snapshot/` and
-`.katcoder-work/` (outside `.build`, and listed in `.git/info/exclude`) so no
-build cleanup can touch it again.** Cost: one 69 GB re-download.
-
-#### RESOLVED — the converter fused experts in arrival order
-
-> **2026-09-13, fixed in `862241d`.** The fault was in
-> `tools/prepare_agentworld.py`'s expert accumulator, and it is the kind that no
-> downstream check can see.
->
-> **The bug.** KAT ships routed experts one tensor per expert, and the converter
-> stacked them into the fused axis the repacker packs. It did so by **appending**,
-> which is only correct when the experts arrive in ascending index order. They do
-> not: the checkpoint index is lexicographically sorted, so layer 0's experts
-> arrive `0, 1, 10, 100, 101, … 109, 11, 110, …` -- **48 non-consecutive steps**
-> -- and 12 of the 40 layers also split their experts across two shards. The
-> fused axis was therefore ordered by *arrival*: expert 3's weights sat at index
-> 0, expert 0's at index 1, and so on. The runtime routed to expert *k* and read
-> expert *j*'s weights.
->
-> **Why nothing caught it.** Every expert's bytes matched the checkpoint exactly;
-> the shapes, the manifest, the `packed_experts` layout and
-> `validateRoleUniformity` were all right; the receipt verified; and
-> `gturbo_diff_snapshot` reported all 613 residents byte-identical. The model
-> answered fluently and *partly* correctly -- "the capital of France" appeared,
-> then collapsed into repetition -- at **both** 4-bit and 8-bit, because the
-> logits were computed from the wrong experts. A byte-faithful conversion of the
-> wrong arrangement.
->
-> **How it was found.** Not by reading. A **control conversion** of Qwen 3.6 --
-> the same geometry, whose source ships experts already fused -- through this
-> same converter answered correctly (" Paris, a city renowned for its rich"), which
-> isolated the fault to the per-expert path. Comparing **expert 255** rather than
-> 0 or 1 against the checkpoint then exposed the ordering. Two earlier readings
-> of this code had called the fusion correct because they spot-checked experts 0
-> and 1 -- which happen to arrive first. That is the lesson worth keeping: for an
-> ordering bug, spot-checking the first elements is worse than useless, because
-> it produces false confidence.
->
-> **The fix.** The accumulator preallocates the expert axis and files each expert
-> at its own index, rejecting a duplicate rather than silently overwriting. Both
-> widths were rebuilt from the checkpoint and re-installed:
->
-> | prompt | before | after (4-bit and 8-bit) |
-> | --- | --- | --- |
-> | `The capital of France is` | `the capital of the capital of the capital` | **` Paris.`** |
-> | `Once upon a` | `, the, the, the, the` | **` time, there was a young and curious`** |
-> | `1, 2, 3, 4,` | `5, 6, 7,` | `5, 6, 7` |
->
-> **The gate.** `tools/lint.sh converter` (part of `all`, which CI runs) feeds
-> experts in shuffled order and asserts each lands at its index. Reverting to
-> append reproduces `[3,0,7,1,5,2,6,4]` and fails it, so the bug cannot come back
-> silently. It lives in `lint.sh` rather than the Swift suite because no Swift
-> test can observe a Python converter bug.
-
-#### (Superseded) VERIFICATION FAILED — the install is built correctly and generates nonsense
-
-> **2026-09-13.** The conversion and install completed, and every structural
-> check passes, but **the model's output is wrong**, so KAT is **not** supported
-> and must not be described as verified. This is a correctness blocker, not a
-> download or disk one.
->
-> **What the run produced.** 69.33 GB checkpoint fetched (13/13 shards); a
-> 20.04 GB snapshot; an install at
-> `models/kat-coder-v2.5_35B_A3B_4Bit` (19 GB) whose receipt verifies
-> (`Verified 47 files (20078208411 bytes)`).
->
-> **The install is structurally correct — the bug that mattered is fixed.** The
-> pre-fix build declared `expertsPerLayer: 0` with no `packed_experts/`; this one
-> declares **256** experts, `expertStride 1769472`, **41 packed expert files**
-> (`layer_00.bin` = 432 MB), `model_weights.bin` only 1.8 GB, and 17 GB of routed
-> experts streamed from SSD. Snapshot: 40/40 layers, 120 fused tensors per role,
-> **0 leftover per-expert names**.
->
-> **The fusion itself is byte-correct — measured, not assumed.** Source expert 0
-> was range-fetched from the checkpoint, quantized here, and compared against the
-> snapshot's fused tensor: `packed`, `scales` and `biases` all matched exactly
-> for `gate_proj`, `up_proj` and `down_proj`.
->
-> **What is wrong.** Output is fluent but unrelated to the prompt:
->
-> | prompt | output |
-> | --- | --- |
-> | `The capital of France is` | `the capital of the capital of the capital` |
-> | `Once upon a` | `, the, the, the, the` |
-> | `def add(a, b):` | `a, b` / `a, b` |
-> | `1, 2, 3, 4,` | `5, 6, 7,` (**correct**) |
-> | `The three primary colors are red, blue and` | `, and the three primary colors are red, blue and,` |
->
-> The pattern is **prompt echoing / no context integration**. A trivial counting
-> completion is right; anything needing context collapses. On the same runtime and
-> the same prompt, `qwen-agentworld_35B_A3B_4Bit` opens a proper think block, so
-> the runtime is sound.
->
-> **Ruled out, each by measurement:** the runtime (two other installs answer
-> "Paris" correctly); expert fusion (byte-compared against source); the `arch`
-> block (**byte-identical** to AgentWorld's); rope parameters (identical
-> `partial_rotary_factor 0.25`, theta 10M, `mrope_interleaved`); the tensor
-> inventory (full-attention vs linear-attention layers both complete, q/k norms
-> present); norm folding (layer-0 input norm mean ≈ 1.03, i.e. folded);
-> quantisation widths (`quant_bits` matches what is packed); and the router's
-> representation (`router: 8` with no per-tensor entry is exactly what the
-> working AgentWorld install has, so it is **not** the cause).
->
-> **Not yet ruled out / next probes, in order:** the attention and GDN tensors'
-> *values* as opposed to their presence; whether a shorter-than-prompt context
-> (positional) fault sits in the full-attention path that only the 4th layer
-> uses; and a differential conversion where a *known-good* model
-> (AgentWorld/Qwen 3.6) is re-run through this exact path and its output compared
-> — which needs a fresh conversion from source, since no local snapshot exists
-> for them.
->
-> **Cost note:** diagnosing this further wants the source checkpoint available
-> for reference comparisons, which means re-fetching. The artifact itself is
-> correct enough that a fix to the runtime path would not require re-downloading.
-
-#### Remaining tasks
-
-> **The earlier pause is over: the checkpoint downloaded (13/13), the snapshot
-> was written (20.04 GB) and the 4-bit install exists and verifies.** The task
-> list below is therefore superseded where it says "paused" or "blocked on 1".
-> The real blocker is now the verification failure above.
-
-| # | Task | State |
-| --- | --- | --- |
-| 1 | 4-bit conversion | **DONE** — 20.0 GB, 40/40 layers × 256 experts, fused correctly |
-| 2 | 4-bit install | **DONE** — `expertsPerLayer: 256`, 41 packed expert files, receipt verifies (47 files) |
-| 3 | Real-model verification, 4-bit | **PASSED** — the three oracle continuations behave; `katcoder-4` baseline captured and re-checks identical |
-| 4 | Receipt | **DONE** — re-issued and verified at both widths |
-| 5 | 8-bit build | **DONE** — 36.9 GB snapshot, installed, `expertsPerLayer: 256`, receipt verifies |
-| 6 | 8-bit verification | **PASSED** — same continuations; `katcoder-8` baseline captured and re-checks identical |
-| 7 | Install descriptors | **DONE** — both widths carry the per-width `sourceSnapshotHash` in the install manifest |
-| 8 | Docs flipped to supported | **DONE** — README, `Getting-Started`, `Features`, `Roadmap` |
-| 9 | Root cause of the wrong output | **FOUND AND FIXED** — expert fusion was by arrival order (`862241d`), with a `tools/lint.sh converter` gate |
-| 10 | Idea: stream KAT from Hugging Face directly | parked (a real feature, not scheduled) |
-
-#### What the handover got wrong, and what to carry forward
-
-The handover said KAT "is the geometry **and the code path** this runtime
-already runs". The geometry and the config cross-check were right; the **tensor
-naming was not**, and that assumption is exactly what hid B4 until a real
-conversion ran. The cheap pre-flight checks in `docs/adding-a-model.md` all
-passed and none of them could have caught it, because they inspect the config
-and the index *namespaces*, not whether the routed experts are fused. The check
-that would have caught it -- and which is now part of `--plan`'s output -- is:
-**do the converted routed experts land under `switch_mlp`?**
-
-Also worth carrying: an install that *loads and runs* is not evidence that it
-was built correctly. KAT's wrong install answered nothing in this session
-because the manifest cap stopped it first, but had that cap been permissive it
-would have loaded, generated plausible text, and quietly ignored SSD
-streaming.
-
-#### KAT-Coder-V2.5-Dev: the pre-conversion research (kept for reference)
-
-**2026-09-11.** Asked for as a new family member at 4 and 8 bits.
-`Kwaipilot/KAT-Coder-V2.5-Dev` is `qwen3_5_moe` -- a Qwen3.6-35B-A3B
-fine-tune -- so it is the geometry and the code path this runtime already runs
-for AgentWorld and Qwen 3.6 (2048 hidden, 40 layers, 256 experts at top-8,
-gated DeltaNet with full attention every fourth layer). Its `rope_parameters`
-block is AgentWorld's exactly (`mrope_interleaved`, `mrope_section [11, 11, 10]`,
-partial 0.25, theta 10M), which is why the text path needs no new kernel.
-
-**Checked before any download**, against the checkpoint's own index at the
-pinned revision `7be56fe`: 31,333 tensors, none outside the three namespaces
-`prepare_agentworld.py` knows, `lm_head.weight` present, and **no
-`model.visual.*` and no `mtp.*`** -- the config declares a vision tower, the
-checkpoint does not carry one, so `skipped()` removes nothing. `--plan
---bits 4 8` classifies the 4-bit build as 30,970 tensors at 4 bits with 2 at 8
-(embedding and head) and 361 kept at bf16 (52 MB), the 8-bit build as 30,972 at
-8 bits with the same 361 keeps, and puts the output at **20.0 GB at 4-bit and
-36.9 GB at 8-bit** -- the latter identical to Ornith's and AgentWorld's 8-bit
-outputs, which is what identical geometry should give. Both EOS ids its
-`generation_config.json` lists (248044 `<|endoftext|>`, 248046 `<|im_end|>`)
-already resolve as stop tokens in this runtime.
-
-**Four checks done by reading, before any download** (all of them recorded in
-`docs/adding-a-model.md`, because each has a failure mode that would otherwise
-surface at the end of a 69 GB conversion):
-
-- **The chat template is byte-identical to AgentWorld's** everywhere that
-  matters -- ChatML markers, the `<tool_call>` block, the thinking block and the
-  generation prompt -- with exactly two differences: AgentWorld carries an extra
-  `audio` content branch, and a mid-conversation system message raises on
-  AgentWorld where KAT renders it inline. The runtime renders with the model's
-  own `chat_template.jinja`, so this also answers the roadmap's tool-call
-  question: the dialect is the one the parser already handles on real output.
-  Real-output checking still belongs to verification.
-- **Every key the repacker's `loadQwen35MoE` requires is present** in KAT's
-  `text_config` -- all seventeen `try i(...)` keys, `layer_types`, and both
-  `rope_parameters` values.
-- **KAT matches `crossCheckProductionQwen35MoE` exactly** (2048 hidden, 40
-  layers, 16 heads / 2 KV, head 256, vocab 248320, theta 1e7, partial 0.25, 256
-  experts at top-8, tied head false, gate true, the same 3-linear-then-full
-  mask), so the repacker's strictest config check will treat it as the
-  production geometry rather than an unknown variant.
-- **The tokenizer sidecar is complete for what each side needs**: the two
-  required files are present, `special_tokens_map.json` and
-  `chat_template.json` are absent but optional (the converter skips a missing
-  optional file), and `chat_template.jinja` -- which the runtime requires and
-  errors without -- is there.
-
-**Landed:** the converter's pinned `katcoder` entry, the installer catalogue
-(`katcoder`, `katcoder-8bit`), the launcher's key/stem/label and its fallback
-list, the served id `kat-coder-v2.5` with its display name, and ModelProfile
-rows for both widths. The naming was cross-checked rather than assumed: the
-installer's two directory names, the launcher's `katcoder` stem and its
-no-server fallback catalogue all resolve to
-`kat-coder-v2.5_35B_A3B_{4,8}Bit`, verified by sourcing `tools/tinytitan_models.sh`
-and resolving the key (the launcher's help and unknown-model error name it
-too). No other place in the tree enumerates models: `tools/install_models.sh`
-and its shared `tools/tinytitan_models.sh` catalogue are the list, the
-repacker's pinned source table (`SupportedModelSource.all`) is the source list,
-and an install path is composed from the install's directory name. The rows
-carry **KAT's own temperature (1.0)**, not
-Qwen 3.6's 0.6: its `generation_config.json` specifies 1.0 / top-k 20 /
-top-p 0.95, and a fine-tune does not inherit its base's sampling by default.
-The cache budget, prefetch depth and wired cache are **inherited from the
-identical geometry, not measured on this install** -- stated in the row's
-comment rather than implied.
-
-The golden targets are declared ahead of the install, which is deliberate: the
-check skips a target whose directory has no receipt, so the release gate stays
-green here, and the first machine that installs KAT cannot release without
-capturing its baseline. `--check katcoder-4` today fails closed with
-`no verified install at models/kat-coder-v2.5_35B_A3B_4Bit`.
-
-**Pending, in order** (superseded on 2026-09-12 by the status block at the top
-of this entry -- kept because it records what was expected before the
-conversion ran):
-
-1. The conversion and the two installs, after the checkout has been moved to
-   its final path (an install receipt is bound to an absolute path, and this
-   move invalidates all of them; `Getting-Started` has the re-issue command).
-   **Done 2026-09-12**: the receipts were re-issued, 17/17 OK.
-2. ~~The two install descriptors.~~ **Superseded**: KAT is wired through the
-   pinned `katcoder` revision in `tools/prepare_agentworld.py` and the
-   `katcoder`/`katcoder-8bit` catalogue rows, and the install manifest records
-   the converted snapshot's index hash as `sourceSnapshotHash`. The pre-fusion
-   value `cd431080…` must not be used: the fixed converter changes the index, so
-   the hash is read from the new install's manifest.
-3. Real-model verification (the continuations this project uses) and the first
-   measured row. **Still pending**, blocked on the install.
-
-**Two deviations from the checkpoint's own recommendations, stated rather than
-hidden.** Its card and `generation_config.json` use `presence_penalty: 1.5`;
-this runtime implements exactly one value, `0.0`, and refuses others by name, so
-KAT runs at 0.0. That is a sampler change with a numerics argument to make, not
-a config line, and it stays on the roadmap as the one genuine capability gap.
-Its template also accepts `preserve_thinking` (keep reasoning from *historical*
-turns instead of only the latest), which has no equivalent here: TinyTitan renders
-the latest turn's thought, as it does for every Qwen-family model. Both are
-inherited limitations of the platform KAT is joining, not regressions -- and
-neither is measured yet, so neither is claimed to be harmless. The
-`qwen3_coder` tool-call dialect also remains unchecked against real output.
-
-The brief that covered this work -- what is verified, the receipt loop after a
-move, the conversion and its checks, the disk decision and the traps -- lived in
-a KAT-era handover document. Those handovers were deleted on 2026-09-14 and the
-traps that still bite were folded into `docs/handover-tinytitan.md`, which is the
-one current brief.
-
-**Disk is the constraint on the 8-bit build, and it is arithmetic now, not an
-estimate.** The volume holds 473 GB of installs with 70 GB free. Both builds run
-the same way: at most two source shards in flight (~11 GB), then a snapshot and
-an install that exist at the same time, so:
-
-| Build | Shards | Snapshot | Install | Peak |
-| --- | ---: | ---: | ---: | ---: |
-| 4-bit | ~11 GB | 20.0 GB | ~20 GB | **~51 GB** -- fits in 68 GB |
-| 8-bit | ~11 GB | 36.9 GB | ~35 GB | **~83 GB** -- does not |
-
-After the 4-bit install lands, roughly 50 GB is free, so 8-bit is short by about
-33 GB. What can be freed without deleting a model is about 1 GB (the staged
-release under `.build/releases` and test logs) -- the 6.9 GB of `.build` is
-mostly build products that rebuild, and 3.2 GB of it is the dense 2B snapshots
-the CPU equivalence gate runs against, so it is not free space either. My own
-temporary files are ~25 MB; `/private/tmp` is 6.9 GB but almost all of it
-belongs to other checkouts. That leaves a model:
-
-| Candidate | Frees | Rebuild cost |
-| --- | ---: | --- |
-| One 35B-A3B 8-bit install (`ornith15-8bit`, `qwen36-8bit` or `agentworld-8bit`) | 34 GB | ~70 GB streamed through the converter, then the install |
-| `qwen3.8-flash-next_125B_A6B_8Bit` | 220 GB (162 GB for the 4-bit) | the 125B conversion, hours and a much larger stream |
-
-**Correcting an earlier figure in this entry:** the 125B installs are 162 GB and
-220 GB on disk (174 GB and 236 GB of manifest payload), not "125-162 GB" as
-first written here. 125 is the parameter count, not the install size.
-
-This is recorded rather than worked around: nothing here deletes an existing
-install, and the converter streams shards instead of staging the 69.3 GB
-checkpoint, which is already the reason the peak is not 90 GB larger.
-
-Numbering follows `docs/v4.6-optimization-inventory.md`, which holds the full
-detail for each.
-
-For model and interface work that people have asked for but nothing here
-commits to — KAT-Coder-V2.5-Dev, the Open Responses specification, and
-DeepSeek V4.1-Flash — see the [Roadmap](Roadmap). It is deliberately
-separate: this page records work that is real and its state, that page records
-what each request would actually take.
-
-| # | Item | Gate | Risk |
-| --- | --- | --- | --- |
-| 3 | chunk-1024 ANE variants | ANE prefill engages below 4,096 tokens without losing to GPU | low |
-| 4 | MoE prefill tiles | one GPU counter profile before any kernel work | low |
-| 9 | exact block-wise attention merge | matches dense within fp16 tolerance; a today-refused prompt completes | low |
-| 10 | online in-process A/B tuner | converges to the known-good config; never latches a regression | medium |
-| 11 | adaptive resident/ring split | beats best-fixed at ≥2 budgets; hit rate ≥ 89.7% | higher |
-| 12 | churn-stable residency priority | fewer evictions at equal-or-better hit rate | low |
-
-**Items 9–12 come from
-[`RaymondHuang210129/llama.cpp-adaptive-kv-streaming`](https://github.com/RaymondHuang210129/llama.cpp-adaptive-kv-streaming)**
-(branch `feature/adaptive-kv-stream`). That is research code validated on one
-GPU, one model, one quantization pair and one server slot; none of its
-benchmark numbers are reproduced here or relied on.
-
-Item 9 was written to remove a limitation that no longer exists. `599d454`
-refused contexts past the window where dense attention is exact, but the QSA
-indexer was implemented the same day — `f5b1720` on decode, `23eb4c4` on
-prefill — and the gate is now unreachable: `requireQSAExact` throws only when
-`qsaIndexer` is nil, and `qsaIndexer` is non-nil exactly when the sparse
-indexer is enabled, which is the same condition that makes `qsaExactness`
-non-nil. So **nothing is refused today** for this reason. Exact block-wise
-merging is still worth having on its own merits — it would make attention over
-arbitrarily long KV exact in bounded memory, and it is arithmetic rather than
-CUDA, so it ports to Metal — but it is no longer unblocking a shipped refusal.
-The doc comment at `RealForwardRunner` says the same thing: the gate "only
-fires for a family that declares a sparse indexer without one being built —
-which nothing does today".
-
-Item 10's minimum-gain threshold in the source is 0.5%, which is far inside our
-noise floor and **must be re-derived** before the tuner decides anything.
 
 ### The CPU side-engine, as memory's resident helper
 
@@ -666,7 +278,6 @@ Not scheduled, not sized, and not a commitment.
 | --- | --- |
 | Validation on M1, M2, M4, M5, M6 | those machines |
 | ANE behaviour across chip generations | same |
-| Qwen3.8-Flash-Next 8-bit build | *not* disk -- see section 5, the runtime cannot execute it |
 | Long-context parity beyond the exactness window | a machine that can hold the bf16 reference (~360 GB) |
 
 **The chip-range claim is the one to watch.** The README and wiki state M1
@@ -862,6 +473,19 @@ Each of these produced a confident wrong conclusion at least once.
   `TINYTITAN_RELEASE_SKIP_GOLDENS` in `docs/release-process.md`.
 
 ---
+
+- **A model that loads and generates plausible text is not evidence it was built
+  correctly.** KAT's first install passed every structural check and produced
+  nonsense, because the converter filed routed experts by *arrival* order instead
+  of by index: the checkpoint's index sorts lexicographically, so layer 0's
+  experts arrive `0, 1, 10, 100, …`, and 12 of 40 layers also split them across
+  two shards. Every expert's bytes matched the checkpoint, so nothing downstream
+  could see it. Two things stand in the way now — `tools/lint.sh converter`
+  asserts the fused axis is index-ordered, and the converter's `--plan` prints
+  whether the converted experts land under `switch_mlp` — but the general lesson
+  is the one to keep: had the manifest cap been permissive, the wrong install
+  would have loaded, written plausible prose, and silently ignored SSD
+  streaming.
 
 ## 4a. Renaming an install invalidates its receipt, and re-issuing loses the source
 
@@ -1166,3 +790,9 @@ they do not say how much the answers do.
 - **MTP expert union** — closed on both models, kept here so it is not
   reopened: width-2 verify costs ~2.8x against a 2.0x ceiling, and 71%
   acceptance does not close that.
+- **A streaming path for KAT-Coder and AgentWorld.** The repacker streams some
+  families directly (`TinyTitanRepack --model ornith15-8bit` fetches and packages
+  in one pass), while KAT and AgentWorld are built by downloading a ~70 GB
+  checkpoint and converting it (`convert_qwen35moe`). For KAT the fetch, not the
+  conversion, was the whole critical path — the session that built it spent its
+  time on the download handshake, not on the quantiser.

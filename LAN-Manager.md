@@ -3,13 +3,14 @@
 # LAN Manager (`dsh-lan-manager`)
 
 `plugins/dsh-lan-manager` is a DeepSeek Harness bundle that puts a small HTTP API
-in front of a running `dsh` instance, so a *different* machine on the same network
-can list what is open, send prompts, and tidy up workspaces and sessions.
+in front of a running `dsh` instance — and finds the other instances running it.
+One machine on your network can then list what is open anywhere in the group, send
+prompts, and tidy up workspaces and sessions, without a window and a mouse.
 
 It exists because a harness instance is otherwise only reachable through its
-browser UI on `127.0.0.1`. When you run several — one per Mac — there is no
-supported way to ask "what is running over there, and can I drive it?" without a
-window and a mouse.
+browser UI on `127.0.0.1`. When you run several — one per Mac, or a rack of Linux
+boxes in datacenters — there is no supported way to ask *"what is running over
+there, and can I drive it?"*.
 
 > [!CAUTION]
 > This plugin deliberately accepts requests from other machines. Read
@@ -26,7 +27,11 @@ window and a mouse.
 | Prompt one session | `POST /dsh-lan/prompt` |
 | Prompt **every** active session | `POST /dsh-lan/prompt-all` |
 | Archive a session | `POST /dsh-lan/sessions/:id/archive` |
+| Register an existing folder as a workspace | `POST /dsh-lan/workspaces` |
 | Delete a workspace | `POST /dsh-lan/workspaces/:id/delete` |
+| Who else is in the group, and what each one holds | `GET /dsh-lan/peers` · `GET /dsh-lan/peers/:id` |
+| The whole group in one answer: this Mac **and** every member | `GET /dsh-lan/inventory` |
+| Share address lists between members (mesh) | `POST /dsh-lan/gossip` |
 | Liveness, and where the request came from | `GET /dsh-lan/health` |
 
 **Active means what the page shows.** A session is visible when it is not in the
@@ -55,38 +60,281 @@ dsh --profile web --host 0.0.0.0 --trusted-host 192.168.1.10:3080
 Then, from another machine:
 
 ```bash
-curl http://192.168.1.10:3080/dsh-lan/health
+curl -H "x-dsh-token: $DSH_LAN_KEY" http://192.168.1.10:3080/dsh-lan/health
 ```
 
-Confirm it from the first machine too, and check the address it reports:
+## The group
+
+Every instance carries one **group key** — a string, default `tinytitan-lan`, and
+the first thing to change on a network you do not solely own. Instances with the
+same key are one fleet, and the key is also the door key each request presents.
+
+Discovery runs by itself, every 60 seconds by default:
+
+| Source | Finds | Notes |
+|---|---|---|
+| Tailscale | every online tailnet peer | **Any OS and any continent.** A tailnet peer in Frankfurt is a member exactly like the Mac beside you |
+| Bonjour (`_dsh-lan._tcp`) | instances on the local network | Does not cross a tailnet — multicast stays on the link |
+| `peers:` | whatever you seed | The escape hatch for a host on a non-default port or behind an ACL |
+| Local `/24` sweep | hosts that advertise nothing | Off by default: the only source that touches machines which never opted in |
+
+Each member keeps the others' active workspaces and sessions, and members trade
+address lists with each other, so one found machine is enough for the rest to
+learn the whole group. Two rules keep that safe:
+
+- **Nothing is dialled before it is validated.** Every candidate — including one
+  another member told us about — must resolve to an address inside the same
+  LAN/Tailscale allowlist the request fence uses, and must answer with our group
+  key, or it is dropped.
+- **A member's list is a hint, never authority.** Gossiped addresses are
+  candidates for the next cycle, validated then like any other. A poisoned list
+  cannot become a connection.
+
+Two things that will make a machine invisible, and the fix for each: a tailnet ACL
+that blocks the peer port, and a harness listening on a port other than `3080` —
+the Tailscale listing carries no port, so that host needs a `peers:` entry.
+
+### What discovery costs the harness
+
+The plugin runs **inside** the harness process, so it is fair to ask whether
+discovery slows the UI down. It does not, and it is worth saying why, because the
+obvious guess is wrong:
+
+- Every expensive part is asynchronous I/O — the `tailscale` and `dns-sd`
+  commands are child processes, the probes are sockets, and the resolution is
+  `dns.lookup`. Nothing occupies the event loop.
+- Measured on the heaviest settings (a subnet sweep plus a tailnet: **513
+  candidates**, 2.5 s of discovery, 8.1 s of probing), the **worst event-loop
+  delay was 26 ms** and the mean under 6 ms. A busy cycle is invisible.
+- A `worker_threads` worker would not help, even though it looks like the right
+  answer: libuv's threadpool is per *process*, not per thread, so a lookup in a
+  worker competes for exactly the same four threads. It would move about a
+  millisecond of parsing and add a thread and an IPC channel.
+
+The one real cost is the opposite of a mystery: **a name that has gone away does
+not fail fast.** A stale Bonjour entry takes the full mDNS timeout — measured at
+~5 s — so a LAN with one dead advertisement spent five seconds of *every* cycle
+retrying it. Answers and failures are both cached now (`resolveTtlMs`, five
+minutes), which took a twelve-stale-name cycle from 30 s to 0 s on the second
+pass. `resolveConcurrency` (default 4) bounds how many slow lookups are in
+flight, and the discovery timer is jittered by ±10 % so a fleet that installed
+together does not run every cycle in lockstep for ever.
+
+## Why a fleet control plane is worth having
+
+A single prompt box is a convenience. *Every* prompt box at once, from one
+command, is an operational tool — and the thing it buys is time. These are the
+jobs it is for, cheapest first.
+
+### 1. Stop the line
+
+`prompt-all` reaches every active session in the group within seconds, so a
+runaway fleet costs seconds instead of an afternoon:
 
 ```bash
-curl --silent http://127.0.0.1:3080/dsh-lan/health
+ttlanmanager prompt-all --text "STOP. Do not start new work. Finish nothing. \
+Write a one-line status to STATUS.md in your workspace and wait for instructions."
 ```
 
-## Managing a fleet
+The same call is the response to a billing spike, a shared API quota about to be
+exhausted, or a site losing power.
 
-Each harness instance keeps its own workspaces and sessions — there is no shared
-registry — so drive them by address.
+### 2. Fleet audit
+
+Ask every agent what it is doing, before you touch anything:
 
 ```bash
-for host in 192.168.1.10 192.168.1.11 192.168.1.12; do
-  printf '%s: ' "$host"
-  curl -fsS --max-time 5 "http://$host:3080/dsh-lan/workspaces" \
-    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["workspaces"]), "workspaces", sum(w["sessionCount"] for w in d["workspaces"]), "sessions")' \
-    || echo unreachable
-done
+ttlanmanager prompt-all --text "Report your current task, the files you have open, \
+and anything uncommitted, in three lines."
 ```
 
-Ask every active session on every instance for a status line:
+### 3. Incident broadcast
+
+A vulnerability, a poisoned dependency, a bad instruction in a shared prompt — one
+call tells every instance at once, and `session archive` freezes the ones that
+touched it:
+
+```bash
+ttlanmanager prompt-all --text "SECURITY: stop using package X, remove it from \
+your working set, and report anything that imported it."
+ttlanmanager session archive --session s-abc123
+```
+
+### 4. Credential rotation
+
+When a key leaks, the leak is not the only problem — it is every agent that still
+holds it in context. Tell the whole group to drop it, in one move:
+
+```bash
+ttlanmanager prompt-all --text "Rotate: the token in your context is revoked. \
+Stop using it, and list every file where you wrote it."
+```
+
+### 5. Release freeze
+
+Before cutting a tag, make sure no agent is mid-write:
+
+```bash
+ttlanmanager prompt-all --text "Release freeze: finish the current step only, \
+checkpoint, and do not start anything new."
+ttlanmanager list          # confirm every workspace is quiet
+```
+
+### 6. Onboard a machine
+
+A new Mac joins and you point its work at a folder from wherever you are:
+
+```bash
+ttlanmanager workspace create --on new-mac --path /Users/me/Project --title Project
+```
+
+### 7. Decommission a machine
+
+Before wiping a box, take its work with you — from another continent, over the
+tailnet:
+
+```bash
+ttlanmanager list                       # note its workspaces and sessions
+ttlanmanager session archive --session <id>
+ttlanmanager workspace delete --workspace <id>
+```
+
+### 8. Presence monitoring you did not have to build
+
+`/peers` is a heartbeat for free: a machine that stops answering drops out of the
+group, and that is itself the alert — the Frankfurt box stopped reporting, the
+laptop's tailnet dropped, one datacenter lost its link.
+
+```bash
+ttlanmanager list --json | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["peers"]), "members")'
+```
+
+### 9. Work split and handoff
+
+Target sessions individually to divide a job by machine, or hand a blocked task to
+a different host:
+
+```bash
+ttlanmanager prompt --session s-client --text "Take the client side only."
+ttlanmanager prompt --session s-server --text "Take the server side only."
+```
+
+### 10. Campaign fan-out
+
+The same prompt on every machine is a benchmark across hardware — the fleet is
+your test matrix, and `prompt-all` is the harness driver.
+
+### 11. Policy and skill rollout
+
+A new instruction file, a new skill, a changed house rule: broadcast it instead of
+editing N machines by hand.
+
+### 12. Runaway containment
+
+`/inventory` reports each session's turn count, so an agent that has been grinding
+for hours is visible before the invoice arrives; archive it and tell the rest to
+bound their work.
+
+### Not yet
+
+Two pieces are deliberately unfinished, and the use cases above are honest about
+it:
+
+- **The manager sends prompts but does not yet read the answers.** An audit
+  *delivers* the question; collecting the replies needs a reading path (the
+  session log, or the plugin returning the last assistant message). Items 2, 3
+  and 5 above are "instruct and verify on the machine" today, not "collect and
+  tabulate here".
+- **Starting a session is not wired.** Registering a folder as a workspace works;
+  opening a live session needs the harness session service, and the endpoint
+  answers `501` with that reason rather than pretending.
+
+## The manager
+
+`sources/TinyTitanFleet` builds `ttlanmanager`, the **TinyTitan DSH LAN
+Manager**. It reads
+the group from any one member and then talks to the member that owns the thing
+being acted on — a plugin never relays a prompt for another instance.
+
+```bash
+swift build -c release --product ttlanmanager
+
+ttlanmanager top                    # the live dashboard
+ttlanmanager list
+ttlanmanager prompt --session ID --text "..."
+ttlanmanager prompt-all --text "..." [--limit N]
+ttlanmanager workspace create --on NAME --path DIR [--title TITLE]
+ttlanmanager session archive --session ID
+ttlanmanager workspace delete --workspace ID [--keep-sessions]
+```
+
+`--peer` is the member the group is *read* from (default `127.0.0.1:3080`);
+`--on` names the member an action goes to; `--json` prints the raw answer. The key
+resolves from `--key`, then `DSH_LAN_KEY`, then `DSH_LAN_TOKEN`, then the default.
+
+### The dashboard
+
+`ttlanmanager top` draws the group live and refreshes it on a timer. Each
+member is one row, and opening it shows its workspaces and the sessions inside
+them:
+
+```
+ ttlanmanager  ·  tinytitan-lan  ·  5 members  ·  3 ws  ·  4 sess  ·  refreshed 0s
+  NAME                     TYPE        ADDRESS                 DSH            WS   SESS  SEEN   IPV6
+  ▾ macbook-ab             this Mac    127.0.0.1:3080          0.1.5-rc.2       1     1  —      fd7a:115c:a1e0::1
+      /Users/andre/Proje…  workspace   w-ab                                     1
+        Release v5.7       session     s-ab
+  ▾ Node3                  Tailscale   100.114.69.128:3080     0.1.5-rc.2       1     2  4s     fd7a:115c:a1e0::7f01:45…
+      /Users/node3/Downl…  workspace   w-n3                                     2
+        story benchmark …  session     s-n3a
+  ▾ fra-dc-01              Tailscale   100.101.5.9:3080        0.1.4            0     0  1m
+```
+
+| Key | Does |
+|---|---|
+| `↑` `↓` / `k` `j` | move through members, workspaces and sessions |
+| `→` / `Enter` | open the selected member; `←` closes it |
+| `p` | prompt the selected session — or, on a workspace row, every session in it |
+| `P` | prompt every session on the selected member |
+| `A` | prompt every session in the whole group |
+| `c` | register a folder as a workspace on the selected member |
+| `a` / `d` | archive the selected session / delete the selected workspace (both confirm first) |
+| `r` / `?` / `q` | refresh now / help / quit |
+
+**It scans in the background.** A scanner on its own task polls the fleet every
+**30 seconds** — half the plugin's discovery period, so the manager reads no
+faster than members are found while its polling adds at most half a cycle of
+latency. Each scan asks the **seed**, then asks **every member directly** rather
+than trusting one machine's cached view of another: a member's own answer is the
+truth, it names members the seed has not learned yet, and it is what makes a new
+machine appear within one interval. Members are matched by machine name, not by
+id, because the same Mac is `macbook-ab:3080` to itself and
+`100.114.69.128:3080` to a peer — keying on the id would list it twice.
+
+Nothing in the window waits on the network: an unreachable member costs a
+timeout in the background, and prompts and mutations run on their own task so the
+window keeps drawing while a fleet-wide prompt is delivered.
+
+**It resizes.** Columns give ground in a fixed order as the window narrows — the
+IPv6 address first, then the age, then the harness version, then the type — and
+the two that carry the answer, the member and where it answers, are the last to
+go. A window too small to draw a table says so instead of drawing rubbish, and
+the selection keeps its place across a refresh.
+
+Run it outside a terminal (`--once`, with `--width`/`--height`) and it prints a
+single frame instead — which is also how you render an inventory captured
+earlier, with `--from FILE` or `--from -` for stdin, and no fleet running at all.
+
+## Managing a fleet without the plugin mesh
+
+If the network has neither Tailscale nor Bonjour, drive the addresses you know:
 
 ```bash
 for host in 192.168.1.10 192.168.1.11; do
-  curl -fsS -X POST "http://$host:3080/dsh-lan/prompt-all" \
-    -H 'Content-Type: application/json' \
-    -H "x-dsh-token: $DSH_LAN_TOKEN" \
-    -d '{"prompt":"checkpoint: summarise your state in one line"}'
-  echo
+  printf '%s: ' "$host"
+  curl -fsS --max-time 5 -H "x-dsh-token: $DSH_LAN_KEY" "http://$host:3080/dsh-lan/workspaces" \
+    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["workspaces"]), "workspaces", sum(w["sessionCount"] for w in d["workspaces"]), "sessions")' \
+    || echo unreachable
 done
 ```
 
@@ -97,21 +345,22 @@ is read:
 
 1. **Source address.** Allowed: loopback, the private ranges `10.0.0.0/8`,
    `172.16.0.0/12`, `192.168.0.0/16`, link-local, and `100.64.0.0/10` — the
-   Tailscale range, so peers on a tailnet work without configuration.
-   Everything else is refused, including any address that cannot be parsed. The
-   peer address comes from the socket; `X-Forwarded-For` is deliberately **not**
-   trusted, because a forwarded header is attacker-controlled and trusting it
-   would let any caller claim to be loopback.
-2. **Shared token**, when one is set, compared in constant time. Optional, and
-   the only thing separating two machines on the same private network. Set it
-   through the environment so it stays out of the patch file:
+   Tailscale range, so peers on a tailnet work without configuration, wherever
+   they are in the world. Everything else is refused, including any address that
+   cannot be parsed. The peer address comes from the socket; `X-Forwarded-For` is
+   deliberately **not** trusted, because a forwarded header is attacker-controlled
+   and trusting it would let any caller claim to be loopback.
+2. **The group key**, compared in constant time. It ships with a public default
+   (`tinytitan-lan`) so a fresh install joins the group with no setup — which means
+   **by default it groups rather than protects**. Change it on every machine when
+   the network is not entirely yours:
 
    ```bash
-   export DSH_LAN_TOKEN="$(openssl rand -hex 24)"
+   export DSH_LAN_KEY="$(openssl rand -hex 24)"
    ```
 
-   Clients send it in `x-dsh-token`. Without a token, anything already inside the
-   allowlist may call the API.
+   Clients send it in `x-dsh-token`; `DSH_LAN_TOKEN` is accepted as the same
+   variable under its older name.
 3. **Origin**, on requests that change something. A page from an unrelated site,
    loaded in an allowlisted browser, must not be usable to drive the API.
 
@@ -123,7 +372,14 @@ This plugin fences *its own* routes; it does not secure the UI beside them.
 | Key | Environment | Default |
 |---|---|---|
 | `basePath` | `DSH_LAN_BASE_PATH` | `/dsh-lan` |
-| `token` | `DSH_LAN_TOKEN` | none |
+| `groupKey` / `token` | `DSH_LAN_KEY`, `DSH_LAN_TOKEN` | `tinytitan-lan` — change it |
+| `peers` | `DSH_LAN_PEERS` | `[]` — seed addresses, `host` or `host:port` |
+| `discoveryIntervalSeconds` | `DSH_LAN_DISCOVERY_SECONDS` | `60` |
+| `discoverTailscale` | — | `true` |
+| `discoverBonjour` | — | `true` |
+| `discoverSubnet` | — | `false` |
+| `peerPort` | — | `3080` |
+| `probeTimeoutMs` | `DSH_LAN_PROBE_TIMEOUT` | `3000` |
 | `allowAddresses` | `DSH_LAN_ALLOW` | `[]` — extra hosts or CIDRs to admit |
 | `includeEmptyWorkspaces` | — | `false` |
 | `maxBodyBytes` | — | `262144` |
