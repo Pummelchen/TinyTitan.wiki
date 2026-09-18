@@ -52,7 +52,7 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
   `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
-- **96** plugin tests and **44** manager tests. The source-address fence is the
+- **99** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
@@ -62,6 +62,24 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 Two capabilities are documented as absent and are tracked as **TT-028** (starting a
 session) and **TT-029** (Bonjour advertisement) in the
 [Project Tracker](Project-Tracker).
+
+#### The mesh has seen a second member
+
+**2026-09-18.** Two throwaway harnesses on this machine — separate `DSH_HOME`s, ports
+3199 and 3198, each seeded with the other — found each other in both directions
+(`source=seed`, 9–11 ms). The first was booted before the second, so its boot cycle
+could see nothing; the fact that it found the peer anyway proves the **periodic**
+cycle, not just the boot-time one.
+
+Two things the run taught. The interval has to be changed in the row config rather
+than the environment, because the shipped patch writes
+`discoveryIntervalSeconds: 60` and a row value beats the documented
+`DSH_LAN_DISCOVERY_SECONDS` fallback — **that was TT-031, fixed the same day**: the
+two pinned fields are commented in the patch now, both fallbacks apply, and
+`test/patch.test.js` fails if a field with an environment fallback is ever written
+back in. And a peer is a member only after a `GET /inventory` that returns 200 with
+the shared key: a machine in the group with the wrong key is reachable, logs as
+`401`, and is deliberately **not** a peer.
 
 **Verified against the harness we now pin.** `tools/dsh_local.sh` moved from
 `0.1.5-rc.2` to **`0.1.6-alpha.2`** on 2026-09-18 — an alpha, and npm agrees:

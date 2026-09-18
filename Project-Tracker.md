@@ -36,7 +36,6 @@ investigation, **L** is engine work or a feature. The Open table is sorted by it
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-013 | The LAN mesh has never seen a second member | Investigation | Harness | M | Run two instances and prove they find each other |
 | TT-014 | No live prompt has gone through the LAN Manager end to end | Investigation | Harness | M | Drive a prompt through the route against a real model. Loading is verified; unloading is only unit-tested |
 | TT-028 | Starting a session is not wired: the endpoint answers `501`, and the trust level is not accepted at all | Improvement | Harness | M | Build it on the harness's own session controller — `agents.create` wants a `sessionId` plus `meta.setup`. Registering an existing folder already works. This is the one capability asked for by name and not built |
 | TT-029 | Bonjour discovery can never find anything: the plugin browses `_dsh-lan._tcp` but nothing registers it | Bug | Harness | M | Run `dns-sd -R` so a LAN with neither Tailscale nor seeded peers works as documented, or drop the Bonjour source as dead the way the gossip route was |
