@@ -123,6 +123,22 @@ than assumed: the notice version the pin "moves with" is unchanged
 `dsh-tinytitan`'s `dsh-compaction-basic` peer range was widened to
 `^0.1.5-rc.2 || ^0.1.6-alpha.1`.
 
+**The supported range is now exactly the pin (2026-09-18).** Those ranges were
+widened only to *include* the release; they also admitted everything else, and
+"supports this alpha" is not the same claim as "supports whatever npm resolves". So
+`dsh-compaction-basic` and `dsh-agent-presets` are exact `0.1.6-alpha.2`, and **both
+plugins refuse to run** on any other harness — older, newer, a build from `main`, or
+a version that cannot be read at all. `dsh-lan-manager` carries the same gate, and
+its constant is asserted against the launcher's pin so the two cannot drift apart.
+`plugins/*/test/support.test.js` fails if either peer range, either constant, or the
+pin disagrees — and CI now runs those suites, which nothing ran before.
+
+Neither gate throws. A refusal is one log line naming both versions followed by a
+return: no route, no preset, no watcher, and no writes into the harness home. DSH
+still boots, every other plugin still loads, and removing ours leaves nothing to
+undo. An unreadable version is refused rather than assumed, because a plugin that
+writes into `~/.dsh` has no business proceeding on a harness it cannot identify.
+
 **Deliberate, so it is not re-litigated:**
 
 - The group key ships with a **public default**, so by default it *groups* rather
