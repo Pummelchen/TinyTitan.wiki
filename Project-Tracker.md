@@ -41,8 +41,7 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-033 | Retrieval has no caller that can afford it | Improvement | Memory | M | T7 is 100% at the 4B, but its only question-shaped caller is `memory_search`, which the client's turn waits on, and a judgement costs 15.2 s on the 4B. It needs a caller off the interactive path — a background pre-rank, or an offline recall experiment — before it is worth exposing |
-| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. The entry is unchanged and the plugin's suite is 65/66; the merge is the maintainers'. npm publishing is still the operator's account |
+| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. Both CI checks are green and the PR is mergeable, so the merge is a maintainer's. npm publishing is still the operator's account |
 
 ## Blocked
 
@@ -61,3 +60,4 @@ work in this checkout closes them.
 | TT-025 | Per-tensor bit widths in the resident index | Improvement | Engine | The runtime binds one pipeline per quantization slot, so ~10 MB of precision-sensitive tensors cannot be promoted. The original motivation, the QSA indexer, is measured and rejected — a revival needs a different reason |
 | TT-026 | Share `ngram_table.bin` between quantizations (`docs/ngram-table-sharing-plan.md`) | Improvement | Packaging | The table is 95.4 GiB and byte-identical across widths: 95 GiB of disk and about 102 GB of download for a second quantization |
 | TT-027 | A streaming path for KAT-Coder and AgentWorld | Improvement | Packaging | Both are built by downloading a ~70 GB checkpoint and converting it; for KAT the fetch, not the conversion, was the whole critical path |
+| TT-033 | Retrieval (T7) has no caller that can afford it | Improvement | Memory | It ranks well: on an authored recall set it takes recall@1 from 1 of 4 to 4 of 4 and recall@3 from 3 of 4 to 4 of 4, the same at the 4B and the 9B (`benchmark/side_engine_recall.py`). It is parked on the price, not the accuracy — every question-shaped caller is a request the person waits on and a judgement is 15.2 s, so reviving it needs a caller off that path, such as a background pre-rank |
