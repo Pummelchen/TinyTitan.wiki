@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-011 | Raise the expert slot budget for Qwen3.8 | Improvement | Engine | M | 128 slots gives a 78% hit against 65% at the default 64, at 15.8 GiB resident — a memory decision, not a code one |
 | TT-006 | 0.4–0.7x of the MTP width-2 verify cost is unaccounted for | Investigation | Engine | M | `verifyGreedyPair` routing through `executePrefillChunk` explains part of it; account for the rest. The expert union itself is closed on both models |
 | TT-005 | Residual −14.7% ANE decode gap at 4-bit, after the allocation-time pin | Investigation | Engine | M | Separate first-token re-warm inside the measurement window from remaining ANE arena footprint and drift |
 | TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | Explain why two widths of one checkpoint disagree, and decide what `/v1/models` should advertise for that install. The client-facing half is fixed (C90) |

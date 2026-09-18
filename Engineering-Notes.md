@@ -913,6 +913,39 @@ about is not present in the shipped configuration measured here — whether a
 
 ---
 
+## The Qwen3.8 expert-cache budget stays at 96 slots (TT-011, 2026-09-18)
+
+The proposal was to raise this family's routed-expert budget to 128 slots
+(15.84 GiB), on the strength of a **simulated** LRU trace that put the hit rate at
+65% for 64 slots and 78% at 128, "where it saturates". The runtime's own counters
+say something different, so `benchmark/expert_cache_slots.py` swept the count
+directly (`--expert-cache-slots`), 64/96/128 then 128/96/64, on a 7,550-token
+prompt, 256 new tokens, greedy, two runs per point:
+
+| slots | cache | hit | tok/s | MiB/token | max RSS |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 64 | 7.92 GiB | 67.7% | 3.44 | 408.0 | 12.0 GiB |
+| 96 (shipped) | 11.88 GiB | 76.5% | 3.66 | 296.7 | 15.4 GiB |
+| 128 | 15.84 GiB | 82.6% | **1.21** | 220.0 | 15.8 GiB |
+
+**The hit-rate case for 128 is real, and the throughput case against it is
+decisive.** From 96 to 128 the hit rate gains 6.1 points and per-token expert
+reads fall 26% — the curve is still climbing, so the simulated "saturates at 128"
+is wrong — but decode falls from 3.66 to 1.21 tok/s, reproducibly (1.22 and 1.21).
+At 15.84 GiB the slot cache plus the mapped weights no longer fit a 24 GiB machine
+and the runtime pages: the win from fewer misses is spent several times over on
+swap. 64 slots is cheaper still (12.0 GiB RSS) and *also* slower (3.44), so the
+shipped 96 is the right point for this machine class — which is what
+`affordableExpertCacheBudget`'s half-of-RAM cap already encodes.
+
+**No code change.** Raising the row's wanted budget to 15.84 GiB would be inert on
+a 24 GiB Mac (the cap clamps it back to 12 GiB) and would change behaviour only on
+machines this repository cannot measure. The escape hatch for those is
+`--ram-budget 16G` or `--expert-cache-slots 128`, and this curve is what says when
+to reach for it.
+
+---
+
 ## Closed by measurement — do not re-propose
 
 Three cheap-looking ways to raise 4-bit quality, each measured and each
