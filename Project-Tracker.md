@@ -151,6 +151,14 @@ run also showed the LAN manager never activates in a `headless` profile at all �
 injects `webServer`, so it sits pending and its gate is only reachable behind a web
 profile, which is where it is tested.
 
+**Where the gate stands (2026-09-18).** Both installed copies are refreshed to it.
+The global harness was reloaded and took `0.1.6-alpha.2` without a refusal — its
+`settings.yaml` was rewritten at boot by the route step while the agent preset was
+left untouched, which is the gate passing *and* the preset generation staying
+idempotent. The private harness's copy is refreshed but idle until its next start.
+The four fleet nodes run plain DSH with no TinyTitan plugin, so there the gate has
+nothing to refuse.
+
 **Deliberate, so it is not re-litigated:**
 
 - The group key ships with a **public default**, so by default it *groups* rather
@@ -560,6 +568,34 @@ Each of these produced a confident wrong conclusion at least once.
   wrong until someone opens a terminal. Finish it with
   `npm install -g --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,@google/genai,protobufjs @deepseek-ai/dsh@<version>`
   and check that `node-pty/prebuilds/darwin-arm64/spawn-helper` is `-rwxr-xr-x`.
+
+- **A hand-set `baseURL` can 404 every model call, because the harness defaults to
+  the Messages protocol.** Found on 2026-09-18: all four fleet nodes (`node1`–`node4`)
+  were failing every turn with `DeepSeek Messages request failed (404)`, which the
+  UI shows as `HTTP_404` with the agent preset loading fine and the system prompt and
+  context injections succeeding — so it reads as a *model* problem, not a
+  configuration one. Each node carried
+  `llm-deepseek: { baseURL: https://api.deepseek.com/v1 }`. `dsh-llm-deepseek`
+  defaults to `protocol: messages` (`lib/index.js:3004`), whose official root is
+  `https://api.deepseek.com/anthropic` (`MESSAGES_BASE_URL`, line 2952);
+  `https://api.deepseek.com/v1` is the **chat-completions** root, and
+  `messagesApiRoot()` leaves a path already ending in `/v1` alone — so the requests
+  went to `/v1/messages`, a path DeepSeek does not serve. Settled by request rather
+  than by reading: `/v1/messages` → **404**, `/anthropic/v1/messages` → **200** with
+  `deepseek-flash`. All four were corrected to the anthropic root (each beside a
+  `settings.yaml.bak-*`) and verified end to end — `dsh headless "Reply with
+  exactly: OK"` → `OK` on every one.
+  **MacBook-AB was never affected, and that is the part worth keeping:** its
+  DeepSeek config is *generated* — `tools/dsh_route.sh` writes an `llm-pi-ai` route
+  and no `llm-deepseek` block at all, so it inherits the correct default. The nodes
+  were provisioned by hand in one sitting (all four `settings.yaml` mtimes fall
+  within 11 seconds of each other, 2026-09-15 16:27), which is exactly why one wrong
+  value reached all four. A `baseURL` copied from generic DeepSeek/OpenAI docs is
+  wrong here unless `protocol: chat-completions` is set alongside it; generated
+  config does not make that mistake, and config typed once per machine does.
+  One member is still unaudited: **`node5`** (`100.99.92.66`) is up with sshd
+  listening but refuses the key for every username tried, so what it runs is not
+  known.
 
 ## 4a. Renaming an install invalidates its receipt, and re-issuing loses the source
 
