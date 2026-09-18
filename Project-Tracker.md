@@ -42,7 +42,7 @@ work in this checkout closes them.
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. Both CI checks are green and the PR is mergeable, so the merge is a maintainer's. npm publishing is still the operator's account |
-| TT-034 | The n-gram table sharing path has no test | Chore | Packaging | S | `TinyTitanRepack --share-ngram-table`'s link-and-size path (`RemoteStreamingRepacker`) and `prepare_qwen38.py --reuse-ngram-table`'s PLE-constants gate are both unexercised. The gate is the dangerous half — a table addressed by different multipliers reads wrongly and nothing else notices — and its only verification is the one live run on 2026-09-01 (`docs/ngram-table-sharing-plan.md`). The Swift side needs a `qwen38flash` fixture that carries `ngram_table.bin` and `ple_constants.json` |
+| TT-034 | The n-gram table sharing path has no test | Chore | Packaging | S | The converter's half is done: `reusable_table_path` is pinned by five cases in `benchmark/test_prepare_qwen38.py`, every addressed constant one at a time. What is left is the Swift link path — `RemoteStreamingRepacker`'s hardlink and size check — which needs a `qwen38flash` fixture carrying `ngram_table.bin` and `ple_constants.json` |
 
 ## Blocked
 
