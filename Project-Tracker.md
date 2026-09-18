@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-032 | Supersession has no rule source | Improvement | Memory | M | T4 decides 100% at the 4B and the 9B once the stored rule is supplied, but nothing looks one up and `MemorySideEngine` has no supersession method: finding the rule for a changed key is its own small retrieval problem. Until it exists the CONFLICT half is a guess (`docs/side-engine-tasks.md`) |
 | TT-033 | Retrieval has no caller that can afford it | Improvement | Memory | M | T7 is 100% at the 4B, but its only question-shaped caller is `memory_search`, which the client's turn waits on, and a judgement costs 15.2 s on the 4B. It needs a caller off the interactive path — a background pre-rank, or an offline recall experiment — before it is worth exposing |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. The entry is unchanged and the plugin's suite is 65/66; the merge is the maintainers'. npm publishing is still the operator's account |
 
