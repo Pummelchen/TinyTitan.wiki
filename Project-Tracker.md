@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | The 8-bit install is restored (2026-09-18), so reproduce the think block through the server at `--reasoning off`, compare it with the 4-bit sibling, and decide what `/v1/models` should advertise for that install. The template, the request path and C90 are already ruled out — Engineering Notes records what is established and the prediction to test |
 | TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
 | TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |

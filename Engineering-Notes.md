@@ -1076,42 +1076,54 @@ that; the pageable arm's decode rates are not usable and are not quoted.
 
 ---
 
-## TT-003: the AgentWorld 8-bit think block — what is established, and what needs the install (2026-09-18)
+## TT-003: the AgentWorld unrequested thought is prompt-dependent, not width-dependent (2026-09-18)
 
-**What is recorded.** On 2026-09-11, with `--reasoning off`, Qwen AgentWorld
+**What was recorded.** On 2026-09-11, with `--reasoning off`, Qwen AgentWorld
 35B-A3B 8-bit answered "Capital of Paris" by opening a `<think>` block of its own
 and spending the whole budget inside it — 477 characters, three repeats,
 byte-identical, and at a 512-token cap it closes and answers at 482. Its own
-control prompt is clean (31 characters, no reasoning), and the 4-bit install of the
-same family answers in 8 tokens under the same server and request. Raw rows:
+control prompt was clean, and the 4-bit install answered in 8 tokens, so the tracker
+carried it as "the 8-bit does, the 4-bit does not". Raw rows:
 `benchmark/benchmark-results/capital-of-paris-20260911T1935/`.
 
-**What is ruled out locally.**
+**The install was restored and the comparison re-run with more than one prompt.**
+The 8-bit install (converted and repacked 2026-09-18, byte-identical to its stored
+golden) turns the single observation into this, at `--reasoning off`, greedy,
+128-token cap, both widths:
 
-- *The template.* The installed 4-bit template renders `enable_thinking: false` as
-  a **closed** block — `<think>\n\n</think>\n\n`
-  (`models/qwen-agentworld_35B_A3B_4Bit/tokenizer/chat_template.jinja:154`) — so the
-  model sees a closed block and opens a second one. The two installs' templates were
-  checked byte-identical when both existed, and the only documented sidecar
-  difference is `config.json`'s quantisation spec.
-- *The request path.* C90 (`c7fca53`) already handles the output: a `<think>` the
-  model opens with thinking off rides `reasoning_content`, `content` stays
-  answer-only, and the server logs the character count. That is the client-facing
-  half, and it is fixed.
-- *So the disagreement is in the weights.* 8-bit is closer to the bf16 checkpoint
-  than 4-bit, which makes the testable prediction that the **reference reopens the
-  block too and the 4-bit answer is the outlier** — quantisation error, not the
-  switch, decided this prompt.
+| prompt | 8-bit reasoning chars | 4-bit reasoning chars |
+| --- | ---: | ---: |
+| `Capital of Paris` | 477 (`length`, empty answer) | 0 (answered, 31 chars) |
+| `What is the capital of Paris?` | 470 (`length`) | **471 (`length`)** |
+| `Who is the president of Paris?` | 0 (answered) | 0 (answered) |
+| `How many capitals does Paris have?` | 487 (`length`) | **504 (`length`)** |
+| `What is the capital of France?` | 0 | 0 |
+| `Name the capital city of Japan.` | 0 | 0 |
 
-**Why it is not closed here.** AgentWorld 8-bit is not installed (`models/` holds
-only the 4-bit), it was never part of the verification set, and the rules forbid
-fetching, converting or re-installing one to satisfy a task. Neither the 8-bit
-weights, template or manifest nor a bf16 reference is on this machine, so neither
-the causal claim nor the catalogue decision — whether an install whose weights
-ignore the closed-block cue should still advertise `off` — can be carried by
-measurement. The catalogue is generated per install, and with no such install here
-there is nothing to advertise differently; changing the generator for hardware this
-repository cannot test would be an assurance. **Blocked on the install.**
+**Both widths reopen a closed block, on different prompts.** The 4-bit install thinks
+on two of the four ambiguous prompts and not on the one the original row used; the
+8-bit thinks on three. So this is not a property of the width — it is a
+false-premise prompt pulling a deliberation out of a family whose weights treat the
+closed `<think>` as a weak cue — and the original "8-bit does, 4-bit does not" was one
+prompt over-generalised. The controls are clean on both, and `--reasoning on` changes
+the thought's *content* (1,025 characters against 1,860) rather than deciding whether
+there is one: the level is a request, not a gate.
+
+**What is still true from the earlier analysis.** The template renders
+`enable_thinking: false` as a **closed** block
+(`models/qwen-agentworld_35B_A3B_4Bit/tokenizer/chat_template.jinja:154`), and the two
+installs' templates were checked byte-identical; C90 (`c7fca53`) routes an
+unrequested thought to `reasoning_content` and logs its size, which it did on all five
+of these runs (`thinking off, but the model wrote N characters of reasoning`).
+
+**The catalogue decision: advertise nothing differently.** `/v1/models` offering `off`
+describes what the server asks for, and the server does ask for it. Special-casing the
+8-bit width would encode a single-prompt artefact, and removing `off` from the family
+would be worse than useless because the level does not gate the behaviour in either
+width. What a client needs to know is that `off` is not a promise about the weights,
+that an ambiguous prompt can produce a thought, and that a small `max_tokens` can
+therefore return an empty `content`; C90's split and log line are the honest surface
+for that, and the wiki page for the matrix now says so.
 
 ---
 

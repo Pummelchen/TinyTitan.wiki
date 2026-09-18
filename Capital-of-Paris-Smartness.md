@@ -90,12 +90,28 @@ anyway is below; a model absent from this table produced none.
 | Qwen AgentWorld 35B-A3B | 8-bit | gpu | `Capital of Paris` | 3 | 477 | 0/3 | `length` |
 
 One install, on one prompt, every time: the **8-bit AgentWorld**, on the
-ambiguous phrasing only -- its own control-prompt runs are clean (31
-characters of answer, no reasoning, 3/3). Its 4-bit sibling never does it.
-Because the prompt closes the block and the template is byte-identical
-between the two installs, this is the weights answering a false-premise
-question with a long deliberation; *why* the two widths differ is not
-established.
+ambiguous phrasing only -- its own control-prompt runs are clean. Because the prompt
+closes the block and the template is byte-identical between the two installs, this is
+the weights answering a false-premise question with a long deliberation.
+
+**Corrected 2026-09-18 (TT-003): the 4-bit sibling does it too, on other prompts.**
+Re-run through the server at `--reasoning off`, greedy, 128-token cap, both widths:
+
+| prompt | 8-bit reasoning chars | 4-bit reasoning chars |
+| --- | ---: | ---: |
+| `Capital of Paris` | 477 (`length`, empty answer) | 0 (answered, 31 chars) |
+| `What is the capital of Paris?` | 470 (`length`) | **471 (`length`)** |
+| `Who is the president of Paris?` | 0 | 0 |
+| `How many capitals does Paris have?` | 487 (`length`) | **504 (`length`)** |
+| `What is the capital of France?` | 0 | 0 |
+| `Name the capital city of Japan.` | 0 | 0 |
+
+The unrequested thought is therefore **prompt-dependent in both widths** — each
+reopens a closed block on two or three of the four ambiguous prompts, and they differ
+on which — rather than a property of the 8-bit install. The row above compared one
+prompt and over-generalised. The controls are clean for both, and `--reasoning on`
+changes the thought's *content* rather than deciding whether there is one, so the
+level is a request, not a gate.
 
 **What the runtime does with it (C90).** The thought is split into
 `reasoning_content`, the answer channel stays empty rather than carrying the
