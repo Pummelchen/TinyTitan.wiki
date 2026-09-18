@@ -52,16 +52,24 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
   `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
-- **100** plugin tests and **44** manager tests. The source-address fence is the
+- **104** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
 
-#### Not built
+#### Both previously-absent capabilities landed (2026-09-18)
 
-Two capabilities are documented as absent and are tracked as **TT-028** (starting a
-session) and **TT-029** (Bonjour advertisement) in the
-[Project Tracker](Project-Tracker).
+**Starting a session is wired (TT-028)** — by *delegating* to the harness's own
+session controller (`sessions.create({ workspaceId | cwd, agentPreset? })`), which
+composes the agent's world from the preset, resolves the default model, creates the
+working directory, mints the id and attaches the session to the workspace.
+Reimplementing that here would be a second copy of harness logic, drifting at every
+release. A profile composing no controller still answers `501` rather than claiming
+a session it did not create.
+
+**Bonjour is browse-only by decision (TT-029)**, not by omission: registering
+`_dsh-lan._tcp` would advertise a loopback-only API, so a peer would be discovered
+and then fail to probe. The plugin says so at every mount.
 
 #### The mesh has seen a second member
 

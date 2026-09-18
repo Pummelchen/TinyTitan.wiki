@@ -264,17 +264,15 @@ bound their work.
 
 ### Not yet
 
-Two pieces are deliberately unfinished, and the use cases above are honest about
-it:
-
-- **The manager sends prompts but does not yet read the answers.** An audit
-  *delivers* the question; collecting the replies needs a reading path (the
-  session log, or the plugin returning the last assistant message). Items 2, 3
-  and 5 above are "instruct and verify on the machine" today, not "collect and
-  tabulate here".
-- **Starting a session is not wired.** Registering a folder as a workspace works;
-  opening a live session needs the harness session service, and the endpoint
-  answers `501` with that reason rather than pretending.
+- **A session with no live agent has no readable history.** `GET
+  /dsh-lan/sessions/:id/messages` projects the live agent's own derivation, so a
+  session that has gone idle cannot be read; it answers `404` and says so rather
+  than reporting an empty conversation. A cold read needs the session store.
+- **Starting a session needs a profile that composes the harness session
+  controller.** Where it does — the web profile does — `POST /dsh-lan/sessions`
+  works, and `POST /dsh-lan/workspaces` takes `"startSession": true`. Where it does
+  not (a headless or SDK-only runtime) the endpoint answers `501` and says why
+  rather than pretending.
 
 ## The manager
 
