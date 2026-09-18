@@ -41,7 +41,7 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The resident service and scheduler ship (`036f98c`) and the engine takes any dense Qwen3.5 snapshot. Verified on the 4B and then the 9B — the 2B is not the instrument: contradiction, duplication and retrieval are good from the 4B, the reply check needs the 9B, and durability and supersession are one-sided at every size (`docs/side-engine-tasks.md`, `93fa765`). Wire the ready tasks into the memory path with the 4B as the floor, and drop or re-prompt durability and supersession |
+| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | Model-agnostic and verified on the 4B then the 9B (`93fa765`); the port and the server host ship, and T5 near-duplicate suppression is wired into consolidation (`aa69ef4`), with the case the wiring actually asks measured 4B 7/8 and 9B 8/8 (`cb9a9a0`). Next: wire T7 retrieval and advisory T3, extend T5 to the shared workspace, and decide the prompt for durability and supersession, which no measured size decides |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. The entry is unchanged and the plugin's suite is 65/66; the merge is the maintainers'. npm publishing is still the operator's account |
 
 ## Blocked
