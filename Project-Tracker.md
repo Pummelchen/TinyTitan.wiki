@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-006 | 0.4–0.7x of the MTP width-2 verify cost is unaccounted for | Investigation | Engine | M | `verifyGreedyPair` routing through `executePrefillChunk` explains part of it; account for the rest. The expert union itself is closed on both models |
 | TT-005 | Residual −14.7% ANE decode gap at 4-bit, after the allocation-time pin | Investigation | Engine | M | Separate first-token re-warm inside the measurement window from remaining ANE arena footprint and drift |
 | TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | Explain why two widths of one checkpoint disagree, and decide what `/v1/models` should advertise for that install. The client-facing half is fixed (C90) |
 | TT-002 | Qwen 3.5 2B 4-bit answers degenerately on the GPU path and cleanly on the CPU path from the same weights | Bug | Engine | L | Find which near-tie diverges, and how close a tie must be for the two engines to disagree. The port's equivalence gate compares layer dumps, not the argmax of the final logits |

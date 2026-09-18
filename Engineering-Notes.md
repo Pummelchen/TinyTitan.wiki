@@ -433,9 +433,10 @@ inside the measurement window, remaining ANE arena footprint, or drift.
 ### MTP width-2 verify cost
 
 A width-2 verify measured **1.965x** a single token where the union model
-predicts under 1.3x. Partly explained — `verifyGreedyPair` routes through
-`executePrefillChunk`, so it runs the prefill machinery rather than the decode
-scheduler — but **0.4–0.7x of the gap remains unaccounted for**.
+predicts under 1.3x. **Attributed 2026-09-18** — see *Where the MTP verify pass
+goes* below: the union comes in at the model's price, and the rest is the prefill
+path's non-expert kernels (1.70x where the model assumes 1.0x) plus ~200 ms/pass
+of host and commit overhead.
 
 ---
 
@@ -943,6 +944,58 @@ a 24 GiB Mac (the cap clamps it back to 12 GiB) and would change behaviour only 
 machines this repository cannot measure. The escape hatch for those is
 `--ram-budget 16G` or `--expert-cache-slots 128`, and this curve is what says when
 to reach for it.
+
+---
+
+## Where the MTP verify pass goes (TT-006, 2026-09-18)
+
+A width-2 verify measured 1.965x a scalar token where the union model predicted
+well under 1.3x, and 0.4–0.7x of that had never been attributed. The B1 work in
+`docs/v4.4-decode-width-plan.md` measured the phases on Ornith 8-bit; that install
+is gone, so this re-does the attribution on the pair that is installed —
+Qwen3.8-Flash-Next 4-bit with its own draft head
+(`benchmark/tinytitan_mtp_phases.py`, which now takes `--target`/`--sidecar`
+instead of the uninstalled Ornith map).
+
+256 greedy tokens, 86.9% acceptance, 1.869 emitted per pass, 137 passes, two runs
+per arm agreeing to 0.05%:
+
+| component | ms/pass | × a 214.45 ms scalar token |
+| --- | ---: | ---: |
+| verify backbone (wall) | 417.35 | 1.946 |
+| — its GPU kernels | 217.2 | 1.013 |
+| ·· routed pair (the union) | 51.9 | 0.242 |
+| ·· non-expert prefill kernels | 165.3 | 0.771 |
+| — host + commit + wait | 200.2 | 0.933 |
+| verify head | 22.17 | 0.103 |
+| proposal (draft layer) | 23.59 | 0.110 |
+| commit (accepted draft) | 15.13 | 0.071 |
+| **pass total** | **480.03** | **2.238** |
+
+**The union is not the problem.** `verify_routed_pair` at 51.9 ms/pass is 1.45x the
+scalar routed GPU time (35.9 ms), at or under the 1.585x the union model predicts.
+What the model assumes is ~1.0x is the non-expert path, and it measures 165.3 ms
+against the scalar's 97.3 ms — **1.70x** — because the two rows run the 32-token
+prefill kernels, not the decode ones. The largest single piece is not a kernel at
+all: the backbone's wall exceeds its kernel time by **200 ms/pass, 0.93x a whole
+scalar token**, which is per-tile `MTLArgumentBuffer` construction, a command
+buffer per tile, the cache plan, and the sequential fetch awaits that have nothing
+to overlap at width 2. `TINYTITAN_MTP_VERIFY=pair` — the default, and what these
+numbers describe — recovers only 3–5% of it (v4.4 B2).
+
+End to end this is why acceptance is not the lever: 86.9% acceptance emits 1.869
+tokens per pass and the pass costs 2.238, so MTP decodes **16.5% slower** than
+scalar (3.892 against 4.663 tok/s), with byte-identical output. The floor analysis
+in v4.4 says a decode-style two-row attention and perfect overlap still lands near
+1.6x — above what 2.0x-max acceptance can buy once the scalar baseline is fast.
+MTP stays off by default.
+
+**Caveats.** A browser renderer was on the CPU (GPU reported 3% busy); the two
+MTP-on runs agreed to 0.05% and their kernel roles to within 0.1%, so the ratios
+are reproducible, but the 200 ms host figure could be inflated by that contention.
+It is also what v4.4 B1 found independently on a different model, so the conclusion
+does not rest on it. Kernel role sums overlap by design, so the GPU split is a role
+measurement, not an additive budget.
 
 ---
 
