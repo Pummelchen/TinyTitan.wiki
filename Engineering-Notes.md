@@ -1361,17 +1361,28 @@ path**. `docs/cpu-coexecution-plan.md` carries the full argument, including what
 is left for a 2x: the idle is the only slack (a 1.71x ceiling), and during
 compute the bus already runs at 83% of what a pure CPU streaming read achieves.
 
-### What none of this establishes, and how TT-025 closes
+### Per-tensor precision at key locations · CLOSED, no measurable quality (TT-025)
+
+The conversion-time question was which precision-sensitive tensors to keep at 8
+bits rather than 4. `tools/precision_plan_qwen35.py` found `k_proj`/`v_proj` on
+the full-attention layers, where 8 bits removes 94% of their error for 16 MB
+resident — the smallest sensible promotion, against +2.10 GB for the whole
+attention slot. It was measured end to end twice and is closed: 18/20 against
+18/20 on the twenty-prompt suite, and −0.009727 ± 0.006665 nats (t −1.46) on the
+paired held-out perplexity A/B, with the whole-slot 8-bit build at −0.001249
+nats (t −0.09). Both point estimates are small and in precision's favour, and
+neither clears the instrument's ~0.013-nat floor. The converter policy and the
+GDN a/b kernel's int8 branch are therefore not built. The runtime half —
+per-tensor widths in the resident index — ships and is tested (`3af08ee`).
+**Do not revive** without a machine that can hold the 125B bf16 source; the
+effect is bounded below what this one can resolve.
+
+### What none of this establishes
 
 These numbers are weight-space fidelity and selection stability: they bound how
-much the model *could* differ, not how much the answers do. The two
-end-to-end quality measurements are below — a twenty-prompt checkable suite
-and a paired held-out perplexity A/B — and both say the same thing at this
-machine's resolution: per-tensor precision has no measurable quality case.
-That is why **TT-025 is closed**: the runtime half ships and is tested, and
-the converter policy it would have enabled is deliberately not built, because
-no measurement justifies it and the 125B that could resolve the effect is not
-affordable here.
+much the model *could* differ, not how much the answers do. The two TT-025
+measurements below are the end-to-end answer, and they close the question at
+this machine's resolution.
 
 ---
 
@@ -1410,11 +1421,11 @@ its *policy* has no measured justification, and the 125B rebuild that would test
 it there is not affordable on this machine (the bf16 source is 360 GB, and the
 install's 95.4 GiB table is the only part that could have been reused).
 
-**What it does not establish.** Twenty short prompts are a coarse instrument and
-a small perplexity effect could sit below its floor. A sharper check would be
-held-out perplexity or the book-scenario accuracy the memory work already uses;
-neither was run, and both are cheap enough to run before anyone concludes
-precision never matters.
+**What it does not establish, and what the next section answers.** Twenty short
+prompts are a coarse instrument and a small perplexity effect could sit below
+its floor. That is why the held-out perplexity A/B below was run — it is the
+sharper instrument, and it agrees: the promotion is 0.0097 ± 0.0067 nats ahead
+of its control, which is inside the ~0.013-nat floor rather than above it.
 
 The controls are what make it readable: the promotion pair differs *only* in
 those tensors — the shipped manifest carries `k_proj`/`v_proj` at 8 bits on the
