@@ -506,6 +506,33 @@ Each of these produced a confident wrong conclusion at least once.
   would have loaded, written plausible prose, and silently ignored SSD
   streaming.
 
+- **A package update replaces the files *under* a running harness, and can take it
+  down.** Confirmed the hard way on 2026-09-18: `npm install -g
+  @deepseek-ai/dsh@0.1.6-alpha.2` changed 488 packages while
+  `node /opt/homebrew/bin/dsh web` was serving a live session, and that process
+  (pid 15900) ended inside that window. It left **no crash report**, so it was a
+  signal or a clean error exit rather than a segfault — the exact trigger is not
+  known, and it should not be guessed at. What is not in doubt is the shape: a
+  Node process whose `node_modules` is replaced beneath it has nowhere to load
+  its next not-yet-imported module from. The session came back only because the
+  harness was restarted, and DSH resumes a session from its log — so restarting
+  the harness you are talking through costs the *session*, not the conversation.
+  **The rule: replace the files, then restart, and do not update the harness that
+  is hosting the work you are doing.** A source tree is no different —
+  `pnpm install && pnpm build` under a live `dsh web` rewrites `apps/cli/lib` and
+  `node_modules` exactly the same way.
+
+- **`npm install -g` can exit 0, report "changed N packages", and still be an
+  incomplete install.** npm 11 blocks lifecycle scripts unless they are
+  allow-listed, and DSH needs five of them. The one that matters is silent:
+  `node-pty`'s `spawn-helper` — the 0.1.6 sidebar terminal — keeps its prebuilt
+  binary but **loses the executable bit**, and
+  `@deepseek-ai/dsh-subprocess-local`'s postinstall is what restores it. The
+  version reports correctly and the harness boots either way, so nothing looks
+  wrong until someone opens a terminal. Finish it with
+  `npm install -g --allow-scripts=@deepseek-ai/dsh-subprocess-local,koffi,node-pty,@google/genai,protobufjs @deepseek-ai/dsh@<version>`
+  and check that `node-pty/prebuilds/darwin-arm64/spawn-helper` is `-rwxr-xr-x`.
+
 ## 4a. Renaming an install invalidates its receipt, and re-issuing loses the source
 
 Two facts about `verified-install.json` that cost time on 2026-09-01 and will
