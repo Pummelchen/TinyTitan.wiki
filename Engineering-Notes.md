@@ -321,11 +321,15 @@ Not scheduled, not sized, and not a commitment.
 
 ## Blocked work
 
-The three items that need hardware nobody has here are tasks **TT-021** to
-**TT-023** in the [Project Tracker](Project-Tracker): validating on M1/M2/M4/M5/M6,
-ANE behaviour across chip generations, and long-context parity beyond the exactness
-window. Also blocked upstream is the LAN manager's remote access, **TT-020**. What
-follows is why each is blocked.
+The one item still blocked is upstream: the LAN manager's remote access,
+**TT-020**. What follows is why.
+
+Three hardware-blocked items were **closed on 2026-09-19**, not resolved:
+**TT-021** (validate on M1/M2/M4/M5/M6) and **TT-022** (ANE behaviour across chip
+generations) needed machines that do not exist here, and **TT-023** (long-context
+parity beyond the exactness window) needed a machine that can hold the ~360 GB
+bf16 reference, which this one has no disk for. The two caveats below therefore
+stand: they are why the tasks existed, and closing the tasks did not answer them.
 
 **The chip-range claim is the one to watch.** The README and wiki state M1
 through M6; all published measurements come from a single M3. Nothing is known
@@ -1417,11 +1421,100 @@ minutes:
 
 Both come from `Qwen/Qwen3.5-4B` at its pinned revision — the official repo.
 
+## Does precision buy quality? Held-out perplexity, the sharper check (TT-025, 2026-09-19)
+
+The twenty-prompt check above is a floor: both 4B configurations scored 18/20
+and missed the same two reasoning cases, so it cannot see a small perplexity
+effect. This is the sharper instrument. `TinyTitanBench cpu35ppl` scores a
+fixed text through the CPU forward pass — `step` returns the whole
+vocabulary's logits for every position, so scoring needs no sampling and no
+generation — and records one negative log-likelihood per token:
+
+    .build/release/TinyTitanBench cpu35ppl <install> <text> [tokens] [nll-out]
+    python3.13 benchmark/quant_perplexity_ab.py models/qwen3.5_4B_4Bit \
+        .build/qwen35-4b-uniform.gturbo models/qwen3.5_4B_8Bit --tokens 1024
+
+Every install scores the *same token positions* (token hash
+`5d5dc2a7b319ad43` for all three), so the comparison is paired: mean dNLL, its
+standard error, and t over the 1,023 positions. Text: the four repository
+documents `benchmark/quant_perplexity_ab.py` names by default.
+
+| install | mean nll | perplexity | dNLL vs the promoted 4-bit | t | ppl ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4B 4-bit, `k_proj`/`v_proj` promoted | 2.666170 | 14.384774 | — | — | — |
+| 4B 4-bit, `--no-promote` control | 2.675897 | 14.525374 | **−0.009727 ± 0.006665** | **−1.46** | 0.990320 |
+| 4B 8-bit, whole slot | 2.667420 | 14.402758 | −0.001249 ± 0.014438 | −0.09 | 0.998751 |
+
+**A sharper instrument, the same answer.** dNLL is baseline minus install, so a
+negative number means the promoted install has the lower NLL. Both point
+estimates are small and in precision's favour — the 16 MB promotion is 0.0097
+nats (about 1% perplexity) ahead of its uniform control, and the whole-slot
+8-bit build is 0.0012 nats ahead — but neither is distinguishable from zero at
+this length (|t| 1.46 and 0.09). The instrument resolves roughly 0.013 nats, so
+the promotion is bounded at about 1% perplexity rather than shown to buy it.
+That is what "the policy has no measured justification" means here: the effect
+is either absent or below a floor this machine can reach for a few minutes of
+CPU, and the 125B that would resolve it needs a 360 GB bf16 source.
+
+**What it does not establish.** The paired t treats token positions as
+independent, which they are not, so treat |t| as indicative rather than exact.
+The text is English prose from this repository; a code-heavy or multilingual
+held-out set could move the estimate. And no downstream task — the book
+scenario's continuity quiz, a coding pass@k — was run, so this bounds
+weight-space quality, not task quality.
+
+## T7 has a caller it can afford: a ranking hint from the idle window (TT-033, 2026-09-19)
+
+T7 ranked better than the token match from the first measurement — recall@1 4
+of 4 against 1 of 4 on the authored paraphrase set — and had no caller, because
+every question-shaped caller is a request the person is waiting on and a
+judgement is 15.2 s on the 4B. The inverse-document-frequency weight then took
+the token ranking to recall@1 3 of 4 (`878cea6`), leaving exactly one miss no
+weighting reaches: "How often does the boat cross the water?" against
+`rules/ferry = runs only on Sundays`, which share no term in any form.
+
+The caller is `MemoryRetrievalHinter`, and it is deliberately off the request
+path. `memory_search` answers from the token ranking immediately and registers
+its question; one background task walks the scope's facts while the server is
+idle — `ServerCoordinator.generating` read as `isIdle` — and records each YES
+as a ranking hint keyed by the fact plus a fingerprint of the value it judged.
+A later search for the same question puts the hinted facts first, including a
+fact the token ranking never returned, which is the semantic case. Nothing
+awaits a judgement, so the 15.2 s stays off the turn.
+
+The bounds are what make it safe to leave running. The sweep covers at most 64
+facts a question (`MemoryRetrievalHinter.coverageLimit`, and never more than a
+search itself returns), keeps hints for at most 16 questions (least recently
+asked evicted), and a verdict carries the value's FNV-1a fingerprint, so a fact
+whose value changed is not promoted on an answer about the old one. A hint is
+filtered by the query's own prefix, tags and importance, so it cannot return a
+fact the caller excluded. Without an engine, or while a client is generating,
+the path is byte-for-byte the token ranking it was.
+
+`MemoryRetrievalTests` pins the seven behaviours the design rests on:
+never-waiting, promotion of a dropped fact, reordering within the returned set,
+staleness by fingerprint, the query filters, the coverage bound, and a log line
+that carries counts but never the question or a value. The real model's ranking
+is unchanged and already measured above; what was missing was a caller, and
+this is one.
+
+## The side-engine model policy is settled (TT-009, 2026-09-19)
+
+The **2B is not used**. The **4B 4-bit** is the side-engine: the install
+`ServerSideEngineFactory` loads by default, and the smallest that decides
+contradiction, duplication, retrieval and — with the third durability draft —
+durability on the shipped prompts. The **9B is optional and chosen on quality
+benchmark results**, not size for its own sake: it adds the reply check (T6) and
+is *worse* at durability (65% against the 4B's 95%), so a deployment that wants
+T6 takes it and one that wants durability does not. `docs/side-engine-tasks.md`
+carries the matrix these follow from.
+
 ## Parked ideas
 
-Two ideas deliberately not scheduled, each with its reasoning, are tasks in the
-[Project Tracker](Project-Tracker): **TT-025**, per-tensor bit widths in the
-resident index, and **TT-033**, retrieval has no caller that can afford it.
+**TT-025**, per-tensor bit widths in the resident index, is the one idea still
+deliberately unscheduled: its tracker row carries the state, and the two
+measurements above — the twenty-prompt floor and the held-out perplexity check
+— are why the remaining converter policy has no measured justification.
 
 Three that stood here were closed instead of revived. **TT-026** (sharing
 `ngram_table.bin`) and **TT-027** (a streaming path for KAT-Coder and AgentWorld)
