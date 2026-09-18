@@ -53,7 +53,7 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
   `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
-- **105** plugin tests and **44** manager tests. The source-address fence is the
+- **107** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
@@ -126,6 +126,27 @@ the session leaves `GET /sessions`), `POST /workspaces` for a throwaway folder,
 `POST /workspaces` with `"startSession": true` (returns the session and preset), and
 `POST /workspaces/:id/delete` (with `archiveSessions`, which reported the archived
 session id).
+
+#### A session's history is readable with no live agent (TT-030, 2026-09-18)
+
+`GET /sessions/:id/messages` used to answer `404` whenever the session had no live
+agent, so an idle or archived session — the exact thing a fleet audit asks about —
+could not be read at all. It reads storage now.
+
+The cold path is deliberately **the harness's own**: `sessionQuery.readSession()`
+loads and replay-validates the stored log, and the plugin hands that
+`{ header, events, inheritedEventCount }` back to the `sessions` service's
+`prepare()` with `eventState: "detached"` — the same call `sessionQuery` makes
+internally to build an observation — then calls the same `deriveMessages()` the live
+path uses. Surface markers and compaction rules therefore stay the harness's, no
+frame parser is written here, and the plugin still imports no harness internals.
+
+Verified live against the private harness with **no TinyTitan server running**: after
+a restart, so no agent was live, the TT-014 session read back its four messages,
+including the assistant's `42`; an unknown id is a clean `404 no session …`; and a
+freshly created session still takes the live path. A profile that composes no cold
+reader answers `503` and says so, rather than reporting an empty conversation.
+**107** plugin tests pass.
 
 #### The mesh has seen a second member
 

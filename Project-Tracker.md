@@ -30,26 +30,30 @@ priority.
 
 **Size** is the order the work is taken in, easiest first: **S** is a self-contained
 change with its test, **M** needs a model run, a second instance or real
-investigation, **L** is engine work or a feature. The Open table is sorted by it.
+investigation, **L** is engine work or a feature. The Open table is sorted easiest
+first, and within a size by what each task costs to close: a change whose test is a
+fast unit suite comes before an intermittent that needs an instrumented run under
+load, which comes before a measurement that needs a loaded model, which comes before
+engine work. The two chores that need the operator's account are last, because no
+work in this checkout closes them.
 
 ## Open
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-030 | Session history can only be read from a live agent, so a session that has gone idle cannot be read at all | Improvement | Harness | M | Read from the session store instead of the live agent — the log is concatenated zstd frames, so this needs a frame walker (`JsonlSessionPersistence` has one) or the `sessions` cold-read service, rather than a hand-rolled parser |
+| TT-008 | `TINYTITAN_KEEP_WIRED` can only turn the expert-cache wiring on, and is read in three places that each test `== "1"` | Improvement | Engine | M | Single-source it as a tri-state and let all three readers honour it (`ModelProfile.resolve`, `RealForwardRunner.keepExpertCacheWired`, `Model.keepExpertCacheWired`), so `=0` forces the cache pageable. Touches the runtime, so it needs the golden check too. On a 24 GB Mac the wired 12 GiB cache leaves 11% of system memory free and glitches CoreAudio while a model is loaded |
+| TT-001 | The `thread-sanitizer` CI job reports an intermittent data race in `SSEOutbox.next()` | Bug | CI | M | Green in every run since 2026-09-18, which is quieter rather than fixed. Reproduce under load, or with `TSAN_OPTIONS=halt_on_error=0` to collect every report; then fix it, document a suppression, or narrow the scope. Deleting the job is not an option |
 | TT-007 | Steady-state decode past the ANE handover transient has never been measured | Investigation | Engine | M | Every ANE decode figure is a ~60-token window because the pinned prompt hits end-of-turn early; find a prompt that generates past the transient |
 | TT-011 | Raise the expert slot budget for Qwen3.8 | Improvement | Engine | M | 128 slots gives a 78% hit against 65% at the default 64, at 15.8 GiB resident — a memory decision, not a code one |
 | TT-006 | 0.4–0.7x of the MTP width-2 verify cost is unaccounted for | Investigation | Engine | M | `verifyGreedyPair` routing through `executePrefillChunk` explains part of it; account for the rest. The expert union itself is closed on both models |
 | TT-005 | Residual −14.7% ANE decode gap at 4-bit, after the allocation-time pin | Investigation | Engine | M | Separate first-token re-warm inside the measurement window from remaining ANE arena footprint and drift |
-| TT-001 | The `thread-sanitizer` CI job reports an intermittent data race in `SSEOutbox.next()` | Bug | CI | M | Green in every run since 2026-09-18, which is quieter rather than fixed. Reproduce under load, or with `TSAN_OPTIONS=halt_on_error=0` to collect every report; then fix it, document a suppression, or narrow the scope. Deleting the job is not an option |
-| TT-008 | `TINYTITAN_KEEP_WIRED` can only turn the expert-cache wiring on, and is read in three places that each test `== "1"` | Improvement | Engine | M | Single-source it as a tri-state and let all three readers honour it (`ModelProfile.resolve`, `RealForwardRunner.keepExpertCacheWired`, `Model.keepExpertCacheWired`), so `=0` forces the cache pageable. Touches the runtime, so it needs the golden check too. On a 24 GB Mac the wired 12 GiB cache leaves 11% of system memory free and glitches CoreAudio while a model is loaded |
+| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | Explain why two widths of one checkpoint disagree, and decide what `/v1/models` should advertise for that install. The client-facing half is fixed (C90) |
+| TT-002 | Qwen 3.5 2B 4-bit answers degenerately on the GPU path and cleanly on the CPU path from the same weights | Bug | Engine | L | Find which near-tie diverges, and how close a tie must be for the two engines to disagree. The port's equivalence gate compares layer dumps, not the argmax of the final logits |
+| TT-004 | The ANE decode gap: three hypotheses tested and dead, the fourth untested | Investigation | Engine | L | Test whether Core ML's E5RT arenas are actually returned at `releaseModels()`. The reads are identical either way, and the ANE path waits 3.6x longer for them |
+| TT-010 | Move the QSA indexer selections to the GPU | Improvement | Engine | L | Both selections are host computations behind a barrier, on prefill and decode alike; the current code is the reference to optimize against |
+| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
 | TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |
-| TT-002 | Qwen 3.5 2B 4-bit answers degenerately on the GPU path and cleanly on the CPU path from the same weights | Bug | Engine | L | Find which near-tie diverges, and how close a tie must be for the two engines to disagree. The port's equivalence gate compares layer dumps, not the argmax of the final logits |
-| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | Explain why two widths of one checkpoint disagree, and decide what `/v1/models` should advertise for that install. The client-facing half is fixed (C90) |
-| TT-004 | The ANE decode gap: three hypotheses tested and dead, the fourth untested | Investigation | Engine | L | Test whether Core ML's E5RT arenas are actually returned at `releaseModels()`. The reads are identical either way, and the ANE path waits 3.6x longer for them |
-| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
-| TT-010 | Move the QSA indexer selections to the GPU | Improvement | Engine | L | Both selections are host computations behind a barrier, on prefill and decode alike; the current code is the reference to optimize against |
 
 ## Blocked
 
