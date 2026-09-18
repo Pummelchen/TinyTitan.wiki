@@ -222,6 +222,11 @@ What is settled, so it is not re-researched:
 
 ## 1. Planned work
 
+**The wiki `Roadmap` page was retired on 2026-09-18.** Planned features change
+faster than a page keeps up with, so planned work is recorded here instead — one
+item at a time, as it becomes real. There is deliberately no separate roadmap to
+re-create: the navigation's `Project` section now holds this page alone.
+
 ### The `thread-sanitizer` gate is intermittent
 
 **2026-09-14.** The job fails on some commits and passes on others with the same

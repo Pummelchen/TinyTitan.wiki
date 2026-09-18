@@ -61,9 +61,9 @@ Then, in this order:
 | Review releases | [Changelog](Changelog) |
 
 The **Engineering** and **Project** sections in the navigation are for people
-building on or contributing to TinyTitan — deep-dive articles, the project
-tracker and the roadmap. Nothing there is needed to use it, and nothing in them
-is a promise or a supported feature.
+building on or contributing to TinyTitan — deep-dive articles and the project
+tracker. Nothing there is needed to use it, and nothing in them is a promise or a
+supported feature.
 
 ## Requirements
 
