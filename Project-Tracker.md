@@ -5,35 +5,7 @@
 Every open task: a bug to fix, an improvement to make, an investigation to close.
 Nothing here is a promise or a supported feature. History, measurements and lessons
 live in [Engineering Notes](Engineering-Notes), the [Changelog](Changelog), and the
-repository's `docs/`. This table follows `docs/task-table-standard.md`.
-
-## Task numbers
-
-`TT-nnn` — three digits, assigned when a task is opened, and **never reused or
-renumbered**. A closed task is deleted from the table, which leaves a gap; that is
-intended, and it is what keeps a number quoted in a commit message, a release note
-or an issue pointing at the same task forever. The number says nothing about
-priority.
-
-| Type | Meaning |
-| --- | --- |
-| **Bug** | Something behaves wrongly today |
-| **Improvement** | Something that works and would work better |
-| **Investigation** | A measurement or an explanation nobody has produced yet |
-| **Chore** | No behaviour change: publishing, tests, validation runs |
-
-| Status | Meaning |
-| --- | --- |
-| **Open** | Ready to start here: scope clear, no external dependency |
-| **Blocked** | Cannot proceed until something outside this checkout moves; the Owner names who |
-| **Parked** | Deliberately not scheduled; the revival condition is stated, not "no time" |
-
-**Size** is effort and uncertainty, never value: **S** is a self-contained change
-with its test, **M** needs a model run, a second instance or real investigation,
-**L** is engine work or a feature. **Owner** is who must act next — `here` for this
-checkout, otherwise the external party. Rows are ordered so the default next task
-is at the top: Open first, then by size, then by cost to close; Blocked and Parked
-last.
+repository's `docs/`. The table follows `docs/task-table-standard.md`.
 
 ## Tasks
 
