@@ -422,10 +422,12 @@ Three hypotheses are tested and dead:
   at 70.6% with it on.
 
 What differs is how long those identical reads take to complete: **859 ms of
-await against 3,129 ms — same reads, 3.6x the wait.** The remaining candidate
-is that Core ML's E5RT arenas are not actually returned at `releaseModels()`
-and keep costing memory bandwidth or residency through decode. Nothing has
-tested that.
+await against 3,129 ms — same reads, 3.6x the wait.** The fourth candidate was
+that Core ML's E5RT arenas are not actually returned at `releaseModels()` and keep
+costing memory bandwidth or residency through decode. **Tested 2026-09-18 (TT-004)
+and dead**: the arena measures ~152 MiB and is returned synchronously, with nothing
+surviving into decode — see *TT-004: the E5RT arenas are returned* below. The 3.6x
+wait now has no accepted cause.
 
 ### Residual −14.7% at 4-bit
 
@@ -1020,18 +1022,40 @@ length, fresh process each:
 | `1` — shipped row, pinned at allocation | 8.8–15.2 ms | **none** | **none** (early return) |
 | `0` — pageable through prefill | under 2 ms | walked, under 2 ms | **888 / 1,588 / 2,084 / 22,077 ms** |
 
+**Correction, later the same day: the prompt above was too short to engage the
+sidecar.** The ANE serves chunks of *exactly* 4,096 tokens, and 4,043 tokens is one
+partial chunk, so both "ANE" arms above prefilled on the GPU — the runtime logs
+`ane-prefill fallback: chunk at 0 (+4043) outside sidecar coverage`, which was not
+checked at the time. The wiring result stands, because it is cache state rather than
+engine state, but it was **not** measured after an ANE prefill. Re-run on an eligible
+11,948-token prompt (two full chunks, no fallback line):
+
+| arm | first decode pin | decode, 8 tokens |
+| --- | ---: | ---: |
+| `KEEP_WIRED=1` (shipped) | 13.4 ms, walked 1 (already pinned) | 2.72 s → 2.95 tok/s |
+| `KEEP_WIRED=0` (pageable) | **10,776.5 ms, walked 40** | 12.04 s → 0.66 tok/s |
+
+After a real ANE prefill the pageable cache re-pins **all 40 layers in 10.78 s** —
+810x the pinned arm's 13 ms, and about half of a 60-token window at this model's
+~3 tok/s. That is the window penalty the pre-pin and phase-scoped figures recorded,
+now measured with the sidecar engaged. The GPU-prefill numbers above (0.9–22 s,
+memory-state dependent) remain what the same mechanism costs when the eviction
+pressure comes from elsewhere.
+
 **1. First-token re-warm.** It cannot exist in the pinned configuration: the cache
 is never unpinned, so nothing is evicted and nothing faults back. When the cache is
 pageable it is real, and it is the size of the old window penalties — 0.9–2.1 s
 against a 64-token window of 7–9 s is **13–24%**, and the one run that met memory
 pressure paid **22.1 s, longer than the whole window**. The pre-pin and
-phase-scoped window figures (−27.9%, −53.6%) are this mechanism, and their spread
-is the machine's memory state, not the ANE.
+phase-scoped window figures (−27.9%, −53.6%) are this mechanism; the spread across
+those GPU-prefill runs is the machine's memory state, and with the sidecar engaged
+the pageable re-warm measured **10.78 s** (the correction table above).
 
 **2. Remaining arena footprint.** Not measurable at steady state. The wired arm's
 ANE-vs-GPU decode here is **−1.1%** (window ≤64: −1.0%), reproducing TT-007's
-+0.7% on a 12K prompt. If an arena footprint survives `releaseModels()`, it is
-below this machine's run-to-run spread; testing it directly is TT-004.
++0.7% on a 12K prompt. **TT-004 has since tested the arena directly**: it is ~152 MiB
+and `releaseModels()` returns it synchronously, with nothing surviving into decode —
+so this candidate is dead, not merely unmeasurable.
 
 **3. Drift.** What is left, and already retracted once: the −14.7% comparison came
 from a session whose GPU arm drifted 8.369 → 7.389 tok/s, and v4.6 says only
@@ -1130,6 +1154,42 @@ start of the degenerate repetition) and nothing in the equivalence gate could se
 A third opinion would need the numpy reference, which needs the
 `.build/qwen35-2b-affine-4bit` snapshot; it is not present, and re-converting is a
 separate job. This is a 4-bit quality finding, not a defect in either engine.
+
+---
+
+## TT-004: the E5RT arenas are returned — the fourth hypothesis is dead (2026-09-18)
+
+The ANE decode gap had one untested candidate: that Core ML's E5RT arenas are not
+actually returned at `releaseModels()` and keep costing residency and bandwidth
+through decode. `TINYTITAN_ANE_MEMORY_TRACE=1` now reports `phys_footprint` at the
+points that decide it — when a layer's `MLModel` becomes resident, at
+`releaseModels()` before and after the drop, and at the prefill→decode boundary.
+
+AgentWorld 35B-A3B 4-bit, **11,948-token prompt** (two full 4,096-token chunks, so the
+sidecar really serves it — no fallback line), `--max-new 8`:
+
+| point | footprint |
+| --- | ---: |
+| `releaseModels()`, last model resident | 14,893.8 MiB |
+| immediately after `residentModel = nil` | 14,741.6 MiB |
+| prefill→decode boundary, ANE on, cache pinned | 14,741.6 MiB |
+| prefill→decode boundary, ANE on, cache pageable | 14,184.6 MiB |
+| prefill→decode boundary, ANE off (GPU prefill) | 14,423.5 MiB |
+
+**The arena is ~152 MiB and it is returned synchronously.** The footprint falls by
+exactly that (152.2 MiB pinned, 158.9 MiB pageable) at the moment the last `MLModel`
+reference is dropped, and 498 MiB more when our own masks and shadow rows are freed.
+Nothing arena-sized survives into decode: the ANE arm's boundary footprint sits
+−239 to +318 MiB from the GPU arm's, which is run-to-run spread, not the ~1 GB a
+retained arena would need. (The ~1 GB figure in `ANEPrefillAttention`'s comment is
+about the h4096 score tensors on the larger variant; on this install the last resident
+model's contribution at release measured 152 MiB.)
+
+**So the fourth hypothesis is dead**: the 3.6x longer expert-read awaits with ANE
+prefill (859 ms against 3,129 ms on identical bytes — the reads themselves are the
+same) are not caused by an E5RT arena staying resident. TT-004 closes with that
+negative result; the awaits remain unexplained, and TT-005 shows what else was
+measured around them.
 
 ---
 
