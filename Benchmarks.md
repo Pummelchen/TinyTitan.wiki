@@ -103,6 +103,24 @@ internally deterministic across its runs. It was opt-in when measured and has
 since become the default (`TINYTITAN_PREFILL_ANE=off` opts out), falling back to
 the GPU when a model has no exported sidecar.
 
+**Steady state, past the handover transient (2026-09-18).** The decode column
+above is a ~60-token window — the pinned prompt hits end-of-turn early — so it
+contains the one-time handover re-warm. A long-generation re-measurement on
+AgentWorld 35B-A3B 4-bit (**11,948-token prompt, greedy**, three ANE chunks;
+`benchmark/ane_steady_state_decode.py`) differences two generation lengths, 64
+and 448 tokens, so any one-time cost cancels:
+
+| Path | Prefill median | Steady-state decode | Window ≤64 tok | Window ≤448 tok |
+| --- | ---: | ---: | ---: | ---: |
+| GPU | 622.5 s | 7.21 tok/s | 6.66 tok/s | 7.17 tok/s |
+| ANE | **187.7 s** | **7.26 tok/s** | 6.79 tok/s | 7.19 tok/s |
+
+ANE prefill costs **+0.7%** of steady-state decode — inside the run-to-run
+spread, i.e. nothing — and even the 64-token windows show no penalty. Two runs
+per arm and length. The first ANE prefill of a process paid a **2.1x compile
+warm-up** (390.4 s against 185–188 s afterwards), so a single ANE prefill figure
+taken from a cold process overstates it.
+
 ## v4.1 continuous-generation benchmark
 
 On 2026-08-21, the same base 8-core M3 MacBook Pro with 24 GB ran Ornith 1.5

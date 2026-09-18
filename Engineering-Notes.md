@@ -339,9 +339,10 @@ where the sparse path engages after 67 tokens. The arithmetic is identical at
 the reference cannot hold this model.
 
 A related harness limit, not hardware: **steady-state decode past the ANE
-handover transient has never been measured.** Every decode figure in the ANE
-work is a ~60-token window, because the pinned benchmark prompt hits
-end-of-turn early and cannot be made to generate more.
+handover transient had never been measured**, because every decode figure in the
+ANE work is a ~60-token window (the pinned benchmark prompt hits end-of-turn
+early). Measured 2026-09-18 — see *Steady-state decode after ANE prefill* below:
+on AgentWorld 35B-A3B 4-bit it costs **+0.7%**, i.e. nothing.
 
 ---
 
@@ -857,6 +858,58 @@ race three times out of six.
 toolchain or swift-nio update makes it clean. This is a toolchain false positive worth
 reporting upstream; it is not in this repository's gift to fix without giving up the
 async→NIO bridge the whole streaming path is built on.
+
+---
+
+## Steady-state decode after ANE prefill costs nothing (TT-007, 2026-09-18)
+
+Every ANE decode figure in this project was a **~60-token window**, because the
+pinned qualification prompt asks for a 40-word summary and hits end-of-turn at
+about that point; `--max-new` never bound. Such a window contains the one-time
+handover cost, so those figures were upper bounds and the *steady-state* cost had
+never been measured at all.
+
+**The prompt fix.** The qualification body plus "Continue … write at least 700
+more words … without stopping early" generates to the cap instead of stopping:
+`stop=maxTokens`, 448 tokens asked for and 448 delivered. That one prompt change
+is what makes the measurement possible.
+
+**The measurement.** `benchmark/ane_steady_state_decode.py` runs the same arm at
+two generation lengths and differences them,
+`(new_big − new_small) / (decode_big − decode_small)`, so every one-time cost both
+runs pay — first token, wiring walk, expert-cache re-warm — cancels exactly. Arms
+alternate `gpu ane ane gpu`. On **AgentWorld 35B-A3B 4-bit**, an 11,948-token
+prompt (three ANE chunks), greedy, two runs per arm and length:
+
+| | prefill median | steady state [64, 448] | window ≤64 tok | window ≤448 tok |
+| --- | ---: | ---: | ---: | ---: |
+| GPU | 622.5 s | 7.21 tok/s | 6.66 tok/s | 7.17 tok/s |
+| ANE | **187.7 s** | **7.26 tok/s** | 6.79 tok/s | 7.19 tok/s |
+
+**ANE prefill costs +0.7% of steady-state decode — nothing, inside the run-to-run
+spread.** The 64-token windows show no penalty either (+1.9%). The ~60-token
+upper-bound worry does not survive a generation long enough to leave the window:
+there is no steady-state decode cost to find on this install, at this prompt
+length, with the shipped wiring.
+
+**One new trap: the first ANE prefill of a process pays a compile warm-up.** It
+measured **390.44 s against 187.83 s** for the identical second run — 2.1x — and
+the two later ANE runs sat at 185–188 s. Any single ANE prefill figure taken from
+a cold process overstates it, and a benchmark that does not discard a warm-up per
+arm will report the compile cost as the sidecar's speed. The qualification
+harness already discards one warm-up per arm, which is why its numbers never
+showed this.
+
+**Caveats, so this is not over-read.** Two runs per cell, one block (medians of
+2). The GPU arm's decode follows a ~10-minute GPU prefill, the ANE arm's a
+~3-minute ANE one, so a thermal advantage for the ANE arm cannot be excluded —
+the earlier Ornith figures (8.70 against 8.68 tok/s) showed no such asymmetry.
+Ornith, the install every earlier ANE number was taken on, is not installed; this
+uses AgentWorld 4-bit, the same qwen36 family and geometry. And AgentWorld's row
+wires the expert cache through prefill, so the expert re-warm that TT-005 is
+about is not present in the shipped configuration measured here — whether a
+*pageable* cache reintroduces a transient is TT-005's question, and
+`TINYTITAN_KEEP_WIRED=0` (TT-008) is the switch that can now ask it.
 
 ---
 

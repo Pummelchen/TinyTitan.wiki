@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-007 | Steady-state decode past the ANE handover transient has never been measured | Investigation | Engine | M | Every ANE decode figure is a ~60-token window because the pinned prompt hits end-of-turn early; find a prompt that generates past the transient |
 | TT-011 | Raise the expert slot budget for Qwen3.8 | Improvement | Engine | M | 128 slots gives a 78% hit against 65% at the default 64, at 15.8 GiB resident — a memory decision, not a code one |
 | TT-006 | 0.4–0.7x of the MTP width-2 verify cost is unaccounted for | Investigation | Engine | M | `verifyGreedyPair` routing through `executePrefillChunk` explains part of it; account for the rest. The expert union itself is closed on both models |
 | TT-005 | Residual −14.7% ANE decode gap at 4-bit, after the allocation-time pin | Investigation | Engine | M | Separate first-token re-warm inside the measurement window from remaining ANE arena footprint and drift |
