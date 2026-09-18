@@ -52,7 +52,7 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
   `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
-- **99** plugin tests and **44** manager tests. The source-address fence is the
+- **100** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
@@ -80,6 +80,15 @@ two pinned fields are commented in the patch now, both fallbacks apply, and
 back in. And a peer is a member only after a `GET /inventory` that returns 200 with
 the shared key: a machine in the group with the wrong key is reachable, logs as
 `401`, and is deliberately **not** a peer.
+
+**Bonjour stays browse-only (TT-029, 2026-09-18).** The plugin browses
+`_dsh-lan._tcp` and nothing registers it, so the LAN source finds only a
+third-party advertiser. Registering the service was **rejected rather than
+deferred**: Bonjour advertises this host's *LAN* address, and the API answers on
+loopback only (TT-020), so a registered service would be a false beacon — a peer
+would appear in the group and then fail to probe, which costs more than an empty
+browse. The plugin says so in the log at every mount, and registration belongs with
+a reachable bind.
 
 **Verified against the harness we now pin.** `tools/dsh_local.sh` moved from
 `0.1.5-rc.2` to **`0.1.6-alpha.2`** on 2026-09-18 — an alpha, and npm agrees:

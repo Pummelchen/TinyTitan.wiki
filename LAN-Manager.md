@@ -90,7 +90,7 @@ Discovery runs by itself, every 60 seconds by default:
 | Source | Finds | Notes |
 |---|---|---|
 | Tailscale | online tailnet peers with an IPv4 address | **Any continent.** Mobile platforms (iOS, Android) and IPv6-only peers are skipped, as are peers that are offline |
-| Bonjour (`_dsh-lan._tcp`) | instances on the local network | Does not cross a tailnet — multicast stays on the link |
+| Bonjour (`_dsh-lan._tcp`) | a **third-party** advertiser, and nothing else today | **Browse-only, and idle here.** Nothing registers the service, and registering it would advertise this host's LAN address where nothing is listening, because the API answers on loopback alone. It does not cross a tailnet either — multicast stays on the link |
 | `peers:` | whatever you seed | The escape hatch for a host on a non-default port or behind an ACL |
 | Local `/24` sweep | hosts that advertise nothing | Off by default: the only source that touches machines which never opted in |
 
