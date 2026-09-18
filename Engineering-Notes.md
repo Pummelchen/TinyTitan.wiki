@@ -427,8 +427,10 @@ tested that.
 ### Residual −14.7% at 4-bit
 
 After the allocation-time pin (`1b3fdfe`) the 4-bit ANE decode gap went from
-−53.6% to −14.7%. The remainder is unexplained: first-token re-warm still
-inside the measurement window, remaining ANE arena footprint, or drift.
+−53.6% to −14.7%. **Separated 2026-09-18** — see *The ANE window penalty is a
+re-warm, and the pin removes it* below: the pinned configuration performs no unpin
+at all, so there is no re-warm to find, steady state is ~0, and the remainder was
+drift.
 
 ### MTP width-2 verify cost
 
@@ -996,6 +998,54 @@ are reproducible, but the 200 ms host figure could be inflated by that contentio
 It is also what v4.4 B1 found independently on a different model, so the conclusion
 does not rest on it. Kernel role sums overlap by design, so the GPU split is a role
 measurement, not an additive budget.
+
+---
+
+## The ANE window penalty is a re-warm, and the pin removes it (TT-005, 2026-09-18)
+
+The residual −14.7% at 4-bit, after the allocation-time pin, had three candidate
+explanations: a first-token re-warm still inside the ~60-token window, a remaining
+Core ML arena footprint, or drift. They are separated now, and the separation is
+the wire trace rather than a rate comparison.
+
+`TINYTITAN_WIRE_TRACE=1` records every `setExpertCachePinned` call that takes more
+than 2 ms. AgentWorld 35B-A3B 4-bit, 4,043-token prompt, two runs per arm and
+length, fresh process each:
+
+| arm (`TINYTITAN_KEEP_WIRED`) | init pin | unpin at prefill | re-pin at first decode token |
+| --- | ---: | ---: | ---: |
+| `1` — shipped row, pinned at allocation | 8.8–15.2 ms | **none** | **none** (early return) |
+| `0` — pageable through prefill | under 2 ms | walked, under 2 ms | **888 / 1,588 / 2,084 / 22,077 ms** |
+
+**1. First-token re-warm.** It cannot exist in the pinned configuration: the cache
+is never unpinned, so nothing is evicted and nothing faults back. When the cache is
+pageable it is real, and it is the size of the old window penalties — 0.9–2.1 s
+against a 64-token window of 7–9 s is **13–24%**, and the one run that met memory
+pressure paid **22.1 s, longer than the whole window**. The pre-pin and
+phase-scoped window figures (−27.9%, −53.6%) are this mechanism, and their spread
+is the machine's memory state, not the ANE.
+
+**2. Remaining arena footprint.** Not measurable at steady state. The wired arm's
+ANE-vs-GPU decode here is **−1.1%** (window ≤64: −1.0%), reproducing TT-007's
++0.7% on a 12K prompt. If an arena footprint survives `releaseModels()`, it is
+below this machine's run-to-run spread; testing it directly is TT-004.
+
+**3. Drift.** What is left, and already retracted once: the −14.7% comparison came
+from a session whose GPU arm drifted 8.369 → 7.389 tok/s, and v4.6 says only
+within-run comparisons are load-bearing there. This session demonstrates how large
+that can be — prefill for one identical configuration ranged **96–162 s**, and the
+pageable arm's decode ranged **2.2–11.7 tok/s** — while the wired arm's four runs
+agreed to 1%. With the pin, the interleaved A/B shows no residual to explain.
+
+**Verdict.** The residual −14.7% was drift, not a mechanism. The window-contained
+re-warm belongs to the pageable wiring, which no longer ships, and the pin is what
+removed it; `TINYTITAN_KEEP_WIRED=0` (TT-008) is how to get that configuration back
+deliberately.
+
+**Caveats.** This session ran with a browser renderer holding CPU and ~19% GPU, so
+the rate comparisons are directional — one identical prefill ranged 96–162 s. The
+wire-trace times are direct measurements of the pin calls and do not depend on
+that; the pageable arm's decode rates are not usable and are not quoted.
 
 ---
 
