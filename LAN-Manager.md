@@ -31,7 +31,7 @@ there, and can I drive it?"*.
 | Delete a workspace | `POST /dsh-lan/workspaces/:id/delete` |
 | Who else is in the group, and what each one holds | `GET /dsh-lan/peers` · `GET /dsh-lan/peers/:id` |
 | The whole group in one answer: this Mac **and** every member | `GET /dsh-lan/inventory` |
-| Share address lists between members (mesh) | `POST /dsh-lan/gossip` |
+| Share address lists between members (mesh) | carried in the `peers` array of `GET /dsh-lan/inventory`. `POST /dsh-lan/gossip` exists and is validated, but nothing calls it |
 | Liveness, and where the request came from | `GET /dsh-lan/health` |
 
 **Active means what the page shows.** A session is visible when it is not in the
@@ -49,18 +49,33 @@ flag is needed.
 
 ## Reaching it from another machine
 
-Installing the plugin is not enough. `dsh web` binds loopback by default, so
-nothing is listening on the network interface for the API to answer on. Bind the
-harness and name the authority you will browse:
+**It cannot, on the pinned harness, and the plugin has no way around it.** The API
+is registered on the harness's own web server, so it is reachable exactly where
+that server is — and `@deepseek-ai/dsh-host-webserver` accepts only two bind
+addresses:
 
-```bash
-dsh --profile web --host 0.0.0.0 --trusted-host 192.168.1.10:3080
+```
+$.host expected "127.0.0.1" | "0.0.0.0" but got "192.168.18.73" (at host)
 ```
 
-Then, from another machine:
+`127.0.0.1` is the default, and answers this machine alone. `0.0.0.0` — the value
+that would put the API on the network — is refused by the harness before it binds:
+
+```
+error: --host 0.0.0.0 is intentionally not supported yet for safety:
+it would expose remote code execution to the network; use 127.0.0.1 instead
+```
+
+Naming a specific interface instead does not help: the webserver plugin's schema
+rejects it, and the profile fails to load. So today only the machine running the
+harness can call this API, even though every request is fenced and token-gated and
+the fleet-wide prompt is already built for the day that changes. The unblock is
+upstream's — a third ask alongside the two in `docs/dsh-upstream-asks.md`.
+
+For now, a caller on the same machine:
 
 ```bash
-curl -H "x-dsh-token: $DSH_LAN_KEY" http://192.168.1.10:3080/dsh-lan/health
+curl -H "x-dsh-token: $DSH_LAN_KEY" http://127.0.0.1:3080/dsh-lan/health
 ```
 
 ## The group
@@ -73,7 +88,7 @@ Discovery runs by itself, every 60 seconds by default:
 
 | Source | Finds | Notes |
 |---|---|---|
-| Tailscale | every online tailnet peer | **Any OS and any continent.** A tailnet peer in Frankfurt is a member exactly like the Mac beside you |
+| Tailscale | online tailnet peers with an IPv4 address | **Any continent.** Mobile platforms (iOS, Android) and IPv6-only peers are skipped, as are peers that are offline |
 | Bonjour (`_dsh-lan._tcp`) | instances on the local network | Does not cross a tailnet — multicast stays on the link |
 | `peers:` | whatever you seed | The escape hatch for a host on a non-default port or behind an ACL |
 | Local `/24` sweep | hosts that advertise nothing | Off by default: the only source that touches machines which never opted in |
@@ -280,15 +295,21 @@ them:
 
 ```
  ttlanmanager  ·  tinytitan-lan  ·  5 members  ·  3 ws  ·  4 sess  ·  refreshed 0s
-  NAME                     TYPE        ADDRESS                 DSH            WS   SESS  SEEN   IPV6
-  ▾ macbook-ab             this Mac    127.0.0.1:3080          0.1.5-rc.2       1     1  —      fd7a:115c:a1e0::1
-      /Users/andre/Proje…  workspace   w-ab                                     1
+  NAME                     TYPE        ADDRESS                 DSH              WS   SESS  SEEN   IPV6
+  ▾ macbook-ab             this Mac    127.0.0.1:3080          0.1.6-alpha.2     1     1  —      fd7a:115c:a1e0::1
+      /Users/andre/Proje…  workspace   w-ab                                       1
         Release v5.7       session     s-ab
-  ▾ Node3                  Tailscale   100.114.69.128:3080     0.1.5-rc.2       1     2  4s     fd7a:115c:a1e0::7f01:45…
-      /Users/node3/Downl…  workspace   w-n3                                     2
+  ▾ Node3                  Tailscale   100.114.69.128:3080     unknown           1     2  4s     fd7a:115c:a1e0::7f01:45…
+      /Users/node3/Downl…  workspace   w-n3                                       2
         story benchmark …  session     s-n3a
-  ▾ fra-dc-01              Tailscale   100.101.5.9:3080        0.1.4            0     0  1m
+  ▾ fra-dc-01              Tailscale   100.101.5.9:3080        unknown           0     0  1m
 ```
+
+**Only this machine's harness version is known.** A peer reports the *plugin's*
+version, not its harness's, so a remote row prints `unknown`; a manager that wants
+the harness version of every member needs the peers to publish it. What the column
+does establish is that every member is running the plugin at all — and therefore
+the one harness release it supports, since it refuses to start on any other.
 
 | Key | Does |
 |---|---|
@@ -343,11 +364,12 @@ done
 Three checks run in this order, and the first one happens before the request body
 is read:
 
-1. **Source address.** Allowed: loopback, the private ranges `10.0.0.0/8`,
-   `172.16.0.0/12`, `192.168.0.0/16`, link-local, and `100.64.0.0/10` — the
-   Tailscale range, so peers on a tailnet work without configuration, wherever
-   they are in the world. Everything else is refused, including any address that
-   cannot be parsed. The peer address comes from the socket; `X-Forwarded-For` is
+1. **Source address.** Allowed: loopback (`127.0.0.0/8`, `::1/128`), the private
+   ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `fc00::/7`,
+   link-local (`169.254.0.0/16`, `fe80::/10`), and `100.64.0.0/10` — the Tailscale
+   range, so peers on a tailnet work without configuration, wherever they are in
+   the world. Everything else is refused, including any address that cannot be
+   parsed. The peer address comes from the socket; `X-Forwarded-For` is
    deliberately **not** trusted, because a forwarded header is attacker-controlled
    and trusting it would let any caller claim to be loopback.
 2. **The group key**, compared in constant time. It ships with a public default
@@ -383,6 +405,15 @@ This plugin fences *its own* routes; it does not secure the UI beside them.
 | `allowAddresses` | `DSH_LAN_ALLOW` | `[]` — extra hosts or CIDRs to admit |
 | `includeEmptyWorkspaces` | — | `false` |
 | `maxBodyBytes` | — | `262144` |
+
+These are the operator-facing keys. A few more exist and are not repeated here,
+because the security section above is their description: `ipv4Networks`,
+`ipv6Networks`, `originNetworks` and `enforceOrigin` (the three checks),
+`trustedOrigins` and `allowPrivateOrigins` (Origin exceptions for a known client),
+`logToHost`, `discoveryConcurrency`, `resolveConcurrency`, `resolveTtlMs`, and the
+`DSH_LAN_RESOLVE_CONCURRENCY` environment fallback. Their defaults live in
+`plugins/dsh-lan-manager/src/config.js` — change them there rather than guessing
+from this table.
 
 ## Notes on what it reads
 

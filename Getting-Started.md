@@ -28,7 +28,8 @@ its lower storage use and higher raw decode speed matter more than that result.
 >
 > Use that form rather than `curl … | bash`: a pipe makes the script's stdin the
 > pipe, so it cannot ask anything and takes the default at every step — including
-> the model download and the browser window.
+> the model download. It will **not** set up the browser window, because that
+> prompt needs a terminal; pass `--web` if you want it without one.
 >
 > It is safe to re-run, and it never deletes a model. The rest of this page is
 > the same installation by hand, one step at a time, for when you want to see or
@@ -48,7 +49,7 @@ one-command install needs nothing else; building from source
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
 | KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Supported: Kwaipilot's Qwen 3.6 fine-tune for agentic coding; verified on the real install |
 | KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Supported; same answers, slower |
-| Qwen 3.5 2B / 4B / 9B | about 1.3–9.5 GB | 4-bit and 8-bit; GPU by default, CPU on request |
+| Qwen 3.5 2B / 4B / 9B | about 2.2–11.0 GB | 4-bit and 8-bit; GPU by default, CPU on request |
 
 > [!NOTE]
 > The dense Qwen 3.5 **2B** is a light worker, not a small agent. Measured: it

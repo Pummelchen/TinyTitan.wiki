@@ -74,13 +74,13 @@ Examples:
 | Control | Values | Default | Notes |
 | --- | --- | --- | --- |
 | Server expert RAM | `--ram-budget 8G` or another positive size | Per family (see below) | Overrides the tuned default; the runtime otherwise derives slots from the family and expert stride |
-| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived | Server and CLI both derive from the budget; an explicit count overrides it. The `--help` list is narrower than the accepted set |
-| Launcher RAM limit | `tools/server_launcher.sh --ram 1\|2\|4\|8\|16\|32` | Model default | Convenience tiers over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
+| Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived | Server and CLI both derive from the budget; an explicit count overrides it. Both `--help` texts print that same list |
+| Launcher RAM limit | `tools/server_launcher.sh --ram <GB>` | Model default | Any positive whole GB, with or without a `G`; the interactive menu offers 1, 2, 4, 8, 16 and 32. Convenience over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
 | Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
 | Bounded expert I/O | `TINYTITAN_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
 | Parallel expert fills | `TINYTITAN_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
-| Decode expert execution | `TINYTITAN_DECODE_EXPERT_EXECUTION=hit-fixup|barrier` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path |
+| Decode expert execution | `TINYTITAN_DECODE_EXPERT_EXECUTION=hit-fixup\|barrier\|gpu-residency` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path. `gpu-residency` keeps a layer's experts resident on the GPU, and a profile with early expert hits can select it on its own |
 | Expert I/O backend | `TINYTITAN_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
 | Sampler path | `TINYTITAN_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
 | MTP verify schedule | `TINYTITAN_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
@@ -95,16 +95,16 @@ quantity: how much of the token is spent on expert I/O. That varies by nearly
 
 | Family | Expert RAM | Prefetch | Measured |
 | --- | --- | --- | --- |
-| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | depth 1 | 5.735 -> 6.957 tok/s (+21.3%) |
-| Qwen 3.6 / Ornith 8-bit | 8 GiB (64 slots) | depth 1 | +5.5% / +5.9% |
-| Qwen 3.6 / Ornith 4-bit | 8 GiB (128 slots) | off | prefetch measured -4.2% / -3.9% |
+| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | off | 5.735 -> 6.957 tok/s (+21.3%) |
+| Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | off | the no-paging middle of the measured range: 32 slots (8 GiB) is slower, 48 (13 GiB) faster but grows swap run over run |
+| Qwen 3.6 / Ornith 8-bit | 12 GiB (96 slots) | depth 1 | +11.3% / +12.6% |
+| Qwen 3.6 / Ornith 4-bit | 10 GiB (160 slots) | depth 1 | +1.8% / +1.8% |
 
-The 4-bit 35B row is the instructive one. Expert I/O there is only about 7 ms of
-a 44 ms token, so a speculative read has almost nothing to recover and still
-consumes SSD service a demand read needed; it measures a regression. At 8-bit the
-same families stream twice the bytes and it pays. Prefetch depth is likewise a
-bandwidth decision rather than a coverage one, and is sharply peaked at one read
-in flight: on Qwen3.8-Flash-Next, depth 1 is +12.2% where depth 4 is -9.8%.
+Prefetch pays at **both** widths once the ring is one read deep. It measured as a
+regression at 4-bit while the ring was issuing about five reads per token; repaired
+and running as designed (2026-09-05), depth 1 gains at 4-bit and 8-bit alike. Depth
+is sharply peaked at that single read in flight: depth 2 gives about +2.7% where
+depth 1 gives +9.8%.
 
 The tuned budget is clamped to half of physical memory, so a 16 GiB Mac loading
 Qwen3.8-Flash-Next gets 64 slots rather than the 96 that measured fastest on a
@@ -182,8 +182,6 @@ supported by this model; applied on instead (supports: off, on)
 Ties go to the cheaper level, the same rule the server-wide `--reasoning`
 uses, so a request and a launch flag cannot disagree. A level that means
 nothing on any ladder is also not fatal: the model's own default applies and
-the log says it was not recognised.
-
 the log says it was not recognised.
 
 ### Mid-session switches

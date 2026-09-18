@@ -14,7 +14,7 @@ thinking off, on both engines where an install has two. Every reply is quoted
 verbatim, and the page records which installs think even with the switch off.
 See **[One Prompt, Every Model](Capital-of-Paris-Smartness)**.
 
-## v4.7 continuous-generation benchmark
+## 5.0 continuous-generation benchmark
 
 On 2026-08-30, a base 8-core M3 MacBook Pro with 24 GB ran every shipped model
 at its **shipped defaults** -- nothing pinned for the benchmark that a user
@@ -31,12 +31,17 @@ measured fresh processes.
 | Qwen 3.6 35B-A3B | 4-bit | **23.28 tok/s** | 7 | 1.8% |
 | Qwen 3.6 35B-A3B | 8-bit | **12.72 tok/s** | 3 | 0.9% |
 
-Against v4.6, Qwen3.8-Flash-Next gained **+35.7%** (from 5.03), Ornith 8-bit
-**+16.9%** (from 10.17) and Qwen 3.6 8-bit **+14.3%** (from 11.12), from
-per-family expert-cache sizing and depth-1 speculative expert prefetch. The two
-4-bit 35B configurations were not changed by that work and reproduce their
-published numbers to within 0.5%, which is what makes the other three readable
-as gains rather than drift.
+Three configurations moved with the per-family expert-cache sizing and depth-1
+speculative expert prefetch that shipped in **5.0** — Qwen3.8-Flash-Next 4-bit,
+Ornith 8-bit and Qwen 3.6 8-bit. The two 4-bit 35B configurations were not changed
+by that work and reproduce their published numbers to within 0.5%, which is what
+makes the other three readable as gains rather than drift.
+
+**The percentages this paragraph carried were withdrawn on 2026-09-18**, because
+their baselines could not be re-derived: two of the three figures appear nowhere
+else in the repository, the v4.6 table below gives Ornith 8-bit as 9.40 rather than
+the quoted 10.17, and Qwen3.8-Flash-Next did not exist at v4.6 at all. Re-measure
+before quoting a gain.
 
 ### Why these exceed the A/B that motivated them
 

@@ -81,7 +81,7 @@ See [Runtime Controls](Runtime-Controls) for the 512K form and KV memory table.
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Process health; never loads a lazy model |
-| `GET /v1/models` | Lists the served model(s): the one model, or every install under `--models-dir` (plus `<id>@cpu` where a second engine is a real choice). The `-fast` alias is accepted but not listed |
+| `GET /v1/models` | Lists the served model(s): the one model, or every install under `--models-dir` (plus `<id>@cpu` where a second engine is a real choice). In single-model mode the `-fast` alias is listed beside the model; under `--models-dir` only the real installs are listed, and `-fast` is accepted but hidden |
 | `POST /v1/chat/completions` | Chat Completions, JSON or SSE streaming |
 | `POST /v1/responses` | Responses API, JSON or SSE streaming |
 | `POST /v1/responses/compact` | Compaction: a conversation in, a compacted input window out, which the next response takes as its base `input` |
@@ -99,12 +99,12 @@ embeddings, multimodal input, legacy Completions, batching, or log probabilities
 Serving a catalog (`--models-dir`) does switch the resident model when a request
 names another of the listed installs — one at a time, waiting for in-flight
 generations first — and a single-model server refuses any name but its own.
-Thinking is a per-request control on all three surfaces —
-`reasoning_effort` on the OpenAI ones, `thinking` on the Messages API — so a
-session may think on one turn and answer directly on the next; the thoughts come
-back as `reasoning_content` (OpenAI) and as a `thinking` block with an empty
-signature (Messages). Thinking is off for a request that names a JSON format,
-because the grammar constrains every token.
+Thinking is a per-request control on all three surfaces — `reasoning_effort` on
+Chat Completions, the nested `reasoning.effort` on the Responses API, and
+`thinking` on the Messages API — so a session may think on one turn and answer
+directly on the next; the thoughts come back as `reasoning_content` (OpenAI) and as
+a `thinking` block with an empty signature (Messages). Thinking is off for a request
+that names a JSON format, because the grammar constrains every token.
 
 The schema subset is small and explicit, and everything outside it is refused by
 name at request time rather than accepted and quietly ignored:
@@ -145,8 +145,9 @@ every question:
    answer) and `on` (reason before answering); Qwen3.8-Flash-Next renders
    `off, low, medium, xhigh`. A level the model does not define is refused
    rather than mapped to a neighbour, and a client can still switch it per
-   request — `reasoning_effort` (or `chat_template_kwargs`) on the OpenAI
-   surfaces, `thinking` on the Messages API, where `disabled` is a real off and
+   request — `reasoning_effort` (or `chat_template_kwargs`) on Chat Completions,
+   `reasoning.effort` on the Responses API, `thinking` on the Messages API, where
+   `disabled` is a real off and
    an enabled block's `budget_tokens` picks the rung (`<4096` low, `<16384`
    medium, else `xhigh`). The level travels into generation, so a client may
    think on one turn and answer directly on the next.

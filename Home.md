@@ -69,8 +69,8 @@ supported feature.
 
 - Apple M1 through M6
 - macOS 26 or later
-- Swift 6.3 or later
-- SSD space for the installation: roughly 19.5 GB (35B 4-bit), 36.9–37.8 GB
+- Swift 6.4 or later
+- SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB
   (35B 8-bit), about 162 GB for Qwen3.8-Flash-Next 4-bit, or about 220 GB for
   its 8-bit build — each carries its own hashed n-gram table, 95 GB on its own
 - RAM is not the limit that model size is: the 125B model runs on 24 GiB

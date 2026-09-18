@@ -75,10 +75,10 @@ does not fit in memory.
 
 - **Prefill** processes the prompt in chunks, builds model state, and produces
   the first-token state. Larger chunks reduce repeated expert sweeps but need
-  more temporary GPU memory. An experimental opt-in path
-  (`TINYTITAN_PREFILL_ANE=on`) runs full-attention prefill blocks on the Neural
-  Engine from an exported Core ML sidecar; short prompts and decode stay on
-  the GPU.
+  more temporary GPU memory. Full-attention prefill blocks run on the Neural
+  Engine from an exported Core ML sidecar — **on by default** since 4.6, with
+  `TINYTITAN_PREFILL_ANE=off` opting out. A model with no sidecar falls back to
+  the GPU quietly, and short prompts and decode stay on the GPU either way.
 - **Decode** generates one token at a time. Each token runs the model's attention or
   gated-DeltaNet path, routes to the active experts, combines the shared and
   routed branches, evaluates the output head, and samples the next token with
@@ -102,11 +102,13 @@ which fuses the target's wide hyper-connection residual with the next token's
 embedding rather than a 4096-to-2048 projection.
 
 MTP is optional because the benefit depends on acceptance and hardware cost,
-and under SSD streaming it currently does not pay. A width-2 verify must hold
-the union of both rows' experts, which measures 1.62x the experts and 1.81x
-the reads; at 71% acceptance a step yields 1.71 tokens, so the read cost
-exceeds what the extra token returns. The same technique wins on machines that
-hold the whole model in RAM, where a verify re-reads weights that are already
+and under SSD streaming it currently does not pay. On Qwen 3.6 35B-A3B a width-2
+verify measures 12.68 experts a layer against 8.00 for a single token — **1.585x**
+the experts — while accepting 57.4% of proposals, which is **1.574** tokens a pass.
+Cost 1.585 against benefit 1.574: they cancel, and every other per-pass overhead
+turns it into a net loss (about 0.85x end to end). Qwen3.8-Flash-Next is worse
+again, at roughly 2.8x against a 2.0x ceiling. The same technique wins on machines
+that hold the whole model in RAM, where a verify re-reads weights that are already
 resident.
 
 ## Prompt-state reuse
@@ -121,14 +123,20 @@ restarts. The cache stores inference state rather than completed responses.
 
 ## Interfaces
 
+The engine and its tools share one runtime and one model format:
+
 - `TinyTitanRepack`: install, resume, discard, and verify models
 - `TinyTitanCLI`: one-process command-line generation
 - `TinyTitanServer`: one-model loopback OpenAI-compatible API
 - `TinyTitanBench`: kernel and runtime measurements
 
-All interfaces share the same runtime and model format. Read [Features](Features)
-for product capabilities and [Runtime Controls](Runtime-Controls) for supported
-settings.
+Two more build from this repository but **not** from the engine: `tinytitan-memory`
+(with the `ContinuityDemo` harness beside it) is the persistent agent memory, which
+keeps its own store, and `ttlanmanager` drives a DeepSeek Harness fleet over the
+network. Neither loads a model or reads a `.gturbo` install.
+
+Read [Features](Features) for product capabilities and
+[Runtime Controls](Runtime-Controls) for supported settings.
 
 For the measurements and rejected approaches behind specific subsystems, see
 [Technical Articles](Technical-Articles) — engineering write-ups that are not

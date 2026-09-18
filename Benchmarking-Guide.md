@@ -71,7 +71,7 @@ python3 benchmark/coder_cli_benchmark.py --round clients
 | --- | --- | --- |
 | `coder` (default) | every client × prompt × (warmup + reps), one server per width, resumable | yes |
 | `features` | direct OpenAI requests: the cache/fast/concise tracks plus Ornith MTP off/on | yes, and an MoE family |
-| `clients` | the launcher's client list and this harness's agreeing — binary, version, the launcher's own setup line, and the config this harness writes | **no** |
+| `clients` | the launcher's client list and this harness's agreeing — binary, version, the launcher's own setup line, and the config this harness writes | yes, installed — the launcher dry run resolves a real install; nothing is loaded |
 
 The client list is not repeated here or in the harness: both read `TINYTITAN_CLIENTS`
 in `tools/tinytitan_models.sh`. Four entries are **coder** clients the coder round

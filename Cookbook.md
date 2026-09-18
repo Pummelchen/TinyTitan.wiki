@@ -62,9 +62,11 @@ tools/install_models.sh <name> both     4-bit and 8-bit from one download
 tools/install_models.sh --help          sources and disk sizes
 ```
 
-`STATE` is `installed` or `-`; the keys in the first column are what
-`tools/install_models.sh <key>` and `tools/server_launcher.sh --model <key>`
-accept.
+`STATE` is `installed` or `-`. The keys in the first column are what
+`tools/install_models.sh <key>` accepts. The **launcher** takes the base family
+keys only — `ornith`, `qwen36`, `agentworld`, `katcoder`, `qwen38`, `qwen35-2b`,
+`qwen35-4b`, `qwen35-9b` — and selects the width with `--bits 4|8`, so a key like
+`qwen38flash-8bit` installs but is not a launcher key.
 
 ## Install a model
 
@@ -193,15 +195,18 @@ TINYTITAN_MEMORY=1 .build/release/TinyTitanServer \
   --model models/qwen3.5_2B_4Bit --port 8083
 ```
 
-Memory is scoped per workspace (the launch directory by default) and outlives the
-conversation; `TINYTITAN_MEMORY_TOOLS=full` exposes the six `memory_*` functions
-to the model, and `TINYTITAN_MEMORY_DIR` moves the store. Off by default. See
+Memory is scoped per workspace and outlives the conversation. The workspace
+defaults to `default`: the launcher scripts export `TINYTITAN_WORKSPACE_DIR="$PWD"`,
+so a launch through them is scoped to the working directory, while the bare server
+command above writes to the shared default store under `~/.tinytitan/memory`.
+`TINYTITAN_MEMORY_TOOLS=full` exposes the six `memory_*` functions to the model, and
+`TINYTITAN_MEMORY_DIR` moves the store. Off by default. See
 `docs/agent-memory.md`.
 
 ## Repair a model directory that moved
 
-Moving or renaming an install makes it fail with `trusted receipt invalid: model
-directory mismatch`. The payload is fine — re-issue the receipt in place:
+Moving or renaming an install makes it fail with `trusted install receipt invalid:
+model directory mismatch`. The payload is fine — re-issue the receipt in place:
 
 ```bash
 swift run -c release TinyTitanRepack \

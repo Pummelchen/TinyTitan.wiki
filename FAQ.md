@@ -50,14 +50,16 @@ compatible state must survive restarts.
 ## Can more RAM make it faster?
 
 Sometimes, when the expert cache is too small. Beyond that point, more slots
-add memory pressure without helping. The default is chosen per family from the
-model's own expert stride: 8 GiB for the 35B models, which is 128 slots at
-4-bit and 64 at 8-bit, and 12 GiB for Qwen3.8-Flash-Next, which is 96. That
-model is the one still climbing at 96 because 512 experts at top-10 spread far
-wider than 128 at top-8; the 35B families have flattened above a 90% hit rate,
-where extra slots buy little. The budget is clamped to half of physical memory,
-so a smaller Mac falls back rather than over-committing. Benchmark before
-changing it with `--ram-budget`.
+add memory pressure without helping. The default is a shipped per-install entry,
+measured on that install rather than derived by a rule: **10 GiB (160 slots) at
+4-bit and 12 GiB (96 slots) at 8-bit** for the 35B families, and **12 GiB (96
+slots) at 4-bit, 9.5 GiB (40 slots) at 8-bit** for Qwen3.8-Flash-Next. The 35B
+families have flattened above a 90% hit rate, where extra slots buy little;
+Qwen3.8 is still climbing at 96 because 512 experts at top-10 spread far wider
+than 128 at top-8 — and on a 24 GB machine its 8-bit row ships the measured
+middle of the range, 40 slots, because 48 is faster but grows swap run over run.
+The budget is clamped to half of physical memory, so a smaller Mac falls back
+rather than over-committing. Benchmark before changing it with `--ram-budget`.
 
 ## Does TinyTitan need MLX, or an MLX release of a model?
 

@@ -4,8 +4,9 @@
 
 `plugins/dsh-tinytitan` is the DeepSeek Harness bundle that points the harness at a
 local TinyTitan server, and keeps it pointed there. It is the one the installer sets
-up: `tools/dsh_local.sh` installs a pinned harness under `~/.tinytitan`, adds this
-bundle, and `--web` starts the server and opens it in the browser.
+up: `tools/dsh_local.sh` installs a pinned harness under `~/.tinytitan` and adds this
+bundle, and `tools/server_launcher.sh --web` starts a TinyTitan server and opens the
+harness in the browser.
 
 It is deliberately thin. The harness's own `llm-pi-ai` adapter serves the models, so
 this package adds **configuration**, not a protocol implementation — it never
@@ -23,12 +24,14 @@ without a restart — and a deletion stops being offered. Where no server has be
 built yet it reads the folder itself, by the same rules, so an installed model is
 still listed.
 
-**Mounts a compaction backend that does not think.** Compaction and session titles
-name no reasoning level, so they inherit the route's default — and against a local
-thinking model that spends a summariser's whole output budget inside its reasoning
-block, costing tens of seconds on the title of every new session. The generated
-agent preset points that one row at `dsh-tinytitan/backend`, which forces thinking
-off for those calls only; ordinary turns keep the route's level.
+**Mounts a compaction backend that does not think.** Compaction calls name no
+reasoning level, so they inherit the route's default — and against a local thinking
+model that spends a summariser's whole output budget inside its reasoning block,
+costing tens of seconds on every new session. The generated agent preset points that
+row at `dsh-tinytitan/backend`, which forces thinking off for those calls only;
+ordinary turns keep the route's level. **Session titles are not covered**: they are
+issued by a host-plane plugin with its own context, which a bundle cannot wrap, so
+the route's own `reasoning` setting is the only lever there.
 
 ## Install
 
@@ -76,9 +79,11 @@ untouched, and the plugin then writes only its own `tinytitan` preset.
 
 ## Configure
 
-Every field is optional, and each has an environment fallback: `TINYTITAN_PORT`,
-`TINYTITAN_REASONING`, `TINYTITAN_REPO`, `TINYTITAN_SERVER`,
-`TINYTITAN_MODELS_DIR`, `DSH_HOME`. The ones worth knowing:
+Every field is optional. Six of them read the environment as a fallback — `port`,
+`reasoning`, `repoRoot`, `serverBinary`, `modelsDir` and `dshHome`, through
+`TINYTITAN_PORT`, `TINYTITAN_REASONING`, `TINYTITAN_REPO`, `TINYTITAN_SERVER`,
+`TINYTITAN_MODELS_DIR` and `DSH_HOME`; the switches below do not. The ones worth
+knowing:
 
 | Field | Default | Meaning |
 |---|---|---|
