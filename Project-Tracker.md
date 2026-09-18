@@ -36,7 +36,6 @@ investigation, **L** is engine work or a feature. The Open table is sorted by it
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-014 | No live prompt has gone through the LAN Manager end to end | Investigation | Harness | M | Drive a prompt through the route against a real model. Loading is verified; unloading is only unit-tested |
 | TT-030 | Session history can only be read from a live agent, so a session that has gone idle cannot be read at all | Improvement | Harness | M | Read from the session store instead of the live agent — the log is concatenated zstd frames, so this needs a frame walker (`JsonlSessionPersistence` has one) or the `sessions` cold-read service, rather than a hand-rolled parser |
 | TT-007 | Steady-state decode past the ANE handover transient has never been measured | Investigation | Engine | M | Every ANE decode figure is a ~60-token window because the pinned prompt hits end-of-turn early; find a prompt that generates past the transient |
 | TT-011 | Raise the expert slot budget for Qwen3.8 | Improvement | Engine | M | 128 slots gives a 78% hit against 65% at the default 64, at 15.8 GiB resident — a memory decision, not a code one |

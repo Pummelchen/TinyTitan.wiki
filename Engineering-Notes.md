@@ -30,8 +30,9 @@ What each one does is on its own page — [TinyTitan Plugin](TinyTitan-Plugin) a
 
 ### `plugins/dsh-lan-manager` — TinyTitan DSH LAN Manager (`ttlanmanager`)
 
-**2026-09-18 — the first commit (`0ddce77`) is pushed; everything below it is
-uncommitted in the working tree.** The plugin mounts a LAN-scoped management API
+**2026-09-18 — the plugin's work is committed on `main`** (from its first commit
+`0ddce77`); the notes below record what was measured as it landed. The plugin mounts
+a LAN-scoped management API
 on a running harness's web server; `ttlanmanager` (`sources/TinyTitanFleet/`) is
 the CLI that drives a group of them. The plugins *find* each other; the CLI is
 the only thing that prompts or mutates, and it talks to the member that owns the
@@ -52,7 +53,7 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 - Endpoints: `/peers`, `/peers/:id`, `/inventory`, `/prompt`,
   `/prompt-all`, `/sessions/:id/messages`, `POST /workspaces`,
   `/sessions/:id/archive`, `/workspaces/:id/delete`, `/health`.
-- **104** plugin tests and **44** manager tests. The source-address fence is the
+- **105** plugin tests and **44** manager tests. The source-address fence is the
   best-covered part: every allowed range, the address just outside each one, the
   malformed literals that used to be repaired into an allowed range, and the
   spoofed forwarded header.
@@ -60,16 +61,71 @@ thing it is acting on — **a plugin never relays a prompt**. User-facing page:
 #### Both previously-absent capabilities landed (2026-09-18)
 
 **Starting a session is wired (TT-028)** — by *delegating* to the harness's own
-session controller (`sessions.create({ workspaceId | cwd, agentPreset? })`), which
-composes the agent's world from the preset, resolves the default model, creates the
-working directory, mints the id and attaches the session to the workspace.
-Reimplementing that here would be a second copy of harness logic, drifting at every
-release. A profile composing no controller still answers `501` rather than claiming
-a session it did not create.
+session controller (`sessionController.create({ workspaceId | cwd, agentPreset? })`),
+which composes the agent's world from the preset, resolves the default model,
+creates the working directory, mints the id and attaches the session to the
+workspace. Reimplementing that here would be a second copy of harness logic,
+drifting at every release. A profile composing no controller still answers `501`
+rather than claiming a session it did not create.
 
 **Bonjour is browse-only by decision (TT-029)**, not by omission: registering
 `_dsh-lan._tcp` would advertise a loopback-only API, so a peer would be discovered
 and then fail to probe. The plugin says so at every mount.
+
+#### The route was driven end to end against a real model, and both write paths were broken (TT-014, 2026-09-18)
+
+**What ran.** A private harness (`tools/dsh_local.sh`, pinned `0.1.6-alpha.2`, port
+7788) with the plugin installed, and `TinyTitanServer` serving
+`qwen3.5-4b_4-Bit` on 8080 — an install already under `models/`, nothing fetched.
+Driven with `curl` against the running harness:
+
+- `POST /dsh-lan/sessions` on the seeded workspace → `session-9bb889e8…`, preset
+  `tinytitan`.
+- `POST /dsh-lan/prompt` → `delivered: true`, `wakeup: true`, message
+  `87e73078…`.
+- `GET /dsh-lan/sessions/:id/messages` → the assistant's **"42"**.
+
+The model call is in the server's own log, so the answer was not a harness cache:
+`chatcmpl-5d9c051f…` completed in **297.432 s**, `prompt=7439 cached=0
+completion=3 finish=stop`. The 7439 prompt tokens are the harness's agentic system
+prompt, not the question; the harness also issued its session-title call in the same
+second, and the server's one-generation-at-a-time queue serialized them. The 297 s
+is a first-call figure, left standing as an observation rather than explained here.
+
+**Two defects, both invisible to the unit tests, both fixed (TT-032).**
+
+1. `POST /sessions` asked the harness for a service named `sessions`. That name is
+   `@deepseek-ai/dsh-session`'s raw store, whose `create(id, options)` mints a bare
+   session; the controller is registered as **`sessionController`**
+   (`@deepseek-ai/dsh-api-session-controller`). The call died with `session header
+   id "[object Object]" does not match session id "[object Object]"` and created
+   nothing. The plugin's fake had encoded `sessions` *as* the controller, so 104
+   green tests pinned the wrong name.
+2. `POST /prompt` built a user message with `createUserMessage({ content })` and no
+   `source`. Upstream's factory mints an id and a role but deliberately does **not**
+   invent a source, and the agent loop reads `message.source.kind`. Delivery
+   reported `delivered: true`, wrote the message into the inbox, started a turn and
+   killed it **5 ms** later with `Cannot read properties of undefined (reading
+   'kind')` — no model call, no error at the route. The session's own `turn/end`
+   event is the only witness.
+
+The fallback message shape already carried `source: { kind: "user" }`, so the plugin
+worked only where the dynamic `dsh-llm` import failed — the opposite of the intent,
+and the same "a claim broader than the code" shape as the two defects that reached a
+release in this project. The receipt also reported `wakeup: options.wakeup !== false`
+while `Agent.followup(message)` takes no such option and always wakes; it now says
+`true` as a fact and the dead option is gone.
+
+The regression tests pin the service **name** (the fake records every service read
+and asserts `sessions` was never asked for) and the `source` on **both** factory
+paths (a stub `@deepseek-ai/dsh-llm` module drives the primary path the suite had
+never exercised). **105** plugin tests pass.
+
+**Also driven live, all sound:** `POST /sessions/:id/archive` (`archived: true`, and
+the session leaves `GET /sessions`), `POST /workspaces` for a throwaway folder,
+`POST /workspaces` with `"startSession": true` (returns the session and preset), and
+`POST /workspaces/:id/delete` (with `archiveSessions`, which reported the archived
+session id).
 
 #### The mesh has seen a second member
 
