@@ -732,6 +732,37 @@ wrong by more than an order of magnitude.
 
 ---
 
+## The expert-cache wiring is a tri-state now (TT-008, 2026-09-18)
+
+`TINYTITAN_KEEP_WIRED` used to be read as `== "1"` in **three** places —
+`ModelProfile.resolve`, `RealForwardRunner.keepExpertCacheWired` and
+`Model.keepExpertCacheWired` — so the only thing it could express was "on". Every
+table row that streams experts already sets `keepWired`, so on this 24 GB Mac the
+12 GiB cache could not be paged out at all: 14.72 GB RSS, 11% system memory free,
+CoreAudio glitching while a model was loaded.
+
+It is a tri-state with one reader now. `ExpertCacheWiring.override(environment:)`
+returns `true` for `1`, `false` for `0` and `nil` for anything else; `resolve` folds
+it over the row in `ModelProfile.resolve`, and the resolved profile carries the
+answer. The two duplicate statics are **deleted** rather than kept in step — the
+runner reads `profile.keepExpertCacheWired`, and `Model.openLayerLocked` reads the
+flag `setKeepExpertCacheWired` already set from that profile — so the drift class is
+gone, not just this instance. `releasePrefillCacheWiring` is what makes `=0` pay:
+nothing pins at allocation, prefill's release is a real `munlock`, and the first
+decode token pins exactly as before — the trade the variable was supposed to offer.
+
+**Verified.** `=0` on `qwen3.6-35b-a3b` 4-bit — a row that wires it — logs
+`keep_wired=false` under `TINYTITAN_RUNNER_STATS`, `=1` logs `true`, and an
+unrecognised value leaves the row alone. **1,407** package tests pass (two new ones
+pin the tri-state vocabulary and both directions), `tools/lint.sh` is clean, and the
+golden check is byte-identical on **qwen38-4** (the broad gate: hyper-connections,
+PLE and QSA), **qwen36-4** and **agentworld-4**. **ornith-8** is reported *not
+checked* — its install is absent and nothing is fetched to change that. The default
+path is provably unchanged: with the variable unset the old `env == "1" || profile`
+reduced to `profile`, which is exactly what the call sites read now.
+
+---
+
 ## The goldens only ever drove the CLI
 
 Found 2026-09-02 while checking whether the 4-bit MTP head pairs with the

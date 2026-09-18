@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-008 | `TINYTITAN_KEEP_WIRED` can only turn the expert-cache wiring on, and is read in three places that each test `== "1"` | Improvement | Engine | M | Single-source it as a tri-state and let all three readers honour it (`ModelProfile.resolve`, `RealForwardRunner.keepExpertCacheWired`, `Model.keepExpertCacheWired`), so `=0` forces the cache pageable. Touches the runtime, so it needs the golden check too. On a 24 GB Mac the wired 12 GiB cache leaves 11% of system memory free and glitches CoreAudio while a model is loaded |
 | TT-001 | The `thread-sanitizer` CI job reports an intermittent data race in `SSEOutbox.next()` | Bug | CI | M | Green in every run since 2026-09-18, which is quieter rather than fixed. Reproduce under load, or with `TSAN_OPTIONS=halt_on_error=0` to collect every report; then fix it, document a suppression, or narrow the scope. Deleting the job is not an option |
 | TT-007 | Steady-state decode past the ANE handover transient has never been measured | Investigation | Engine | M | Every ANE decode figure is a ~60-token window because the pinned prompt hits end-of-turn early; find a prompt that generates past the transient |
 | TT-011 | Raise the expert slot budget for Qwen3.8 | Improvement | Engine | M | 128 slots gives a 78% hit against 65% at the default 64, at 15.8 GiB resident — a memory decision, not a code one |
