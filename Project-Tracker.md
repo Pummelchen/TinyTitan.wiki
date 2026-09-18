@@ -41,7 +41,7 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
+| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The resident service and the scheduler ship (`036f98c`). Measured over the 60 cases the benchmark can build here, T3 and T7 pass both halves unchanged and T5 passes only on sentence-rendered facts (100%); T2, T4 and T6 stay one-sided in both prompt drafts (`docs/side-engine-tasks.md`, `03d79f7`). Wire the passing tasks into the memory path, and fix or explicitly scope the three that do not decide |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
 | TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |
 
