@@ -1,6 +1,6 @@
 <p align="center">
   <img width="420" alt="TinyTitan — the fastest SSD streamer for AI on Mac"
-       src="assets/tinytitan-hero2.png" />
+       src="assets/tinytitan-hero.png" />
 </p>
 
 # TinyTitan Wiki
