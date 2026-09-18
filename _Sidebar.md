@@ -15,6 +15,7 @@
 
 **DeepSeek Harness**
 
+- [TinyTitan Plugin](TinyTitan-Plugin)
 - [LAN Manager](LAN-Manager)
 
 **Reference**
