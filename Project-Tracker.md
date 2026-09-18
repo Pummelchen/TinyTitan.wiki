@@ -41,6 +41,7 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
+| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | L | The 8-bit install is restored (2026-09-18), so reproduce the think block through the server at `--reasoning off`, compare it with the 4-bit sibling, and decide what `/v1/models` should advertise for that install. The template, the request path and C90 are already ruled out — Engineering Notes records what is established and the prediction to test |
 | TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
 | TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |
@@ -50,7 +51,6 @@ work in this checkout closes them.
 | ID | Task | Type | Area | Blocked by |
 | --- | --- | --- | --- | --- |
 | TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | The harness accepts only `127.0.0.1` or `0.0.0.0` and refuses the latter, so no bind exposes it. Needs upstream to allow a specific interface — see TT-019 |
-| TT-003 | AgentWorld 35B-A3B 8-bit reasons inside `<think>` with `--reasoning off`; the 4-bit install of the same family does not | Investigation | Engine | The 8-bit install is absent from `models/` and was never part of the verification set, so the width difference cannot be explained by measurement and fetching one to satisfy a task is forbidden. The template, the request path and C90 are already ruled out — Engineering Notes records what is established and the prediction to test |
 | TT-021 | Validate on M1, M2, M4, M5 and M6 | Chore | Release | Those machines |
 | TT-022 | ANE behaviour across chip generations | Investigation | Engine | Those machines |
 | TT-023 | Long-context parity beyond the exactness window | Investigation | Engine | A machine that can hold the bf16 reference (~360 GB). Qwen3.8 is verified only at a lowered budget |
