@@ -41,7 +41,8 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. Both CI checks are green and the PR is mergeable, so the merge is a maintainer's. npm publishing is still the operator's account |
+| TT-025 | Per-tensor bit widths in the resident index | Improvement | Engine | L | Revived 2026-09-18 by the operator. The runtime sizes every tensor in a slot from `manifest.quant.<slot>.weightBits` and picks one GEMV pipeline per slot, so a per-tensor override is packed by the repacker and then rejected by the runtime — "in_proj_a.weight size 122880 does not match expected 61440", recorded in `prepare_qwen38.py`'s `quant_bits`. Make the resident index carry a per-tensor width and have the loader size and dispatch per tensor. The QSA-indexer motivation was rejected, so first pick the set that justifies it: the 8-bit build's `PROMOTE_TO_BF16_AT_8BIT` list is the candidate |
+| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. Both CI checks are green, `mergeStateStatus` is CLEAN and the PR is mergeable, but `Pummelchen` has no write access to that repository — a merge attempt is refused (`does not have the correct permissions to execute MergePullRequest`) — so a maintainer has to merge it. A ping was left on the PR; npm publishing is still the operator's account |
 
 ## Blocked
 
@@ -56,5 +57,4 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Why it is worth reviving |
 | --- | --- | --- | --- | --- |
-| TT-025 | Per-tensor bit widths in the resident index | Improvement | Engine | Confirmed rather than stale, when the row was checked: the runtime sizes every tensor in a slot from `manifest.quant.<slot>.weightBits` and picks one GEMV pipeline per slot, and `prepare_qwen38.py`'s `quant_bits` records the failure — a per-tensor override is packed by the repacker and then rejected by the runtime, "in_proj_a.weight size 122880 does not match expected 61440". The one motivation measured, promoting the QSA indexer at 4-bit, was rejected, so a revival needs a different reason |
 | TT-033 | Retrieval (T7) has no caller that can afford it | Improvement | Memory | It ranks well: on an authored recall set it takes recall@1 from 1 of 4 to 4 of 4 and recall@3 from 3 of 4 to 4 of 4, the same at the 4B and the 9B (`benchmark/side_engine_recall.py`). It is parked on the price, not the accuracy — every question-shaped caller is a request the person waits on and a judgement is 15.2 s, so reviving it needs a caller off that path, such as a background pre-rank |
