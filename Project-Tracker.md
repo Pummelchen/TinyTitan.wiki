@@ -139,6 +139,18 @@ still boots, every other plugin still loads, and removing ours leaves nothing to
 undo. An unreadable version is refused rather than assumed, because a plugin that
 writes into `~/.dsh` has no business proceeding on a harness it cannot identify.
 
+**And the refusal had to move to stderr (2026-09-18).** Booting a throwaway harness
+in a temporary `DSH_HOME` — with both plugins installed, on an unsupported version —
+found what reading had not: the harness collects a plugin's log records into its
+startup diagnostic and prints them **only when the boot itself fails**, and its
+startup exporter is registered at `levels: { default: 2 }`, so `ctx.logger.info`
+reaches nothing at all. The first gate therefore refused *silently*: DSH was fine
+and nothing was written, but the operator had no way to learn why the plugin had
+stopped. Both refusals now go to stderr as well as the host logger. The throwaway
+run also showed the LAN manager never activates in a `headless` profile at all — it
+injects `webServer`, so it sits pending and its gate is only reachable behind a web
+profile, which is where it is tested.
+
 **Deliberate, so it is not re-litigated:**
 
 - The group key ships with a **public default**, so by default it *groups* rather
