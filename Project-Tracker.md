@@ -41,15 +41,14 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The resident service and the scheduler ship (`036f98c`). Measured over the 60 cases the benchmark can build here, T3 and T7 pass both halves unchanged and T5 passes only on sentence-rendered facts (100%); T2, T4 and T6 stay one-sided in both prompt drafts (`docs/side-engine-tasks.md`, `03d79f7`). Wire the passing tasks into the memory path, and fix or explicitly scope the three that do not decide |
-| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
-| TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |
+| TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The resident service and scheduler ship (`036f98c`) and the engine takes any dense Qwen3.5 snapshot. Verified on the 4B and then the 9B — the 2B is not the instrument: contradiction, duplication and retrieval are good from the 4B, the reply check needs the 9B, and durability and supersession are one-sided at every size (`docs/side-engine-tasks.md`, `93fa765`). Wire the ready tasks into the memory path with the 4B as the floor, and drop or re-prompt durability and supersession |
+| TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmitted 2026-09-18 as [PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396): #5094 had been closed by this account with no comment and its fork was gone, so there was nothing to reopen. The entry is unchanged and the plugin's suite is 65/66; the merge is the maintainers'. npm publishing is still the operator's account |
 
 ## Blocked
 
 | ID | Task | Type | Area | Blocked by |
 | --- | --- | --- | --- | --- |
-| TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | The harness accepts only `127.0.0.1` or `0.0.0.0` and refuses the latter, so no bind exposes it. Needs upstream to allow a specific interface — see TT-019 |
+| TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | The harness accepts only `127.0.0.1` or `0.0.0.0` and refuses the latter, so no bind exposes it. Asked upstream 2026-09-18: [discussion #7111](https://github.com/deepseek-ai/deepseek-harness/discussions/7111); needs the schema change in `dsh-host-webserver` plus `dsh-web-app` |
 | TT-021 | Validate on M1, M2, M4, M5 and M6 | Chore | Release | Those machines |
 | TT-022 | ANE behaviour across chip generations | Investigation | Engine | Those machines |
 | TT-023 | Long-context parity beyond the exactness window | Investigation | Engine | A machine that can hold the bf16 reference (~360 GB). Qwen3.8 is verified only at a lowered budget |
