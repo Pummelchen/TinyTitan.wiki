@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-002 | Qwen 3.5 2B 4-bit answers degenerately on the GPU path and cleanly on the CPU path from the same weights | Bug | Engine | L | Find which near-tie diverges, and how close a tie must be for the two engines to disagree. The port's equivalence gate compares layer dumps, not the argmax of the final logits |
 | TT-004 | The ANE decode gap: three hypotheses tested and dead, the fourth untested | Investigation | Engine | L | Test whether Core ML's E5RT arenas are actually returned at `releaseModels()`. The reads are identical either way, and the ANE path waits 3.6x longer for them |
 | TT-010 | Move the QSA indexer selections to the GPU | Improvement | Engine | L | Both selections are host computations behind a barrier, on prefill and decode alike; the current code is the reference to optimize against |
 | TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |

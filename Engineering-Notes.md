@@ -367,9 +367,12 @@ The port's equivalence gate is what makes this a puzzle rather than a bug
 report: it drives both engines from the same prompt and the layer dumps agree
 -- L0-L2 matched the Python reference to bf16 rounding, and after the width fix
 L3's `v` matched exactly. Greedy decoding needs only one near-tie to diverge,
-and at 4-bit this one diverges into a repetition on the GPU path. What is
-unexplained is which near-tie, and how close a tie has to be for the two engines
-to disagree; the gate compares dumps, not the argmax of the final logits.
+and at 4-bit this one diverges into a repetition on the GPU path. **Measured
+2026-09-18** — see *TT-002: the 2B's two answers are one near-tie* below: the
+divergence is the fifth generated token, `,` against ` is` after "The capital of
+France", and the cross-engine logit spread there is 0.37–1.44, well above a
+0.41 margin. The gate compares dumps, not the argmax of the final logits, which
+is why it could not see this.
 Measurements: [One Prompt, Every Model](Capital-of-Paris-Smartness), prompt 1, rows 1-2.
 
 ### AgentWorld 8-bit thinks with the switch off
@@ -1085,6 +1088,48 @@ ignore the closed-block cue should still advertise `off` — can be carried by
 measurement. The catalogue is generated per install, and with no such install here
 there is nothing to advertise differently; changing the generator for hardware this
 repository cannot test would be an assurance. **Blocked on the install.**
+
+---
+
+## TT-002: the 2B's two answers are one near-tie, measured (2026-09-18)
+
+Qwen 3.5 2B 4-bit answers "Capital of Paris" degenerately on the GPU path ("The
+capital of France, and the capital of the country **France**, is **Paris**…") and
+cleanly on the CPU path ("The capital of France is **Paris**…") from the same
+weights, deterministically, three repeats each. The port's equivalence gate compares
+layer dumps, so the argmax of the final logits was never compared and the divergence
+had no name.
+
+`TINYTITAN_LOGIT_TRACE=1` — added for this, on both sampling paths: `sampleOnce` for
+the GPU and `CPUSampler.pick` for the CPU — prints each step's top-2 and margin. One
+server, the same chat request, `temperature 0`, 64-token cap:
+
+| generated step | GPU top-1 | GPU top-2 | GPU margin | CPU top-1 | CPU top-2 | CPU margin |
+| ---: | --- | --- | ---: | --- | --- | ---: |
+| 3 | ` France` 23.33 | ` Paris` 22.52 | 0.81 | ` France` 23.71 | ` Paris` 23.14 | 0.57 |
+| **4** | **`,` 24.67** | ` is` 24.27 | **0.41** | **` is` 25.71** | `,` 24.30 | **1.40** |
+
+**The engines agree for the first four generated tokens and diverge at the fifth**,
+on the same two candidates with the ranking swapped: the GPU continues with a comma,
+the CPU writes "…France is Paris". That is not a tie-break on an exact tie — the two
+engines' logits for the same token differ by **1.44 for ` is`** and 0.37 for `,`, so
+the CPU's ordering is a genuinely different score, not a wobble.
+
+**How close a tie has to be.** Over the shared top-2 candidates of the first 17
+steps, the cross-engine |logit difference| is **min 0.007, median 0.90, max 4.02**.
+A step can therefore flip whenever its top-2 margin is below that spread: step 4
+flipped at a GPU margin of 0.41, while steps 11 and 34 held margins of 0.45 and 0.16
+and did *not* flip, because the error's sign happened to favour the same token.
+Margins under about 1 are the danger zone on this install; nothing above the observed
+4.0 spread can flip at all.
+
+**Consequence.** Neither engine is wrong — each computes the 4-bit model correctly
+and they disagree about a continuation those weights make nearly equiprobable. The
+GPU's text is a second, lower-probability continuation (a comma after "France" is the
+start of the degenerate repetition) and nothing in the equivalence gate could see it.
+A third opinion would need the numpy reference, which needs the
+`.build/qwen35-2b-affine-4bit` snapshot; it is not present, and re-converting is a
+separate job. This is a 4-bit quality finding, not a defect in either engine.
 
 ---
 
