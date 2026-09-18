@@ -1213,6 +1213,39 @@ The shipped "4-bit" build is already mixed precision -- `router` and
 and `sharedExpert` are 4-bit. The parts whose error does *not* average away are
 already protected.
 
+### The QSA selections on the GPU · REJECTED, 2.75% ceiling (TT-010)
+
+Both QSA key selections are host computations behind a barrier. The **decode** one
+already has a GPU implementation (`encodeSelectKeys`, opt-in through
+`TINYTITAN_QSA_GPU_SELECT`) and it **measured a wash**, which is why the profile row
+keeps `qsa_select` off. The **prefill** one (`selectKeysPrefill`) has no GPU path, so
+before building one this measured what it could be worth.
+`TINYTITAN_QSA_SELECT_TRACE=1` times it per layer per chunk on
+qwen3.8-flash-next 4-bit, GPU prefill:
+
+| prompt | prefill | QSA host selection | share |
+| ---: | ---: | ---: | ---: |
+| 2,410 tok | 95.64 s | 185.7 ms — 12 calls, mean 15.5 | **0.19%** |
+| 11,948 tok | 864.90 s | 23,748.7 ms — 36 calls, mean 660, max 1,461 | **2.75%** |
+
+The cost is superlinear in the visible window: on the long prompt the first chunk's
+twelve layers cost 1,775 ms, the second 9,222 ms and the third 12,752 ms, because a
+row past the ~2,051-key exactness window pays a block sort plus an O(visible)
+compaction, and later chunks have more such rows and more blocks to rank. (Both runs
+shared the machine with a 70 GB model conversion, so the host times are upper
+bounds.)
+
+**Rejected on the ceiling, not on the implementation.** A GPU prefill path would need
+a multi-row version of the existing single-row mask kernel *and* GPU compaction — the
+ascending index list and counts the prefill attention loops over, for which the decode
+path has no equivalent. It could recover at most the 2.75% above, on one family, on
+the longest prompts, minus whatever the GPU spends doing the same work; the decode
+half of the identical idea shipped and was a wash. The mask semantics are also
+exact: any difference in a tie-break changes which keys are attended, so the
+implementation carries a numerics risk a ≤2.7% TTFT ceiling does not pay for.
+`TINYTITAN_QSA_SELECT_TRACE=1` stays, so the number can be re-taken if the window, the
+compress ratio or the prompt-length mix changes.
+
 ### A smarter quantisation range · REJECTED, 3.9%
 
 Min/max per group wastes levels when one outlier stretches the range, so search

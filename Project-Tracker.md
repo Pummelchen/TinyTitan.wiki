@@ -41,7 +41,6 @@ work in this checkout closes them.
 
 | ID | Task | Type | Area | Size | Next step |
 | --- | --- | --- | --- | --- | --- |
-| TT-010 | Move the QSA indexer selections to the GPU | Improvement | Engine | L | Both selections are host computations behind a barrier, on prefill and decode alike; the current code is the reference to optimize against |
 | TT-009 | Ship the 2B CPU side-engine as memory's resident helper | Improvement | Memory | L | The store and its guard ship. Build the resident service and the scheduler that reads whether a client generation is in flight; then measure T2–T5 (durability, contradiction, supersession, duplication) |
 | TT-018 | `plugins/dsh-tinytitan` is not published | Chore | Harness | M | Resubmit the catalogue entry (PR #5094 closed 2026-09-15 with no comment), or take npm or a git host. Ask why it closed before repeating it; the entry is ready in `docs/dsh-plugin-publication.md`. Needs the operator's account |
 | TT-019 | The upstream asks in `docs/dsh-upstream-asks.md` are unposted | Chore | Upstream | M | Post them, and add TT-020's — every one is a blocker this repository cannot clear itself. Needs the operator's account |
