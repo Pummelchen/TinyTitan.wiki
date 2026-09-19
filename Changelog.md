@@ -33,6 +33,11 @@ complete source changes and assets.
   on the CPU and the model already on the engine: the 35B is better at the reply
   check the 4B cannot do (100% against 62%) and *worse* at duplication (75%
   against 100%), and the pair beats either alone.
+- **A T7 retrieval hint is queued before the search returns.** The background
+  caller's registration was fire-and-forget, so a caller that observed the hint
+  immediately after a search could arrive before the question was queued — the
+  race the thread-sanitizer gate caught. Nothing on the request path waits on a
+  judgement either way.
 - **The plugin is catalogued.** `dsh-tinytitan` is listed in
   `awesome-dsh-plugin`; the npm publish remains the operator's step.
 
