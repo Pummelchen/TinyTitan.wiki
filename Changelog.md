@@ -9,6 +9,33 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.9 — the GDN pair loads at the slot's width, and memory's value is measured
+
+**Released 2026-09-20.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.9).
+
+- **An install whose manifest names the GDN pair explicitly serves again.** A
+  manifest that carries `linear_attn.in_proj_a`/`in_proj_b` at the attention
+  slot's own width was refused on load as if it were corrupt, which broke a
+  `qwen38flash` 4-bit install completely ([issue
+  #16](https://github.com/Pummelchen/TinyTitan/issues/16)). The validator now
+  honours the slot's width and bf16, and names the width it accepts when it still
+  refuses another.
+- **The ten master prompts are runnable end to end.** Long-session worlds as
+  data, with foundation and carryable key sets derived from the truth rather than
+  authored beside it, a scorer over the stored answers, and a driver that runs
+  all ten. The result that matters is the baseline: a client's own 200-word
+  summary wins or ties on three of the first four scenarios, so memory is argued
+  against that, not against memory-off. Where the fact set is dense, arbitrary
+  and revised, memory carries 20 of 20 against the summary's 14.
+- **Which model judges the side-engine's tasks is a measurement.**
+  `benchmark/side_engine_judges.py` runs the same cases through the resident 4B
+  on the CPU and the model already on the engine: the 35B is better at the reply
+  check the 4B cannot do (100% against 62%) and *worse* at duplication (75%
+  against 100%), and the pair beats either alone.
+- **The plugin is catalogued.** `dsh-tinytitan` is listed in
+  `awesome-dsh-plugin`; the npm publish remains the operator's step.
+
 ## 5.8 — a memory side-engine, and a LAN manager for a fleet
 
 **Released 2026-09-19.** The prebuilt binaries and their checksum are on the
