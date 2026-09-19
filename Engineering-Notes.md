@@ -1534,6 +1534,39 @@ is *worse* at durability (65% against the 4B's 95%), so a deployment that wants
 T6 takes it and one that wants durability does not. `docs/side-engine-tasks.md`
 carries the matrix these follow from.
 
+## An override at the attention slot's width is honoured too (issue #16, 2026-09-19)
+
+**The report.** A `qwen38flash` 4-bit install would not serve: `unsupported
+architecture: qwen38flash declares model.language_model.layers.0.linear_attn.in_proj_a
+at 4 bits; the GDN a/b kernel reads that pair at the attention slot's width or
+as bf16, so a quantized override there is not honoured`. The install verified
+clean; only serving failed.
+
+**What the check got wrong.** The rule in the message is right; the code
+compared against `16` alone. `Model.validateRoleUniformity` refused *every*
+quantized `in_proj_a`/`b` override, including one that names the attention
+slot's own width — the width the kernel already reads. A manifest carrying such
+an override was therefore refused before any weight was read. The shipped
+install carries no override at all, which is why this checkout never hit it; the
+reporter's manifest did, and any manifest built with explicit per-tensor widths
+(naming even the widths that match the slot) would.
+
+**Reproduced and fixed on this checkout.** Adding just that override to our
+`qwen3.8-flash-next_125B_A6B_4Bit` manifest — with the receipt's `manifestSha256`
+updated so the load is not refused for the edit — produced the reported error
+verbatim. With the fix the same install answered ` Paris` for *"The capital of
+France is"* (8 tokens, 2.8 tok/s), and both files were restored byte-identically
+afterwards. The check now takes the attention slot width and accepts that width
+or bf16; `RoleUniformityTests` pins the slot-width case (the regression), both
+mismatch directions, and bf16. The full package suite and all six lint gates
+pass, and the `qwen38-4` golden is identical to its baseline.
+
+**What to carry forward.** The validator was written from the comment — "bf16 or
+the slot's width" — and implemented as "bf16 only": the parameter the rule needs
+was never passed in. A rule that names a *slot* has to be given that slot. And a
+manifest may name a width that matches the slot; equality is a description, not
+an override that needs honouring.
+
 ## Parked ideas
 
 Nothing is parked. **TT-025**, the one idea that stood here, is closed by
