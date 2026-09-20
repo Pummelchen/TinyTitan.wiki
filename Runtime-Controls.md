@@ -13,10 +13,10 @@ changing a load-time control.
 | Context scaling | `--rope-scaling none|yarn` | `none` | Native RoPE or extended YaRN RoPE |
 | Context | `--max-context` | Native: 256K (CLI and server); YaRN: 1M | Prompt plus response capacity |
 | KV cache | `--kv-bits 16|8|4` | 8-bit | Attention-cache precision; independent of model weight precision |
-| Temperature | `--temperature` | 0.6; **1.0 on Qwen3.8-Flash-Next** | `0` is greedy; positive values sample. A family whose model card specifies otherwise overrides the house value |
+| Temperature | `--temperature` | 0.6; Qwen3.8: **1.0 thinking / 0.7 non-thinking** | `0` is greedy; positive values sample. A family whose model card specifies otherwise overrides the house value |
 | Top-K | `--top-k` | 20 | Keeps at most K candidates; `0` disables |
-| Top-P | `--top-p` | 0.95 | Nucleus truncation |
-| Presence penalty | API `presence_penalty` | 0.0 | Neutral; nonzero values are not currently implemented |
+| Top-P | `--top-p` | 0.95; Qwen3.8 non-thinking 0.80 | Nucleus truncation |
+| Presence penalty | API `presence_penalty` | 0.0; **1.5 on Qwen3.8 when thinking is off** | Subtracted once per distinct id already in the history |
 | Repetition penalty | `--repetition-penalty` | 1.0 | Penalizes repeated tokens |
 | Seed | `--seed` | Off | Reproducible sampling |
 | Stop text | `--stop` | None | Repeat the flag for multiple strings |
@@ -27,14 +27,22 @@ Native context supports up to 262,144 prompt-plus-response tokens. Enable YaRN
 to select 524,288 or 1,048,576 tokens; enabling it without `--max-context`
 selects 1M. Native RoPE remains the default.
 
-Top-P 0.95, Top-K 20, and presence penalty 0.0 apply through the shared
-runtime to every supported model at every weight precision. Temperature is the
-one sampling value that differs by family: **0.6 for Qwen 3.5 and 3.6** (and
-Ornith 1.5, AgentWorld, and the Qwen 3.5 dense models), **1.0 for
-Qwen3.8-Flash-Next**, which is specified that way on its card, and **1.0 for
-KAT-Coder-V2.5-Dev**, which is a Qwen 3.6 fine-tune but specifies its own
-temperature in `generation_config.json` — it does not inherit the series'
-0.6.
+The sampling defaults are **per family**, and **Qwen3.8-Flash-Next has two
+rows**, because its card specifies different values inside and outside thinking
+mode. The row is chosen from the mode the request actually runs in, at both
+4-bit and 8-bit:
+
+| family / mode | temperature | top-p | top-k | min-p | presence | repetition |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.8 — Thinking (default) | 1.0 | 0.95 | 20 | 0.0 | 0.0 | 1.0 |
+| Qwen3.8 — Instruct / non-thinking | 0.7 | 0.80 | 20 | 0.0 | 1.5 | 1.0 |
+| Qwen 3.5 and 3.6, Ornith 1.5, AgentWorld | 0.6 | 0.95 | 20 | 0.0 | 0.0 | 1.0 |
+| KAT-Coder-V2.5-Dev | 1.0 | 0.95 | 20 | 0.0 | 0.0 | 1.0 |
+
+**Min-p is 0.0 in every row and the filter is not implemented**: the runtime
+refuses a non-zero value rather than sampling as if it were zero. Presence
+penalties *are* implemented — the Qwen3.8 instruct row is the only row that uses
+one, and before 2026-09-21 the engine refused any non-zero value.
 
 These are gap-fillers, not overrides: an explicit `--temperature` or a request
 field always wins.
