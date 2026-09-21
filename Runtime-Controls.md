@@ -103,16 +103,20 @@ quantity: how much of the token is spent on expert I/O. That varies by nearly
 
 | Family | Expert RAM | Prefetch | Measured |
 | --- | --- | --- | --- |
-| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | off | 5.735 -> 6.957 tok/s (+21.3%) |
-| Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | off | the no-paging middle of the measured range: 32 slots (8 GiB) is slower, 48 (13 GiB) faster but grows swap run over run |
+| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | depth 1 | 3.993 -> 4.621 tok/s (+15.7%) on a 7-token prompt and 3.627 -> 4.158 (+14.6%) on a ~500-token one, output byte-identical |
+| Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | depth 1 (inferred) | the no-paging middle of the measured range: 32 slots (8 GiB) is slower, 48 (13 GiB) faster but grows swap run over run. The depth is inherited from the 4-bit A/B, not measured here |
 | Qwen 3.6 / Ornith 8-bit | 12 GiB (96 slots) | depth 1 | +11.3% / +12.6% |
 | Qwen 3.6 / Ornith 4-bit | 10 GiB (160 slots) | depth 1 | +1.8% / +1.8% |
 
-Prefetch pays at **both** widths once the ring is one read deep. It measured as a
-regression at 4-bit while the ring was issuing about five reads per token; repaired
-and running as designed (2026-09-05), depth 1 gains at 4-bit and 8-bit alike. Depth
-is sharply peaked at that single read in flight: depth 2 gives about +2.7% where
-depth 1 gives +9.8%.
+Prefetch pays at **both** widths once the ring is one read deep, and it reads the
+next layer's predicted experts during the current layer, so those reads land
+*before* demand rather than after the next plan: it turns speculative reads into
+hits instead of merely warming pages. It measured as a regression at 4-bit while
+the ring was clogged (about five reads issued per token), and the 2026-09-05
+session's 512-token story runs again preferred prefetch off; re-measured on the
+current engine (2026-09-21) it wins at both prompt lengths tried. Depth is sharply
+peaked at that single read in flight: depth 2 gives about +2.7% where depth 1
+gives +9.8%.
 
 The tuned budget is clamped to half of physical memory, so a 16 GiB Mac loading
 Qwen3.8-Flash-Next gets 64 slots rather than the 96 that measured fastest on a
