@@ -85,7 +85,7 @@ Examples:
 | Expert slots | `--expert-cache-slots` = 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 | Derived | Server and CLI both derive from the budget; an explicit count overrides it. Both `--help` texts print that same list |
 | Launcher RAM limit | `tools/server_launcher.sh --ram <GB>` | Model default | Any positive whole GB, with or without a `G`; the interactive menu offers 1, 2, 4, 8, 16 and 32. Convenience over `--ram-budget`; the default keeps the install's measured profile. CPU models have no expert cache and ignore it |
 | Prefill chunk | `--prefill-chunk` = 32…4096; CLI also accepts `auto` | Supported 35B models: 4096 | Larger chunks can reduce repeated expert reads but use more temporary memory |
-| Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy |
+| Read advice | `--rdadvise off|default|bounded|adaptive` | `default` | Host- and workload-dependent read-ahead policy. Measured 2026-09-21: turning it off gains about 1% on Qwen3.8-Flash-Next 4-bit but loses about 3.5% on Qwen3.6 35B-A3B 4-bit, so the default stays `default` — do not flip it globally |
 | Bounded expert I/O | `TINYTITAN_BOUNDED_IO=0` opts out | On | Bypasses the OS page cache so the configured budget is real |
 | Parallel expert fills | `TINYTITAN_PARALLEL_IO=0` disables | On | Fills cache misses concurrently |
 | Decode expert execution | `TINYTITAN_DECODE_EXPERT_EXECUTION=hit-fixup\|barrier\|gpu-residency` | `hit-fixup` | Overlaps cached expert work with miss reads; `barrier` is the deterministic comparison path. `gpu-residency` keeps a layer's experts resident on the GPU, and a profile with early expert hits can select it on its own |
