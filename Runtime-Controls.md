@@ -103,7 +103,7 @@ quantity: how much of the token is spent on expert I/O. That varies by nearly
 
 | Family | Expert RAM | Prefetch | Measured |
 | --- | --- | --- | --- |
-| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) | depth 1 | 3.993 -> 4.621 tok/s (+15.7%) on a 7-token prompt and 3.627 -> 4.158 (+14.6%) on a ~500-token one, output byte-identical |
+| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots; clamped to 8 GiB / 64 slots on a 24 GiB Mac) | depth 1 | 3.993 -> 4.621 tok/s (+15.7%) on a 7-token prompt and 3.627 -> 4.158 (+14.6%) on a ~500-token one, output byte-identical |
 | Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | depth 1 (inferred) | the no-paging middle of the measured range: 32 slots (8 GiB) is slower, 48 (13 GiB) faster but grows swap run over run. The depth is inherited from the 4-bit A/B, not measured here |
 | Qwen 3.6 / Ornith 8-bit | 12 GiB (96 slots) | depth 1 | +11.3% / +12.6% |
 | Qwen 3.6 / Ornith 4-bit | 10 GiB (160 slots) | depth 1 | +1.8% / +1.8% |
@@ -118,9 +118,15 @@ current engine (2026-09-21) it wins at both prompt lengths tried. Depth is sharp
 peaked at that single read in flight: depth 2 gives about +2.7% where depth 1
 gives +9.8%.
 
-The tuned budget is clamped to half of physical memory, so a 16 GiB Mac loading
-Qwen3.8-Flash-Next gets 64 slots rather than the 96 that measured fastest on a
-24 GiB machine.
+The tuned budget is clamped to a third of physical memory, so this 24 GiB Mac
+runs Qwen3.8-Flash-Next 4-bit at 8 GiB / 64 slots rather than the row's 12 GiB.
+That clamp is also the measured optimum: a `--ram` sweep from 1 to 16 GB (short
+prompt, 256 tokens, 2026-09-21) peaks at **64 slots, 4.55-4.60 tok/s**, while 96
+slots gives 4.00 and 128 gives 2.26 — even though the hit rate climbs
+0.757 -> 0.866 and expert reads fall 80.8 -> 44.5 GiB, because the extra wait
+(84 -> 297 ms) and swapping cost more than the reads save. **1 GB is not slow but
+unusable**: the model routes top-10 and 8 slots cannot hold ten experts, so
+generation fails outright; 2 GB / 16 slots (2.87 tok/s) is the floor.
 
 Smaller expert budgets save memory but can slow decode because more routed
 experts must be read from SSD. Larger budgets are not automatically faster;
