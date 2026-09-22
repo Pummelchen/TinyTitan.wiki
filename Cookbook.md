@@ -127,7 +127,7 @@ streaming, prompt reuse and tool calls.
 
 ```bash
 tools/server_launcher.sh --client codex --model qwen38 --bits 4
-tools/server_launcher.sh --client zed --model qwen38 4 --ram 8
+tools/server_launcher.sh --client zed --model qwen38 4 --ram 12
 tools/server_launcher.sh                       # ask me everything
 tools/server_launcher.sh --client server --port 9123   # a port of your own
 ```
