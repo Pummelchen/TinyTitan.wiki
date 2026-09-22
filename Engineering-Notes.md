@@ -1587,3 +1587,39 @@ measurement, in the entry above.
 
 - **MTP expert union** — closed on both models: on Qwen3.8 a width-2 verify costs
   about 2.8x against a 2.0x ceiling, and 71% acceptance does not close that.
+
+## The release build targets apple-m1, and compiles C at `-Os` (2026-09-22)
+
+`swift build -c release` passes no `-mcpu`, so on Apple Silicon the codegen
+baseline is clang's default CPU for `arm64-apple-macos*`, which is **apple-m1**:
+`+v8.5a`, dotprod, fp16fml, aes, sha3, crc32, lse and pauth are enabled, while an
+M3's **BF16 and I8MM are not** (both are present in the silicon: `sysctl
+hw.optional.arm.FEAT_BF16/FEAT_I8MM` = 1). A probe built with the project's flags
+defines neither `__ARM_FEATURE_BF16` nor `__ARM_FEATURE_MATMUL_INT8` and emits no
+such instruction; `-mcpu=apple-m3` defines both and emits `smmla`.
+
+The same build system — SwiftPM's `swiftbuild`, the default under Swift 6.4 /
+Xcode 27 — compiles **every C target with `-Os`**, where the older native planner
+used `-O2`. The Swift targets keep `-O` with whole-module optimization (8
+threads), `-swift-version 6`, `-target arm64-apple-macos26.0`.
+
+Measured on the M3 (Mac15,3), interleaved, six rounds an arm, CPU int8 affine GEMV
+8192x8192 at 8 threads, checksum identical (`390266.62`) in every arm:
+
+| arm | min ms/pass | median | vs portable |
+| --- | ---: | ---: | ---: |
+| portable: `-Os`, apple-m1 | 2.06 | 2.40 | — |
+| `-O2`, apple-m1 | 1.66 | 1.73 | **1.24x** |
+| `-O2`, apple-m3 | 1.64 | 1.69 | 1.26x |
+
+The win is the C optimization level, not the CPU selection: `-mcpu=apple-m3` adds
+about 1%, inside the noise, because this kernel widens int8 to float and never
+uses an integer dot product. `tools/build-native.sh` applies both for a local
+build (`-target-cpu apple-mN` for Swift, `-mcpu` plus `-O2` for C); the portable
+artifact is untouched, and decode is unaffected either way because it is Metal,
+compiled at runtime on the device.
+
+Not done: making `-O2` the default for C. SwiftPM offers only `.unsafeFlags` for
+that, which would stop the package being usable as a dependency — the same reason
+`-O3` was rejected in `Package.swift`.
+
