@@ -1619,7 +1619,12 @@ build (`-target-cpu apple-mN` for Swift, `-mcpu` plus `-O2` for C); the portable
 artifact is untouched, and decode is unaffected either way because it is Metal,
 compiled at runtime on the device.
 
-Not done: making `-O2` the default for C. SwiftPM offers only `.unsafeFlags` for
-that, which would stop the package being usable as a dependency — the same reason
-`-O3` was rejected in `Package.swift`.
+`-O2` is the **project default** for the C kernels now: `Package.swift` sets
+`.unsafeFlags(["-O2"])` on `TinyTitanKernelsC`, so the portable build carries it
+and `tools/build-native.sh` only adds the CPU selection. Measured default against
+the previous `-Os` artifact after the change: 2.35 -> 1.94 ms per pass, min of six
+interleaved rounds, 1.21x, checksum `390266.62` both. The cost of `.unsafeFlags`
+is that the package can no longer be consumed as a dependency — acceptable here
+because TinyTitan is an application package with no dependents (the same
+constraint is why Swift `-O3`, which measured as noise, stays rejected).
 
