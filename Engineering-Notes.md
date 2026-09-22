@@ -1628,3 +1628,19 @@ is that the package can no longer be consumed as a dependency — acceptable her
 because TinyTitan is an application package with no dependents (the same
 constraint is why Swift `-O3`, which measured as noise, stays rejected).
 
+**Metal needs no M3 flag (measured 2026-09-22).** The GPU path never had the CPU's
+problem: shaders are compiled at runtime on the device
+(`MTLCompileOptions` + `makeLibrary(source:)`, MSL 4.0), so the Metal compiler
+already generates for the GPU in the machine, and the runtime knobs are at their
+fast settings already. An `inf * 0` discriminator shows it: with
+`languageVersion = .version4_0` and `mathMode` unset, `inf * 0` folds to `0.0` --
+`MTLMathModeFast` behaviour, where `.safe` and `.relaxed` keep `nan`.
+`MTLLibraryOptimizationLevel` offers only `Default` and `Size` (Default is the
+performance one), so there is no runtime `-O3` to reach for. Precompiling with
+`xcrun metal` would save the cold compile only: 0.86 s for the project's 15
+modules (347,902 characters, 112 functions) against a cold driver cache, 0.00 s on
+the next two runs. Real M3 GPU gains are kernel work rather than flags: `apple9`
+is true and `apple10` false on this machine, so the MSL-4.0 tensor-op prefill path
+stays correctly gated off, and `bfloat16_t`, `simdgroup_matrix` and
+`simdgroup_multiply_accumulate` are the tools a rewrite would use.
+
