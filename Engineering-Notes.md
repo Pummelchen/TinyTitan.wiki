@@ -1644,3 +1644,26 @@ is true and `apple10` false on this machine, so the MSL-4.0 tensor-op prefill pa
 stays correctly gated off, and `bfloat16_t`, `simdgroup_matrix` and
 `simdgroup_multiply_accumulate` are the tools a rewrite would use.
 
+**The `-O2` default re-recorded, and the CPU-GEMV question settled (2026-09-23).**
+`tools/internal-speeds.py --record --label v2-qwen38-4bit-o2` on the idle machine
+(load 2.5) against the previous record (`ce85df5`) answers the one thing the first
+`-O2` build could not: the CPU int8 GEMV reads 50.6 GB/s now against 51.4 in the
+record, -1.6% and inside that record's own scatter. The 45.7 GB/s the same build
+showed earlier was taken at load 5-6 and is an artefact of the machine, not a
+regression. Everything else is at or above the baseline: decode 4.653 against
+4.538 tok/s (+2.5%), prefill 2.834 against 2.662 (+6.5%), TTFT 2.470 against
+2.630 s (-6.1%), quality coverage unchanged at 0.667. `gpu.routed_moe` reports
+56.1 against 38.4 GB/s (+46%), but this file already records that counter as
+schedule-sensitive (46.3 -> 38.4 was called an artefact earlier) and nothing in
+this build touched that kernel, so none of the 46% is claimed without a dedicated
+interleaved A/B. Record: `benchmark/internal-speeds/v2-qwen38-4bit-o2.json`.
+
+**The `--ram` process target at a medium prompt (2026-09-23).** Re-run on the idle
+machine with a 198-token prompt, two interleaved rounds, the same binary: `--ram
+8G` gives 32 slots, 8,057 MiB peak both rounds and 3.34-3.58 tok/s decode; `--ram
+10G` gives 48 slots, 10,098 MiB both rounds and 3.97 tok/s; neither grows swap and
+both answers are byte-identical (`04b0edcece`). Peak RSS is now identical round to
+round and 0.19-0.20 GiB above the printed estimate. The same arms while the Mac
+was busy (load 6.5) read 15% slower, 17.5-18.1 s prefill, and the 10G arm grew
+swap by 1.36 GB -- load moves the rates and the peak, not the plan.
+
