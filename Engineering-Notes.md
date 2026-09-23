@@ -1614,14 +1614,16 @@ Measured on the M3 (Mac15,3), interleaved, six rounds an arm, CPU int8 affine GE
 
 The win is the C optimization level, not the CPU selection: `-mcpu=apple-m3` adds
 about 1%, inside the noise, because this kernel widens int8 to float and never
-uses an integer dot product. `tools/build-native.sh` applies both for a local
-build (`-target-cpu apple-mN` for Swift, `-mcpu` plus `-O2` for C); the portable
-artifact is untouched, and decode is unaffected either way because it is Metal,
-compiled at runtime on the device.
+uses an integer dot product. Naming this Mac's CPU is therefore not worth a
+script: a build with `-Xswiftc -target-cpu -Xswiftc apple-m3 -Xcc -mcpu=apple-m3`
+measured inside the noise, so `tools/build-native.sh` was removed as one more
+surface that claimed an optimization it did not deliver. The portable artifact is
+untouched, and decode is unaffected either way because it is Metal, compiled at
+runtime on the device.
 
 `-O2` is the **project default** for the C kernels now: `Package.swift` sets
-`.unsafeFlags(["-O2"])` on `TinyTitanKernelsC`, so the portable build carries it
-and `tools/build-native.sh` only adds the CPU selection. Measured default against
+`.unsafeFlags(["-O2"])` on `TinyTitanKernelsC`, so the portable build carries it.
+Measured default against
 the previous `-Os` artifact after the change: 2.35 -> 1.94 ms per pass, min of six
 interleaved rounds, 1.21x, checksum `390266.62` both. The cost of `.unsafeFlags`
 is that the package can no longer be consumed as a dependency — acceptable here
