@@ -43,6 +43,17 @@ Restart DSH and the plugin reports what it did. Or let the installer do it:
 `tools/dsh_local.sh` sets the bundle up inside its own `DSH_HOME`, isolated from any
 harness you already run — a harness of your own is never read, written or stopped.
 
+That isolation covers the caches too, which is the part that is easy to miss: our
+`dsh` lives in a private npm prefix, pnpm's store **and** pnpm's own home
+(`~/Library/pnpm`) are redirected, and npm keeps its cache, logs and user config
+inside `~/.tinytitan/dsh` rather than `~/.npm`. The harness launches with a private
+`XDG_CACHE_HOME` and `XDG_STATE_HOME` as well. `HOME`, `XDG_CONFIG_HOME` and
+`XDG_DATA_HOME` stay the user's on purpose — the agent runs inside their
+repositories, so it has to *read* their git identity and their `gh`/registry
+credentials. Verified on a factory-new simulated home on 2026-09-24: engine, tools,
+DSH, pnpm, plugin and route all landed under one root, and `~/.npm`,
+`~/Library/pnpm`, `~/.cache` and `~/.local/state` gained nothing.
+
 > [!IMPORTANT]
 > A `file:` install is a **copy, not a link.** After editing the plugin, re-install
 > it (`dsh plugin --profile web remove dsh-tinytitan`, then `add` again) and restart
