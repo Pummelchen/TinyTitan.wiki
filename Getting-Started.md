@@ -34,6 +34,14 @@ its lower storage use and higher raw decode speed matter more than that result.
 > It is safe to re-run, and it never deletes a model. The rest of this page is
 > the same installation by hand, one step at a time, for when you want to see or
 > control each part.
+>
+> **Where it writes.** The finished model goes to `~/.tinytitan/models/<name>`
+> with its install receipt beside it, and the download plus its conversion are
+> staged under `~/.tinytitan/src/.build/` — the converted snapshot is what a
+> second width reuses, so it is kept until that width is installed. Put the
+> staging on another volume with `TINYTITAN_WORK_DIR=/Volumes/scratch/tt`
+> (one fetch, so a resumed conversion continues where it stopped). Everything
+> the install creates is under `~/.tinytitan` and `~/.local/bin`.
 
 ## 1. Check the Mac
 
