@@ -90,6 +90,21 @@ Models are large — roughly 19.5 GB for a 35B 4-bit install and about 162 GB fo
 Qwen3.8-Flash-Next 4-bit — so check free space first. See
 [Getting Started](Getting-Started) for the full catalogue and the MTP sidecar.
 
+The Qwen3.8 conversion itself resumes as well, and at the shard level: an
+interrupted run keeps the output shards it finished and fetches only what is
+missing, so a dropped connection costs the shard in flight rather than the 360 GB.
+To fetch through a mirror, set the Hub's own variable (the converter also takes
+`--endpoint`):
+
+```bash
+HF_ENDPOINT=https://hf-mirror.com tools/install_models.sh qwen38flash
+```
+
+A run stopped between finishing its shards and writing the index refuses to convert
+into that directory again — that would leave two copies of a 360 GB snapshot — so
+delete the directory or point the tool at a new one. Mirrors are trusted as given:
+nothing checks a shard against a published hash.
+
 ## Start the API and call it
 
 ```bash

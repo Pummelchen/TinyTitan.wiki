@@ -1669,3 +1669,85 @@ round and 0.19-0.20 GiB above the printed estimate. The same arms while the Mac
 was busy (load 6.5) read 15% slower, 17.5-18.1 s prefill, and the 10G arm grew
 swap by 1.36 GB -- load moves the rates and the peak, not the plan.
 
+## A conversion interrupted at 360 GB resumes now, and the tests that pin it (2026-09-24)
+
+`tools/prepare_qwen38.py` builds the Qwen3.8-Flash-Next snapshot by fetching 131
+shards, 360 GB in total, and until this change any interruption -- a dropped
+connection, a closed lid, a killed process -- meant fetching all of it again. The
+conversion resumes in three places, and `benchmark/test_qwen38_resume_e2e.py`
+(36 cases, about 30 s, run by CI) drives `main()` through the failures that used to
+cost that re-fetch.
+
+**Resuming output shards.** A run adopts the whole shards a previous run finished,
+rebuilds the index from their headers, and skips the checkpoint shards whose every
+tensor is already in it. A shard is adopted only when its payload matches the
+header's declared size (`read_shard_header` requires `st_size == 8 + header_len +
+max(data_offsets end)`), so a file a kill left mid-write is deleted and converted
+again rather than trusted -- trusting the header alone is how a resume keeps a
+truncated snapshot whose index points at bytes that are not there. Every flush is
+written beside the destination and renamed (`*.partial` + `os.replace`), so a kill
+leaves a partial the next run deletes, never a file that looks finished.
+
+Three invariants fell out of writing the tests, each with a real failure behind it.
+A discarded shard used to leave a hole in the 1..N numbering, and `finish` renames
+1..`shard_no`, so the resume died at the rename *after* redoing the whole
+conversion; the survivors are compacted into a contiguous run first. Re-converting a
+checkpoint shard whose output was only partly adopted wrote the adopted tensors a
+second time, which is a duplicate in the snapshot and double their bytes in the
+index's `total_size` (measured 63,360 against the correct 55,168 on the synthetic
+checkpoint); `OutputWriter.add` now drops a name already in the index. And a resume
+at a different `--bits` mixed two widths silently, because a safetensors file does
+not record the width it was written at; a `conversion.json` marker records it, a
+mismatch is refused, and a partial conversion from before the marker is still
+adopted -- that migration case is what the resume path exists for.
+
+**Resuming the n-gram table.** The 102 GB PLE table is built under
+`ngram_table.bin.partial` and renamed only in `finish`, so a kill during those
+minutes cannot publish a short table. A table a previous run finished in the output
+directory is reused when its size and the constants addressing it match, and it is
+reused *in place*: the automatic path hands back the table's own directory, and the
+link path's habit of unlinking the destination first would delete the 102 GB source
+and then fail to link what is gone. Linking across filesystems (`TINYTITAN_MODELS_DIR`
+on an external disk) now copies instead of failing, and `tools/install_models.sh`
+passes `--share-ngram-table` only when staging and the install share a device. A
+directory holding finished `model-*-of-*.safetensors` but no index -- a run stopped
+between the rename and the index write -- is refused instead of converted into,
+since the finished generation would be orphaned beside a second one, hundreds of GB
+on a real snapshot.
+
+**Resuming downloads, and mirrors.** Each shard gets six attempts with backoff and a
+20-minute `--max-time` (a stalled transfer used to hang forever, so no retry could
+ever fire). curl exit 33 -- a mirror answering a range request with 200 -- drops the
+partial and restarts that file; without that, one interrupted download on such an
+endpoint is permanently stuck. curl's own retry loop is a named constant now so the
+tests can isolate the two layers (`--retry N` is N retries, not N attempts). Mirrors
+are `--endpoint` / `HF_ENDPOINT` on the Hub's own URL layout -- `/<repo>/resolve/main`
+for weights and tokenizer files, `/<repo>/raw/main` for the small JSON -- which any
+Hub mirror serves, so there is no provider-specific code; `fetch_header` fails loudly
+on an endpoint that ignores ranges instead of parsing payload bytes as JSON.
+ModelScope's file API is not usable this way (it answers a resume with exit 33 and
+its `href` scrape returns raw bytes), so PR #17's resume path could not have resumed
+against the second source it added.
+
+**What the tests are.** `benchmark/test_qwen38_resume_e2e.py` builds a synthetic but
+structurally real checkpoint -- a fused expert, an indexer split, an 8-bit slot in a
+4-bit build, a unit-offset norm, a PLE buffer, a multimodal tensor, and twelve n-gram
+shards that arrive out of numeric order -- serves it from 127.0.0.1 through a mirror
+with per-file fault injection (mid-body drop, short body, 404, stall past
+`--max-time`, range refused with 200), and runs the real converter and real curl into
+a scratch directory. It kills a real process mid-conversion, truncates an adopted
+shard, leaves a stale `*.partial`, reuses a table in place, copies one across a real
+`hdiutil` APFS image, and requires every one of those recoveries to end
+byte-identical to a clean run: tensor-for-tensor fingerprint, plus the table, plus
+`total_size`. The unit suite pins the pieces; this one is what keeps the topic from
+coming back. `cd benchmark && python3 -m unittest test_prepare_qwen38
+test_qwen38_resume_e2e` is the command, CI runs exactly it in a venv, and `AGENTS.md`
+records it.
+
+**What it does not establish.** Nothing verifies a mirror's bytes -- there is still
+no pinned per-shard hash, so `--endpoint` is a trust decision the operator makes, and
+the table's own bytes are the only thing the constants gate covers. And the 360 GB
+path has not been run end to end against a real checkpoint and a real mirror: the
+suite's checkpoint is a few kB, so it proves the logic and the failure handling, not
+the throughput.
+
