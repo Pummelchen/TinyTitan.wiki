@@ -9,6 +9,48 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.10 — the RAM flag means the whole process, and Qwen3.8's sampling rows are real
+
+**Released 2026-09-24.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.10).
+
+- **`--ram` is a target for the whole process, not just the expert cache.** The
+  flag used to bound the cache alone, so `--ram 8` produced a process using
+  11.63 GiB. It now budgets the process — the cache gets the target minus the
+  weight file and a measured 512 MiB reserve — steps *down* to the largest slot
+  rung that fits, refuses anything below a 4 GB floor, and prints
+  `ram target=… cache=… slots=… resident_floor=… estimate=…` at every start.
+  **This changes an existing flag**: `--ram 8` now gives 32 slots where it gave
+  64, so it is slower than it was on 5.9; `--ram 12` reproduces the old 64-slot
+  cache. Peak RSS is now within 0.2 GiB of the printed estimate.
+- **Qwen3.8's instruct row is real.** The engine refused every non-zero presence
+  penalty; it now applies one in the same pre-softmax window as the repetition
+  penalty, ships two explicit Qwen3.8 rows (thinking 1.0/0.95/20; instruct
+  0.7/0.80/20 with presence 1.5), picks the row from the request's thinking mode,
+  and exposes `--presence-penalty` on the CLI. `min_p` is accepted but must be
+  zero — the filter does not exist, and refusing beats ignoring.
+- **The C kernels compile at `-O2`.** The CPU int8 GEMV runs 1.21× faster
+  (2.35 → 1.94 ms, identical checksum); the internal-speed re-record reads decode
+  +2.5%, prefill +6.5%, first token −6.1%.
+- **The expert-cache ceiling is a third of physical memory, not a half**, which
+  is what stopped a 24 GiB machine from swapping (855 → 1,610 MB before; flat
+  swap and 7.29 tok/s after, against 5.58 tok/s at the old cap).
+- **Twelve decode switches that measured a wash or a loss are gone** — including
+  `TINYTITAN_PREFETCH_PER_EXPERT`, `…_AHEAD`, `…_TOP_M`, `…_MIN_MARGIN`,
+  `…_IO_TIER`, `…_EXPERT_CACHE_POLICY`, `…_EXPERT_CACHE_LAYOUT`,
+  `…_EARLY_HITS`, `…_KEEP_WIRED`, `…_PARALLEL_IO` and `…_PREFILL_LAYER_MAJOR`.
+  Setting one is now inert; the winning default is what runs.
+- **Converting Qwen3.8 resumes and works through mirrors.** An interrupted
+  conversion keeps the output shards it finished and fetches only what is
+  missing; `HF_ENDPOINT` (or `--endpoint`) points the whole fetch at a mirror on
+  the Hub's URL layout; a truncated shard is never adopted; the finished 102 GB
+  n-gram table is reused in place or copied across filesystems; downloads retry
+  with a real timeout and restart a file when a mirror refuses ranges; and a
+  directory left between the shard rename and the index write is refused rather
+  than duplicated. Thirty-six fault-injection cases back it and run in CI.
+- **Prefetch depth 1 is the Qwen3.8 profile default** (+15.7% decode at a short
+  prompt, +14.6% at ~500 tokens, responses byte-identical).
+
 ## 5.9 — the GDN pair loads at the slot's width, and memory's value is measured
 
 **Released 2026-09-20.** The prebuilt binaries and their checksum are on the

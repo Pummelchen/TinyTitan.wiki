@@ -58,7 +58,7 @@ families have flattened above a 90% hit rate, where extra slots buy little;
 Qwen3.8 is still climbing at 96 because 512 experts at top-10 spread far wider
 than 128 at top-8 — and on a 24 GB machine its 8-bit row ships the measured
 middle of the range, 40 slots, because 48 is faster but grows swap run over run.
-The budget is clamped to half of physical memory, so a smaller Mac falls back
+The budget is clamped to a third of physical memory, so a smaller Mac falls back
 rather than over-committing. Benchmark before changing it with `--ram-budget`.
 
 ## Does TinyTitan need MLX, or an MLX release of a model?

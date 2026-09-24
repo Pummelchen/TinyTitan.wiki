@@ -151,8 +151,12 @@ every question:
    an enabled block's `budget_tokens` picks the rung (`<4096` low, `<16384`
    medium, else `xhigh`). The level travels into generation, so a client may
    think on one turn and answer directly on the next.
-6. **RAM limit for the expert cache** — 1, 2, 4, 8, 16 or 32 GB, or the
-   model's own measured profile (the default). The question is built around
+6. **RAM target for the server process** — 4, 8, 16 or 32 GB (4 GB is the
+   floor), or the model's own measured profile (the default). The number is a
+   target for the whole process: the runtime subtracts the weight file and a
+   measured ~0.5 GB runtime reserve and gives the expert cache what is left,
+   stepping down the slot ladder so the process stays under the number. The
+   question is built around
    **30% of the Mac's physical memory** — the cache is wired, so it cannot be
    paged out and macOS, the KV cache, the prompt cache and everything else the
    person is running have to fit beside it. On a 24 GB Mac that is 7 GB, on a
@@ -162,9 +166,10 @@ every question:
    generation, because a paging cache loses more than the extra slots gain. The
    warning is the operator's call to make, not a refusal, and the summary line
    keeps the fact visible. The default is the install's own measured profile,
-   which the runtime separately holds to half of physical memory — measured on a
-   24 GB Mac with Qwen 3.8 4-bit, that machine's 12 GB profile left 11% of
-   memory free and glitched audio. That is why the launcher's own rule is the
+   which the runtime clamps to a third of physical memory. Under the earlier
+   half-of-memory clamp, a 24 GB Mac with Qwen 3.8 4-bit ran that machine's
+   12 GB profile with 11% of memory free and glitched audio, which is why the
+   ceiling no longer goes that high. That is why the launcher's own rule is the
    tighter one, and why it is 30% rather than 40%: real usage ran past half of
    physical memory even with the cache at 40%, so the recommendation that
    overshot had to move. A CPU model has no routed-expert cache, so it does not ask: the
