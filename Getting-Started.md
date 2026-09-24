@@ -47,9 +47,13 @@ one-command install needs nothing else; building from source
 | Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
+| Qwen-AgentWorld 4-bit | about 20 GB | Supported: tuned for agentic tool use |
+| Qwen-AgentWorld 8-bit | about 41 GB | Supported, slower |
 | KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Supported: Kwaipilot's Qwen 3.6 fine-tune for agentic coding; verified on the real install |
 | KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Supported; same answers, slower |
 | Qwen 3.5 2B / 4B / 9B | about 2.2–11.0 GB | 4-bit and 8-bit; GPU by default, CPU on request |
+| Qwen3.8-Flash-Next 4-bit | about 162 GB | Supported: the largest model, and the most disk |
+| Qwen3.8-Flash-Next 8-bit | about 220 GB | Supported, slower |
 
 > [!NOTE]
 > The dense Qwen 3.5 **2B** is a light worker, not a small agent. Measured: it
