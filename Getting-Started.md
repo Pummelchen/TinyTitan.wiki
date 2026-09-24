@@ -42,6 +42,14 @@ its lower storage use and higher raw decode speed matter more than that result.
 > staging on another volume with `TINYTITAN_WORK_DIR=/Volumes/scratch/tt`
 > (one fetch, so a resumed conversion continues where it stopped). Everything
 > the install creates is under `~/.tinytitan` and `~/.local/bin`.
+>
+> **It checks disk space first.** A download is refused before it starts when
+> the staging volume or the models volume cannot hold it, naming both numbers
+> and both ways out (free space, or `TINYTITAN_WORK_DIR` on another volume);
+> `TINYTITAN_SKIP_DISK_CHECK=1` overrides. Staging is then cleaned
+> automatically as widths complete, and anything left — a snapshot waiting for
+> a width you have not installed yet — is reported by `tools/install_models.sh`
+> and reclaimable with `tools/install_models.sh clean`.
 
 ## 1. Check the Mac
 
