@@ -9,6 +9,32 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.12 — the pre-production audit: no crash paths left, and gates that cannot pass silently
+
+**Released 2026-09-25.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.12).
+
+- **A bad state reports itself instead of killing the process.** Every force
+  unwrap is gone — 171 sites in the engine and 139 in tests and benchmarks — so
+  the engine returns a typed error where it used to trap. Chunked prefill against
+  a producer that cannot run it now returns the existing `chunkedUnsupported`
+  error rather than crashing.
+- **The project verifies itself with eleven pinned gates** — SwiftLint and
+  swift-format, strict C99, Ruff, eslint/prettier per plugin package, shellcheck,
+  and the size/architecture/scanner checks — run by the same command locally and
+  in CI. Each fails when its tool is missing or is a different version, so none
+  can pass by skipping.
+- **Swift code scanning works again.** CodeQL had failed before compiling a
+  single file since the toolchain moved; it now scans 249 of 464 Swift files,
+  including the memory, validation and Fleet modules, with no alerts.
+- **The DeepSeek-V4.1-Flash port reference** (`docs/deepseek-v41-flash-port.md`,
+  `docs/deepseek-v41-flash-reference.md`) documents what that checkpoint is, its
+  byte and quantization layout, and the two conversion paths available here.
+- **No model, kernel or API behaviour was retargeted.** This is a hardening
+  release: 4,479 SwiftLint findings and 442 files of formatting drift went to
+  zero, and the audit that found them is committed under `AUDIT/` with its
+  evidence and deliberate decisions.
+
 ## 5.11 — a browser chat window that installs without a registry, and an installer that refuses what cannot finish
 
 **Released 2026-09-25.** The prebuilt binaries and their checksum are on the
