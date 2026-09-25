@@ -9,50 +9,39 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## 5.11 — the installer is the delivery, and it refuses what cannot finish
+## 5.11 — a browser chat window that installs without a registry, and an installer that refuses what cannot finish
 
 **Released 2026-09-25.** The prebuilt binaries and their checksum are on the
 [release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.11).
 
-- **The browser chat window arrives with no registry on either side.** The
-  installer downloads the release tag's source archive, which carries
-  `plugins/`, and adds the DeepSeek Harness bundle from there with a `file:`
-  install, so `dsh-tinytitan` reaches a user straight from the web — this project
-  has no npm account and needs none, and neither does the user. Verified end to
-  end in a factory-new simulated home.
-- **The private harness writes only inside `~/.tinytitan/dsh`.** Two escapes are
-  closed: npm kept its cache and logs in `~/.npm` (and read the user's
-  `~/.npmrc`) even when installing with `--prefix`, and pnpm created
-  `~/Library/pnpm` even with `--store-dir`. `HOME` and the config/data
-  directories stay the user's on purpose, so the agent can still read their git
-  identity and `gh` credentials.
-- **The chat window finds the engine and the models of an installed copy.**
-  `dsh_route.sh` checked only a checkout's `.build/release`, so the installer's
-  own "re-run `ensure`" advice failed with a message that reads as a missing
-  model; it now checks the installed `bin/` and `models/`. The launcher also
-  handed the harness `<root>/src/models`, which holds nothing, so the route never
-  refreshed at boot; the models directory is resolved once and printed by
-  `tools/dsh_local.sh paths`.
-- **The model installer refuses a download that cannot finish**, before fetching
-  a byte: the staging volume must hold the install size × 1.25 plus 12 GB, the
-  models volume the install size plus 3 GB. Both numbers are printed, with the
-  two ways out (`TINYTITAN_WORK_DIR` on another volume, or free space) and
-  `TINYTITAN_SKIP_DISK_CHECK=1`.
-- **Staging lands under the install root and is reclaimed as widths complete.**
-  Every staging path used to be a bare `.build/…` resolved against the caller's
-  working directory — for a factory-new install, `~/.build`, outside
-  `~/.tinytitan`. A converted snapshot now goes once every width that reuses it
-  is installed, a draft head's source shards go as soon as its install exists,
-  and `install_models.sh clean` reports and reclaims the rest.
-- **An EOF at the model menu no longer installs anything.** A failed `read`
-  (Ctrl-D, or closed stdin) left the same empty reply as an empty line and began
-  the recommended 36.9 GB download; EOF now prints "No answer given; nothing was
-  installed." and returns 2.
-- **Memory no longer keeps an amended fact beside the original.** Two
-  distillations in one project could overlap, so the later one read a store the
-  earlier had not written yet, invented a parallel key, and both values stayed
-  live. Distillations are now chained per project, and a plain namespace rename
-  routes onto the address that exists.
+- **The chat window is `dsh-tinytitan`, a local DeepSeek Harness bundle.** The Mac
+  app is gone; this points the harness at the TinyTitan server, keeps the route
+  current as models are installed, and stops the harness's own compaction calls from
+  thinking on a local reasoning model. It is configuration only — the harness's own
+  adapter serves the models, nothing is patched, and it composes with a harness you
+  already run.
+  *Install:* run the installer and accept the chat window (a model must be
+  installed), then start it with `~/.local/bin/tinytitan-web`. Harness and bundle
+  both come from the release's source archive, so **no npm account is needed on
+  either side**.
+  *Benefits:* one command sets up engine, models, window and route; the harness is
+  private and pinned under `~/.tinytitan/dsh`, so yours is never read, written or
+  stopped, caches included.
+  *Limits:* exactly one harness release (`0.1.6-alpha.2`) and it refuses any other;
+  loopback only; session titles are not covered by the compaction row; macOS Apple
+  Silicon only; binaries not notarized. More:
+  [TinyTitan Plugin](TinyTitan-Plugin).
+- **The model installer refuses a download that cannot finish**, before fetching a
+  byte. It prints what each volume needs, the two ways out (free space, or
+  `TINYTITAN_WORK_DIR` on another volume) and `TINYTITAN_SKIP_DISK_CHECK=1`.
+- **Staging stays inside the install root and is reclaimed as widths complete.** It
+  used to be a relative `.build/…` — for a factory-new install, `~/.build` in the
+  user's home; `install_models.sh clean` reclaims what is left.
+- **An EOF at the model menu installs nothing**, where Ctrl-D used to fall through
+  to the recommended 36.9 GB download.
+- **Memory keeps one address per fact.** Two sessions in one project could distil at
+  once, so the later read a store the earlier had not written and invented a
+  parallel key; distillations are now chained per project.
 - **`--ram` help now says what it accepts**: any whole GB from 4 up, not only the
   interactive menu's 4/8/16/32. No behaviour change.
 
