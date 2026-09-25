@@ -1775,3 +1775,45 @@ path has not been run end to end against a real checkpoint and a real mirror: th
 suite's checkpoint is a few kB, so it proves the logic and the failure handling, not
 the throughput.
 
+## A distillation read memory before the session before it had written (TT-035, 2026-09-25)
+
+The `contract` world's memory arm kept an amended fact beside the original: session
+1 distilled the agreement under `msa/*`, session 2 put the amendment under
+`agreement/*`, and both stayed live so no supersession could fire. The row asked
+whether to resolve that across key prefixes or to make the consolidation instruction
+reuse an existing address. **Neither was the cause, and the second was already
+there.** The `contract` logs show the overlap: session 2's extraction was requested
+at 04:44:57 and wrote its facts at 04:46:54, session 3's extraction was requested in
+the same minute — it built its prompt from a store that was still empty — and wrote
+`agreement/*` at 04:52:42. `consolidation routed …` appears nowhere in any of the
+three runs, because at the moment each prompt was built there was nothing to route
+onto. Two sessions in one scope routinely distil together: a rolled-over session is
+distilled on the next session's first turn, while the new session's own idle timer
+runs. On a machine where a CPU consolidation takes minutes, the later prompt is built
+long before the earlier generation returns.
+
+**The fix is ordering, not matching.** `MemoryBackend` now keeps the distillation in
+flight per scope and a later one awaits it before it reads anything (`d6d2cc3`).
+Waiting costs nothing real: the earlier generation already held the one generation
+gate, so the later one was going to queue behind it anyway. What changes is that the
+read now happens after the write.
+
+**Why the router was *not* loosened.** The tempting rule — match a new key onto an
+existing one when the last segment is the same — is the false positive this code
+already reverted once: `characters/tomas/location` would land on `setting/location`,
+and `characters/ines/knows_photo_content` would become Marcus's. Uniqueness does not
+save it either, since one subject per leaf is exactly what an entity-scoped schema
+violates. Where the model reshapes a path
+(`state/msa/notice_days` against `msa/commercial/termination_notice_days`) no
+mechanical rule is safe, and that case is the side-engine duplicate check's job. The
+value of the fix is narrower and precise: the extraction is now guaranteed to be
+shown the addresses that exist, which is what its reuse instruction needs to bind.
+
+**Pinned by two tests**, both in `MemoryV3Tests`. One pins a plain namespace rename
+(`msa/governing_law` → `agreement/governing_law` routes and supersedes); the other
+holds session 1's generation open while session 2's is requested and requires the
+later prompt to list the earlier key and the amendment to land on it. Removing the
+chain makes the second test fail with `agreement/governing_law` beside
+`msa/governing_law` — the benchmark's exact shape. The suite is 1,493 tests in 223
+suites, six lint gates clean.
+
