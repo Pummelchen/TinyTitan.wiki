@@ -301,6 +301,22 @@ What is settled, so it is not re-researched:
   factory-new simulation down the wrong path. It now checks the installed layout
   (`../bin`, `../models`) before giving up, and `benchmark/test_dsh_route.py`
   pins both fallbacks with a stub engine that records its arguments.
+- **The same layout bit a second time, in the opposite direction (2026-09-25).**
+  `tools/dsh_local.sh` *exports* `TINYTITAN_MODELS_DIR` to the harness it starts,
+  and it exported a hard-coded `$REPO_ROOT/models`. On an installed copy `$REPO_ROOT`
+  is `<root>/src`, so the harness was handed `<root>/src/models` — a directory that
+  does not exist — and because the variable was set, `dsh_route.sh`'s `../models`
+  fallback never ran. The plugin refreshes the route at every boot, so on an
+  installed copy that refresh died with "no catalog (it lists no installed
+  models)"; the route written earlier by `ensure` survived until a model changed.
+  `dsh_local.sh` now resolves the models directory once (explicit variable, then
+  `models/`, then `../models`) and both the `web` and `smoke` launches export that,
+  with `models` added to `dsh_local.sh paths` so the resolution is observable.
+  `benchmark/test_dsh_isolation.py` pins the three cases functionally and refuses
+  the hard-coded export. Measured in a simulated install: with the old value the
+  route write exits 2, with the resolved one it writes the served model. The
+  general trap is worth keeping: a fallback inside a tool cannot help when the
+  caller always sets the variable the fallback is for.
 
 ---
 
