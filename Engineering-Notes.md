@@ -277,6 +277,30 @@ What is settled, so it is not re-researched:
   `data/plugins/*.yml`, so a yml-only submission builds a site missing its own
   entry until the regeneration step runs — a local row count one below
   `readEntries()` is that, not a dropped entry.
+- **The npm publish is not the delivery, and is not waited on (decided
+  2026-09-25).** The installer downloads this project's source archive for the
+  release tag (`archive/refs/tags/<tag>.tar.gz`), which carries `plugins/` beside
+  `tools/`, and `tools/dsh_local.sh ensure` adds the bundle from there with a
+  `file:` add — so the code reaches a user straight from the web and nobody needs
+  a registry account, ours or theirs. There is no npm account for this project and
+  none is required. Verified end to end on 2026-09-25 in a factory-new simulated
+  home: the installer laid down the engine and the tag's source, the plugin
+  installed from `<root>/src/plugins/dsh-tinytitan`, and the profile's dependency
+  was that `file:` path — nothing from the registry. The catalogue listing stays
+  and points at the repository. `npm pack --dry-run` remains clean (13 files,
+  27.3 kB) for anyone who ever wants the registry path; the package's own README,
+  the plugin wiki page and `docs/dsh-plugin-publication.md` now say the same
+  thing.
+- **An installed copy keeps the engine and the models one level above the tools,
+  and the route writer has to know that.** The installer's advice after a model
+  lands is "re-run `tools/dsh_local.sh ensure`" — from a shell, where
+  `TINYTITAN_BIN_DIR` and `TINYTITAN_MODELS_DIR` (set only by the launcher it
+  wrote) are unset. `tools/dsh_route.sh` resolved the engine as
+  `$BASE_DIR/.build/release/TinyTitanServer`, so that run failed with "no server
+  binary at …/.build/release/…", which reads as a missing model and sent a
+  factory-new simulation down the wrong path. It now checks the installed layout
+  (`../bin`, `../models`) before giving up, and `benchmark/test_dsh_route.py`
+  pins both fallbacks with a stub engine that records its arguments.
 
 ---
 

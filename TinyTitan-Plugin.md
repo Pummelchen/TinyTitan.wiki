@@ -35,12 +35,28 @@ the route's own `reasoning` setting is the only lever there.
 
 ## Install
 
+The supported path is the installer — one command, and nothing from npm on either
+side:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/main/tools/install_tinytitan.sh)"
+```
+
+It offers the browser chat window once a model is installed, downloads this
+project's source archive for the release tag — the bundle lives in
+`plugins/dsh-tinytitan` there — and `tools/dsh_local.sh ensure` adds it to a
+private, pinned harness. **The bundle is deliberately not published to npm**: the
+archive is the delivery, so neither this project nor the user needs a registry
+account, and the catalogue entry points at the repository.
+
+From a checkout, or to re-install the bundle after editing it:
+
 ```bash
 dsh plugin --profile web add file:/path/to/TinyTitan/plugins/dsh-tinytitan
 ```
 
-Restart DSH and the plugin reports what it did. Or let the installer do it:
-`tools/dsh_local.sh` sets the bundle up inside its own `DSH_HOME`, isolated from any
+Restart DSH and the plugin reports what it did. Or let `tools/dsh_local.sh` do it:
+it sets the bundle up inside its own `DSH_HOME`, isolated from any
 harness you already run — a harness of your own is never read, written or stopped.
 
 That isolation covers the caches too, which is the part that is easy to miss: our
