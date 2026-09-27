@@ -32,8 +32,8 @@ complete source changes and assets.
   byte and quantization layout, and the two conversion paths available here.
 - **No model, kernel or API behaviour was retargeted.** This is a hardening
   release: 4,479 SwiftLint findings and 442 files of formatting drift went to
-  zero, and the audit that found them is committed under `AUDIT/` with its
-  evidence and deliberate decisions.
+  zero, and the audit that found them is closed, with its evidence and deliberate
+  decisions archived in the [Tracker Archive](Tracker-Archive).
 
 ## 5.11 — a browser chat window that installs without a registry, and an installer that refuses what cannot finish
 

@@ -5,7 +5,7 @@
 Every open task: a bug to fix, an improvement to make, an investigation to close.
 Nothing here is a promise or a supported feature. History, measurements and lessons
 live in [Engineering Notes](Engineering-Notes), the [Changelog](Changelog), and the
-repository's `docs/`. The table follows `docs/task-table-standard.md`.
+repository's `docs/`; closed items are archived in the [Tracker Archive](Tracker-Archive). The table follows `docs/task-table-standard.md`.
 
 ## Tasks
 
