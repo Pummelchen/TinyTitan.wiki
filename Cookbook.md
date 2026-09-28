@@ -7,9 +7,10 @@ see. They assume you have followed [Getting Started](Getting-Started) — the Ma
 is checked, the release build exists, and at least one model is installed.
 
 *Last verified: 2026-09-28 by running the single-prompt recipe, `tools/install_models.sh`,
-and the "Start the API and call it" recipe with `models/qwen3.5_4B_4Bit` against a
-local `TinyTitanServer`. Recipes that need a running coding client, a second
-machine or a large download were not executed here.*
+and the "Start the API and call it" and "Repair a model directory that moved"
+recipes with `models/qwen3.5_4B_4Bit` (the receipt check reported "Verified 7
+files") against a local `TinyTitanServer`. Recipes that need a running coding
+client, a second machine or a large download were not executed here.*
 
 > [!TIP]
 > One model process at a time. Before any run below, this should print nothing:

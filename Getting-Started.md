@@ -2,7 +2,7 @@
 
 # Getting Started
 
-*Last verified: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`) and `tools/install_models.sh`. The model installs and the MTP sidecar were not run in this pass: they download 19.5–220 GB each.*
+*Last verified: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`), `tools/install_models.sh` and its `--help`, `tools/install_tinytitan.sh --help`, `memory_pressure -Q`, the `pgrep` process check, and `swift run -c release TinyTitanRepack --verify-install --input-gturbo models/qwen3.5_4B_4Bit` ("Verified 7 files"). The model downloads and the MTP sidecar were not run in this pass: they fetch 19.5–220 GB each, and step 4's command is shown with the Ornith 8-bit path this checkout does not have installed.*
 
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct

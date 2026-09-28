@@ -2,7 +2,7 @@
 
 # FAQ
 
-*Last verified: 2026-09-28 — the model-process check (`pgrep -fl 'TinyTitanServer|TinyTitanCLI|…'`). The answers that need a specific model install were not re-run in this pass.*
+*Last verified: 2026-09-28 — the model-process check (`pgrep -fl 'TinyTitanServer|TinyTitanCLI|…'`) and the moved-model receipt recipe, run as `swift run -c release TinyTitanRepack --verify-install --input-gturbo models/qwen3.5_4B_4Bit` ("Verified 7 files"). The other answers that need a specific model install were not re-run in this pass.*
 
 ## Which model should I install?
 

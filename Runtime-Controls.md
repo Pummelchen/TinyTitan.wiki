@@ -2,7 +2,7 @@
 
 # Runtime Controls
 
-*Last verified: 2026-09-28 — the generation flags (`--max-new`, `--temperature`) and the `@cpu` / catalog engine switch against the dense Qwen 3.5 installs. The 35B examples need `ornith15-8bit`, which this checkout does not have installed.*
+*Last verified: 2026-09-28 — the generation flags (`--max-new`, `--temperature`), the `@cpu` / catalog engine switch against the dense Qwen 3.5 installs, and the flag surface as the binaries print it (`TinyTitanCLI --help`, `TinyTitanServer --help`). The 35B examples need `ornith15-8bit`, which this checkout does not have installed.*
 
 Start with the defaults. Change one setting at a time and reload the model when
 changing a load-time control.
