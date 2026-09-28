@@ -2,6 +2,8 @@
 
 # FAQ
 
+*Last verified: 2026-09-28 — the model-process check (`pgrep -fl 'TinyTitanServer|TinyTitanCLI|…'`). The answers that need a specific model install were not re-run in this pass.*
+
 ## Which model should I install?
 
 Start with Ornith 1.5 8-bit using standard responses and Thinking off. It is

@@ -2,6 +2,8 @@
 
 # Local OpenAI-Compatible Server
 
+*Last verified: 2026-09-28 — the single-model server with `models/qwen3.5_4B_4Bit`: `/health`, `/v1/models`, Chat Completions and `response_format: json_object`. The `--client` launches and the disk prompt cache were not run in this pass.*
+
 `TinyTitanServer` serves one installed model to local OpenAI-compatible clients.
 It binds to `127.0.0.1` without authentication or TLS.
 
@@ -212,7 +214,7 @@ install between engines reloads it. Starting a dense install directly works too,
 without the catalog:
 
 ```bash
-swift run -c release TinyTitanServer --model models/qwen3.5_2B_4Bit --cpu --reasoning on
+swift run -c release TinyTitanServer --model models/qwen3.5_4B_4Bit --cpu --reasoning on
 ```
 
 What it does per client:

@@ -2,6 +2,8 @@
 
 # Getting Started
 
+*Last verified: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`) and `tools/install_models.sh`. The model installs and the MTP sidecar were not run in this pass: they download 19.5–220 GB each.*
+
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct
 configuration used standard responses with Thinking off. Choose 4-bit when

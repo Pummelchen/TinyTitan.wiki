@@ -6,6 +6,11 @@ Copy-paste recipes for the things people actually do, each with what you should
 see. They assume you have followed [Getting Started](Getting-Started) — the Mac
 is checked, the release build exists, and at least one model is installed.
 
+*Last verified: 2026-09-28 by running the single-prompt recipe, `tools/install_models.sh`,
+and the "Start the API and call it" recipe with `models/qwen3.5_4B_4Bit` against a
+local `TinyTitanServer`. Recipes that need a running coding client, a second
+machine or a large download were not executed here.*
+
 > [!TIP]
 > One model process at a time. Before any run below, this should print nothing:
 >
@@ -19,7 +24,7 @@ is checked, the release build exists, and at least one model is installed.
 
 ```bash
 .build/release/TinyTitanCLI \
-  --model models/qwen3.5_2B_4Bit \
+  --model models/qwen3.5_4B_4Bit \
   --prompt "The capital of France is" \
   --max-new 8 \
   --temperature 0
@@ -28,18 +33,19 @@ is checked, the release build exists, and at least one model is installed.
 ```text
  Paris.
 A. True
-B
+<think>
 ```
 
 The generated text goes to **stdout**; the timing footer goes to **stderr**, so a
 pipeline sees only the answer:
 
 ```text
-[stop=maxTokens prefill=5tok/0.10s new=8tok decode=0.13s tok/s=61.8]
+[stop=maxTokens prefill=5tok/0.27s new=8tok decode=0.75s tok/s=10.627]
 ```
 
-Point `--model` at any install under `models/`, and see everything the CLI takes
-with `.build/release/TinyTitanCLI --help`.
+Point `--model` at any install under `models/` — the directory name is what
+`tools/install_models.sh` prints as `installed` — and see everything the CLI
+takes with `.build/release/TinyTitanCLI --help`.
 
 ## See what is installed
 
@@ -50,17 +56,32 @@ tools/install_models.sh
 ```text
 MODEL                WIDTH    STATE      SOURCE
 ornith15             4-bit    -          convert_qwen35moe
+ornith15-8bit        8-bit    -          convert_qwen35moe
+ornith15-mtp         4-bit    -          prepare_ornith_mtp
+qwen36               4-bit    installed  convert_qwen35moe
+qwen36-8bit          8-bit    installed  convert_qwen35moe
+qwen36-mtp           4-bit    -          convert_qwen36_mtp
 qwen38flash          4-bit    installed  convert
-qwen38flash-8bit     8-bit    installed  convert
+qwen38flash-8bit     8-bit    -          convert
+qwen38flash-mtp      4-bit    installed  convert_qwen38_mtp
 katcoder             4-bit    -          convert_qwen35moe
-agentworld           4-bit    installed  convert_qwen35moe
-qwen35-2b            4-bit    installed  convert_qwen35
-qwen35-2b-8bit       8-bit    installed  convert_qwen35
+katcoder-8bit        8-bit    -          convert_qwen35moe
+agentworld           4-bit    -          convert_qwen35moe
+agentworld-8bit      8-bit    -          convert_qwen35moe
+qwen35-2b            4-bit    -          convert_qwen35
+qwen35-2b-8bit       8-bit    -          convert_qwen35
+qwen35-4b            4-bit    installed  convert_qwen35
+qwen35-4b-8bit       8-bit    installed  convert_qwen35
+qwen35-9b            4-bit    installed  convert_qwen35
+qwen35-9b-8bit       8-bit    installed  convert_qwen35
 
 tools/install_models.sh <name>          install one width
 tools/install_models.sh <name> both     4-bit and 8-bit from one download
 tools/install_models.sh --help          sources and disk sizes
 ```
+
+The `STATE` column depends on this Mac; the list is every catalogued model, and
+a `-` means it is not installed here.
 
 `STATE` is `installed` or `-`. The keys in the first column are what
 `tools/install_models.sh <key>` accepts. The **launcher** takes the base family
@@ -110,7 +131,7 @@ nothing checks a shard against a published hash.
 ```bash
 swift build -c release --product TinyTitanServer
 .build/release/TinyTitanServer \
-  --model models/qwen3.5_2B_4Bit \
+  --model models/qwen3.5_4B_4Bit \
   --port 8083
 ```
 
@@ -125,7 +146,7 @@ curl --silent http://127.0.0.1:8083/v1/models
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.5-2b_4-Bit",
+    "model": "qwen3.5-4b_4-Bit",
     "messages": [{"role": "user", "content": "Reply with exactly READY."}],
     "temperature": 0,
     "max_completion_tokens": 16
@@ -133,10 +154,14 @@ curl --silent http://127.0.0.1:8083/v1/chat/completions \
 ```
 
 **Take the model id from `/v1/models` rather than typing it**: it always ends in
-the routed-expert width (`_4-Bit`, `_8-Bit`), and a dense install also offers a
-`@cpu` alternative. The server is loopback-only and has no authentication — never
-proxy or expose it. [Local Server](OpenAI-Compatible-Server) covers the full API,
-streaming, prompt reuse and tool calls.
+the routed-expert width (`_4-Bit`, `_8-Bit`). A dense install also has `@cpu`
+and `@gpu` alternatives, but only when the server is started in catalog mode
+with `--models-dir` — which is what `tools/server_launcher.sh` does. A server
+started with a single `--model <dir>` serves just that one id, and may report it
+under the directory's own name. The server is loopback-only and has no
+authentication — never proxy or expose it.
+[Local Server](OpenAI-Compatible-Server) covers the full API, streaming, prompt
+reuse and tool calls.
 
 ## Start the API and a coding client together
 
@@ -174,13 +199,14 @@ because the prompt renders differently. See
 
 ## Run a dense model on the CPU
 
-The dense Qwen 3.5 installs run on either engine. Add `@cpu` to the id from
-`/v1/models`:
+The dense Qwen 3.5 installs run on either engine. Start the server through
+`tools/server_launcher.sh` (or any `--models-dir` server), which lists the
+`@cpu` id in `/v1/models`, then name it:
 
 ```bash
 curl --silent http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-2b_4-Bit@cpu",
+  -d '{"model": "qwen3.5-4b_4-Bit@cpu",
        "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
@@ -192,7 +218,7 @@ GPU-only.
 ```bash
 curl --silent http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-2b_4-Bit",
+  -d '{"model": "qwen3.5-4b_4-Bit",
        "messages": [{"role": "user", "content": "The colour red, as JSON."}],
        "response_format": {"type": "json_object"}}'
 ```
@@ -207,7 +233,7 @@ anything outside it is refused by name (`docs/structured-output.md`).
 
 ```bash
 TINYTITAN_MEMORY=1 .build/release/TinyTitanServer \
-  --model models/qwen3.5_2B_4Bit --port 8083
+  --model models/qwen3.5_4B_4Bit --port 8083
 ```
 
 Memory is scoped per workspace and outlives the conversation. The workspace
@@ -226,7 +252,7 @@ model directory mismatch`. The payload is fine — re-issue the receipt in place
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-gturbo models/qwen3.5_2B_4Bit
+  --input-gturbo models/qwen3.5_4B_4Bit
 ```
 
 It re-hashes the payload and rebinds it, with no download. Never hand-edit

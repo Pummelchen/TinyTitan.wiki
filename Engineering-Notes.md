@@ -515,7 +515,7 @@ Each of these produced a confident wrong conclusion at least once.
   `.build`'s *debug* half is compiled against absolute paths, and after
   `Downloads/NVMAI` → `Downloads/TinyTitan` it held 7,312 files naming the old
   path, so `swift test` died with `precompiled file …_Builtin_stdbool….pcm was
-  compiled with module cache path '/Users/andreborchert/Downloads/NVMAI/…'`
+  compiled with module cache path '/Users/<user>/Downloads/NVMAI/…'`
   before a single test ran. `release.sh` surfaces that as `swift test did not
   report a passing run`, which reads like a failing test and is not one — check
   the test log for a compiler error. The release build had been rebuilt after the
@@ -631,7 +631,7 @@ Each of these produced a confident wrong conclusion at least once.
   `deepseek-flash`. All four were corrected to the anthropic root (each beside a
   `settings.yaml.bak-*`) and verified end to end — `dsh headless "Reply with
   exactly: OK"` → `OK` on every one.
-  **MacBook-AB was never affected, and that is the part worth keeping:** its
+  **mac-a was never affected, and that is the part worth keeping:** its
   DeepSeek config is *generated* — `tools/dsh_route.sh` writes an `llm-pi-ai` route
   and no `llm-deepseek` block at all, so it inherits the correct default. The nodes
   were provisioned by hand in one sitting (all four `settings.yaml` mtimes fall
@@ -639,7 +639,7 @@ Each of these produced a confident wrong conclusion at least once.
   value reached all four. A `baseURL` copied from generic DeepSeek/OpenAI docs is
   wrong here unless `protocol: chat-completions` is set alongside it; generated
   config does not make that mistake, and config typed once per machine does.
-  One member is still unaudited: **`node5`** (`100.99.92.66`) is up with sshd
+  One member is still unaudited: **`node-e`** (`100.64.0.13`) is up with sshd
   listening but refuses the key for every username tried, so what it runs is not
   known.
 

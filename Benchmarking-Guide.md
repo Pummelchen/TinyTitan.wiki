@@ -2,6 +2,8 @@
 
 # Benchmarking Guide
 
+*Last verified: 2026-09-28 — the build step. The benchmark runs were not executed in this pass: they need a 35B install and tens of minutes.*
+
 Use this guide for a small, reproducible TinyTitan measurement. Do not compare a
 result with another row unless the model, prompt, generated tokens, settings,
 and stop condition match.

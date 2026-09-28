@@ -29,15 +29,20 @@ builds, and installs a model. It is the only page you have to read in order.
 
 ```bash
 tools/install_models.sh                                     # what is installed
-.build/release/TinyTitanCLI --model models/qwen3.5_2B_4Bit \
+.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
   --prompt "The capital of France is" --max-new 32 --temperature 0
-tools/server_launcher.sh --client codex --model qwen38 --bits 4   # API + Codex
+tools/server_launcher.sh --client server --model qwen35-4b --bits 4   # the API
 ```
 
-Generated text goes to stdout and timing to stderr, so a pipeline sees only the
-answer. [Cookbook](Cookbook) has a copy-paste recipe for each common task —
-serving the API, connecting a client, JSON output, memory, long context, the CPU
-engine, repairing a moved model — and says what you should see.
+The model directory is whatever `tools/install_models.sh` reports as
+`installed`. Generated text goes to stdout and timing to stderr, so a pipeline
+sees only the answer. [Cookbook](Cookbook) has a copy-paste recipe for each
+common task — serving the API, connecting a client, JSON output, memory, long
+context, the CPU engine, repairing a moved model — and says what you should see.
+
+*Last verified: 2026-09-28 by running these three commands on macOS 27.0 /
+Swift 6.4 / arm64. A `--client codex|zed|…` launch additionally rewrites that
+client's own provider config, so it was not run here.*
 
 Then, in this order:
 

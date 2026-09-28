@@ -56,7 +56,7 @@ that server is — and `@deepseek-ai/dsh-host-webserver` accepts only two bind
 addresses:
 
 ```
-$.host expected "127.0.0.1" | "0.0.0.0" but got "192.168.18.73" (at host)
+$.host expected "127.0.0.1" | "0.0.0.0" but got "192.168.1.50" (at host)
 ```
 
 `127.0.0.1` is the default, and answers this machine alone. `0.0.0.0` — the value
@@ -305,14 +305,14 @@ them:
 
 ```
  ttlanmanager  ·  tinytitan-lan  ·  5 members  ·  3 ws  ·  4 sess  ·  refreshed 0s
-  NAME                     TYPE        ADDRESS                 DSH              WS   SESS  SEEN   IPV6
-  ▾ macbook-ab             this Mac    127.0.0.1:3080          0.1.6-alpha.2     1     1  —      fd7a:115c:a1e0::1
-      /Users/andre/Proje…  workspace   w-ab                                       1
-        Release v5.7       session     s-ab
-  ▾ Node3                  Tailscale   100.114.69.128:3080     unknown           1     2  4s     fd7a:115c:a1e0::7f01:45…
-      /Users/node3/Downl…  workspace   w-n3                                       2
-        story benchmark …  session     s-n3a
-  ▾ fra-dc-01              Tailscale   100.101.5.9:3080        unknown           0     0  1m
+  NAME                  TYPE        ADDRESS              DSH              WS   SESS  SEEN   IPV6
+  ▾ mac-a               this Mac    127.0.0.1:3080       0.1.6-alpha.2     1     1  —      fd7a:115c:a1e0::11
+      /Users/you/Proje…  workspace   w-ab                                     1
+        Release v5.7      session     s-ab
+  ▾ node-b              Tailscale   100.64.0.11:3080     unknown           1     2  4s     fd7a:115c:a1e0::12
+      /Users/you/Downl…  workspace   w-n3                                     2
+        story benchmark …  session   s-n3a
+  ▾ node-c              Tailscale   100.64.0.12:3080     unknown           0     0  1m
 ```
 
 **Only this machine's harness version is known.** A peer reports the *plugin's*
@@ -339,8 +339,8 @@ latency. Each scan asks the **seed**, then asks **every member directly** rather
 than trusting one machine's cached view of another: a member's own answer is the
 truth, it names members the seed has not learned yet, and it is what makes a new
 machine appear within one interval. Members are matched by machine name, not by
-id, because the same Mac is `macbook-ab:3080` to itself and
-`100.114.69.128:3080` to a peer — keying on the id would list it twice.
+id, because the same Mac is `mac-a:3080` to itself and
+`100.64.0.11:3080` to a peer — keying on the id would list it twice.
 
 Nothing in the window waits on the network: an unreachable member costs a
 timeout in the background, and prompts and mutations run on their own task so the

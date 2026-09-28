@@ -224,6 +224,11 @@ Worth recording because both looked convincing:
 
 ## Reproducing
 
+These commands need a completed `models/qwen3.5_2B_4Bit` install (the dense 2B
+at 4-bit) and the pinned Core ML Python environment below; neither was present
+in the checkout used for the last documentation pass, so this section is marked
+rather than claimed as re-verified.
+
 ```bash
 P=~/.venvs/coreml-py311/bin/python
 
