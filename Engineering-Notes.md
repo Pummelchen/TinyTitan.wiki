@@ -1833,3 +1833,25 @@ chain makes the second test fail with `agreement/governing_law` beside
 `msa/governing_law` — the benchmark's exact shape. The suite is 1,493 tests in 223
 suites, six lint gates clean.
 
+## A missing model directory names itself now (TT-036, 2026-09-29)
+
+`TinyTitanCLI --model <dir>` reported a path that does not exist as a tokenizer
+problem: `error: installed tokenizer is missing chat_template.jinja; reinstall the
+model`. That was the CLI's first failure, because `GFTokenizer.load(forModelDirectory:)`
+resolves `<dir>/tokenizer/tokenizer.json` and reports its absence with the template
+error — indistinguishable from an install that really is missing its template. The
+README quickstart hit it on the first command a new reader runs, pointing at a model
+that is simply not installed.
+
+The load now checks the directory before anything else and throws
+`GFTokenizerError.modelDirectoryNotFound(path)`, which prints
+`model directory not found: <absolute path>`; the template error keeps its meaning
+for a directory that exists without the file. The same check runs at the server's
+session load and in the router's token counter, so every entry point names the path.
+
+**Pinned by three tests.** `CLIModelDirectoryTests` drives `run(args:)` with a
+missing `--model` and requires the path in stderr and no mention of
+`chat_template.jinja` — run against the pre-fix tree at `7535ebc` it fails with
+exactly the old message. `TokenizerLoadCoordinatorTests` covers the tokenizer layer
+for a missing directory and for a path that is a regular file.
+
