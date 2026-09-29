@@ -53,14 +53,19 @@ Then, in this order:
 
 ## Guides
 
+The user guide is these pages, in these roles. History, measurements and lessons
+live in the [Changelog](Changelog) and [Engineering Notes](Engineering-Notes),
+which are not needed to use TinyTitan.
+
 | Goal | Page |
 | --- | --- |
-| Install and run TinyTitan | [Getting Started](Getting-Started) |
-| Do a specific task, with commands | [Cookbook](Cookbook) |
-| See supported capabilities | [Features](Features) |
+| Getting started (verified quickstart) | [Getting Started](Getting-Started) |
+| Installation and configuration | [Getting Started](Getting-Started) (install) · [Runtime Controls](Runtime-Controls) (every flag and default) |
+| Usage, with copy-pasteable examples | [Cookbook](Cookbook) |
+| Concepts and reference | [System Design](System-Design) · [Features](Features) |
+| Troubleshooting and FAQ | [FAQ](FAQ) |
 | Start the API or a coding CLI | [Local Server](OpenAI-Compatible-Server) |
-| Choose context, sampling, and memory settings | [Runtime Controls](Runtime-Controls) |
-| Solve common problems | [FAQ](FAQ) |
+| Project tracker | [Project Tracker](Project-Tracker) |
 | Understand the runtime | [System Design](System-Design) |
 | Read or reproduce measurements | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
 | Review releases | [Changelog](Changelog) |
@@ -79,7 +84,8 @@ supported feature.
 - Swift 6.4 or later
 - SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB
   (35B 8-bit), about 162 GB for Qwen3.8-Flash-Next 4-bit, or about 220 GB for
-  its 8-bit build — each carries its own hashed n-gram table, 95 GB on its own
+  its 8-bit build — each carries its own hashed n-gram table, 95.4 GiB
+  (102.4 GB) for the 125B, measured on the installed 4-bit build
 - RAM is not the limit that model size is: the 125B model runs on 24 GiB
   because only a bounded slice of its experts is resident
 - One model process at a time

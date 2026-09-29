@@ -93,7 +93,7 @@ Examples:
 | Expert I/O backend | `TINYTITAN_EXPERT_IO_BACKEND=pread|metal` | `pread` | `pread` is production; Metal I/O is experimental and incomplete |
 | Sampler path | `TINYTITAN_SAMPLER_PATH=tiled|generic` | `tiled` | Tiled three-stage Top-K reduction; `generic` is the deterministic comparison path |
 | MTP verify schedule | `TINYTITAN_MTP_VERIFY=pair|tile` | `pair` | Union-planned two-row verify; `tile` is the pre-4.6 comparison path |
-| ANE prefill | `TINYTITAN_PREFILL_ANE=off\|on` | `on` | Full-attention prefill on the Neural Engine from an exported sidecar, 2.31x prefill. Falls back to the GPU when no sidecar is present. Output is not byte-identical to the GPU path. Keep one model resident: the Core ML arenas evict the expert slot cache |
+| ANE prefill | `TINYTITAN_PREFILL_ANE=off\|on` | `on` | Full-attention prefill on the Neural Engine from an exported sidecar, 2.31× on a 6,103-token prompt (the per-model matrix at ~4,300 tokens reports 1.13–1.68×; see [Benchmarks](Benchmarks)). Falls back to the GPU when no sidecar is present. Output is not byte-identical to the GPU path. Keep one model resident: the Core ML arenas evict the expert slot cache |
 | Speculative expert prefetch | `TINYTITAN_PREDICTIVE_PREFETCH=0\|1` | Per family (see below) | Reads the next layer's predicted experts during the current layer. Forces on or off in either direction. The ring is **one read a layer**: the depth override and every alternative allocation of that read (a second rank, a second horizon, a probe-weight margin gate, a lower disk tier) were measured negative and removed 2026-09-22 — see `docs/qwen38-prefetch-predictor-study.md` |
 
 ### Per-family defaults

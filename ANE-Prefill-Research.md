@@ -10,7 +10,9 @@ are measurements, not ceilings.*
 
 TinyTitan can run the full-attention block of a prefill chunk on the Neural
 Engine from a Core ML sidecar. On the 35B MoE families and the dense Qwen 3.5
-models that is a real win — **1.13× to 1.68×** faster prefill. On
+models that is a real win — **1.13× to 1.68×** faster prefill at the
+~4,300-token prompt the matrix below uses (a 6,103-token prompt on the same
+path measured **2.31×**; [Benchmarks](Benchmarks) has that table). On
 Qwen 3.8-Flash-Next it is a **loss (0.72× at 4-bit, 0.87× at 8-bit)**, and this
 page records both halves: the sparse-indexer fold that made 3.8 *correct* on the
 ANE, the two measured reasons it is still slower there, and the gather graph

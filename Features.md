@@ -11,7 +11,7 @@ models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 | --- | --- |
 | Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit and 8-bit Qwen3.8-Flash-Next 125B-A6B and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads |
-| Performance | Tiled three-stage GPU Top-K sampling; Neural Engine prefill on by default, 2.31x on long prompts, falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
+| Performance | Tiled three-stage GPU Top-K sampling; Neural Engine prefill on by default, 2.31× on a 6,103-token prompt (1.13–1.68× at ~4,300 tokens), falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
 | Interfaces | Command-line generation, installer/verifier, and a loopback OpenAI-compatible server |
 | Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
 | Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and a thinking switch that is off/on everywhere and off/low/medium/xhigh on Qwen3.8-Flash-Next |
