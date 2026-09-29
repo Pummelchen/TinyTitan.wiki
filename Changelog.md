@@ -9,6 +9,32 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.13 — a wrong model path names itself, and a wiki written for users
+
+**Released 2026-09-29.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.13).
+
+- **A `--model` path that does not exist now says so.** Any typo used to fail
+  with `installed tokenizer is missing chat_template.jinja; reinstall the model`,
+  which sent you to reinstall a model that was simply not at that path. It now
+  says `model directory not found: <absolute path>` — at the CLI, the server and
+  the token-counting endpoint alike.
+- **The wiki is a user guide.** Every page now explains how to use TinyTitan: a
+  new **Installation and Configuration** page (every model key, the launcher's
+  flags, all the environment variables in one place), a rewritten **Runtime
+  Controls** (every CLI, server and API parameter with its default), **Local
+  Server and API** (endpoints, examples, structured output, function tools,
+  client wiring), a larger **Cookbook**, and **Benchmarks** reduced to what to
+  expect on an M3. The engineering record and the closed audit findings left the
+  wiki.
+- **The README is a verified quickstart** — what TinyTitan is and who it is for,
+  prerequisites, install, a complete worked example and troubleshooting, with a
+  `Last verified` line naming the commands that were actually run.
+- **No engine behaviour changed.** 50 source files were split under the 500-line
+  rule as pure code motion, each moved block verified byte-for-byte with the full
+  suite green after every split; sampling, kernels, defaults and the API are
+  untouched.
+
 ## 5.12 — the pre-production audit: no crash paths left, and gates that cannot pass silently
 
 **Released 2026-09-25.** The prebuilt binaries and their checksum are on the
