@@ -15,9 +15,8 @@ Qwen 3.6 remains available explicitly.
 
 ## Can I still use 6-bit?
 
-No. Six-bit support was withdrawn in 3.9. Existing files are historical and
-not necessarily corrupt, but current installers and runtimes support 4-bit and
-8-bit.
+No. TinyTitan supports 4-bit and 8-bit only. An existing 6-bit file is not
+necessarily corrupt, but nothing installs or serves it.
 
 ## Why does TinyTitan stream from SSD?
 

@@ -74,17 +74,14 @@ one-command install needs nothing else; building from source
 | Qwen3.8-Flash-Next 8-bit | about 220 GB | Supported, slower |
 
 > [!NOTE]
-> The dense Qwen 3.5 **2B** is a light worker, not a small agent. Measured: it
-> got a two-part instruction (copy a six-character code, add two three-digit
-> numbers) wrong — or dropped the code — in three to five of eight attempts with
-> thinking off, and six of eight at the model's own sampling. Thinking does not
-> fix it: at 8-bit with thinking on it answered five of eight but took 42 to 253
-> seconds per reply and produced nothing at all on the other three, spending the
-> whole budget inside the reasoning block (with thinking off those answers took
-> about three seconds). Decoded greedily it never answers with thinking on —
-> that path loops until the budget runs out. Use it for chat, summaries and
-> recall beside a larger model; use a 4B/9B, or a 35B for real work, when the
-> output has to be right.
+> The dense Qwen 3.5 **2B** is a light worker, not a small agent: it is the right
+> size for chat, summaries and recall, and it can lose track of a two-part
+> instruction. Use a 4B or 9B, or a 35B, when the output has to be right.
+
+Sizes are approximate. `tools/install_models.sh --help` prints each model's
+source and exact disk size, and [Installation and
+Configuration](Installation-and-Configuration) covers staging, disk checks and
+how to move a download to another volume.
 
 Before loading a model, confirm that memory pressure is acceptable and no
 other local-model process is running:

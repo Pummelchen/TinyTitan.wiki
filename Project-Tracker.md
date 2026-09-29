@@ -2,14 +2,14 @@
 
 # Project Tracker
 
-Every open task: a bug to fix, an improvement to make, an investigation to close.
-Nothing here is a promise or a supported feature. History, measurements and lessons
-live in [Engineering Notes](Engineering-Notes), the [Changelog](Changelog), and the
-repository's `docs/`; closed items are archived in the [Tracker Archive](Tracker-Archive). The table follows `docs/task-table-standard.md`.
+Open work only: a bug to fix, an improvement to make, an investigation to close.
+Nothing here is a promise or a supported feature. Closed items are removed — this
+page is the queue, not the history. The table follows
+`docs/task-table-standard.md` in the source repository.
 
 ## Tasks
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-018 | The inert `awesome-dsh-plugin` fork cannot be deleted from this checkout | Chore | Harness | S | Blocked | operator | **The delivery question this row opened is closed** (2026-09-25): `dsh-tinytitan` is deliberately **not** published to npm — the installer downloads the release tag's source archive, which carries `plugins/`, and `tools/dsh_local.sh ensure` adds the bundle from there, so the code reaches a user from the web with no registry account on either side. The catalogue listing is done ([PR #5396](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/5396) merged 2026-09-19, pointing at the repository), and `npm pack --dry-run` stays verified clean (13 files, 27.3 kB) should anyone ever want the registry path. What remains here is only the fork: **Expected** the inert fork is deleted like any other repository; **Actual** this checkout's token has no `delete_repo` scope, so the delete must happen in the web UI or after `gh auth refresh -h github.com -s delete_repo` |
-| TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | — | Blocked | upstream | [Discussion #7111](https://github.com/deepseek-ai/deepseek-harness/discussions/7111) **answered 2026-09-19 by `PerryLink`**: the gate is the webserver's schema, which admits exactly `127.0.0.1` and `0.0.0.0` (`packages/host/webserver/src/index.ts:126`), not the CLI guard — that one refuses only the wildcard, so an interface literal passes it and dies at validation. A specific-interface bind would also need its address folded into `resolveLanTrust`'s `trustedHosts`, which branches on the wildcard. Upstream's call: a LAN bind changes reach, not the credential, since `/api` already requires the launch token's signed cookie. Workaround today: an SSH launch, or a tunnel to loopback |
+| TT-018 | The inert `awesome-dsh-plugin` fork cannot be deleted from this checkout | Chore | Harness | S | Blocked | operator | **Expected** the inert fork is deleted like any other repository. **Actual** this checkout's token has no `delete_repo` scope, so the delete has to happen in the GitHub web UI, or after `gh auth refresh -h github.com -s delete_repo`. Nothing else is outstanding on this row: the plugin's delivery path is settled (the installer adds `plugins/dsh-tinytitan` from the release source archive, and it is deliberately not published to npm) |
+| TT-020 | The LAN Manager cannot be reached from another machine | Improvement | Harness | — | Blocked | upstream | **Expected** a manager on one Mac can drive the harness API on another over the LAN. **Actual** the harness webserver's schema admits exactly `127.0.0.1` and `0.0.0.0` (`packages/host/webserver/src/index.ts`), so a specific-interface bind is refused at validation; this needs an upstream change, tracked as [Discussion #7111](https://github.com/deepseek-ai/deepseek-harness/discussions/7111). Until then: launch the manager over SSH, or tunnel to loopback |

@@ -33,7 +33,7 @@ complete source changes and assets.
 - **No model, kernel or API behaviour was retargeted.** This is a hardening
   release: 4,479 SwiftLint findings and 442 files of formatting drift went to
   zero, and the audit that found them is closed, with its evidence and deliberate
-  decisions archived in the [Tracker Archive](Tracker-Archive).
+  decisions live in the closing commits of that work.
 
 ## 5.11 — a browser chat window that installs without a registry, and an installer that refuses what cannot finish
 
@@ -250,9 +250,8 @@ complete source changes and assets.
   verified correct. The Responses API now echoes the sampling the server used
   instead of `null`.
 - **The wiki is a user guide.** New: a [Cookbook](Cookbook) of copy-paste recipes
-  with the output to expect, and a [Technical Articles](Technical-Articles)
-  section whose first entry is the
-  [ANE prefill research](ANE-Prefill-Research).
+  with the output to expect; the engineering write-ups it used to index live under
+  `docs/` in the repository.
 - **Repository cleanup:** the processed deep-audit register was removed, the
   project tracker no longer carries a closure log, and three oversized source
   files were split as pure code motion with the build and 1,566 tests verified.
@@ -395,7 +394,7 @@ the history it records.
   deliberate, with what they would cost).
 - This release's own measurements — every model, both engines, three repeats,
   every reply quoted verbatim, including the install that thinks with the
-  switch off — are on [One Prompt, Every Model](Capital-of-Paris-Smartness).
+  switch off — are in `benchmark/benchmark-results/capital-of-paris-20260911T1935/` in the repository.
   The 512-token story table under [Benchmarks](Benchmarks) was measured at 5.1
   and has not been re-run.
 

@@ -12,18 +12,16 @@ than the machine's RAM. It provides a CLI, an installer/repacker, and a loopback
 OpenAI-compatible server.
 
 > [!IMPORTANT]
-> Current installers support text-only Qwen-based models at 4-bit and 8-bit:
+> TinyTitan serves text-only Qwen-based models at 4-bit and 8-bit:
 > Qwen3.8-Flash-Next 125B-A6B, KAT-Coder-V2.5-Dev 35B-A3B, Qwen-AgentWorld
 > 35B-A3B, Ornith 1.5 35B-A3B and Qwen 3.6 35B-A3B, plus the dense Qwen 3.5
-> 2B/4B/9B on either engine. Ornith 1.5 8-bit is the default install and the
-> default golden target. Six-bit support was withdrawn in 3.9. Vision is not
-> included for any model; native MTP drafts are optional, experimental, and
-> disabled by default.
+> 2B/4B/9B on either engine. Ornith 1.5 8-bit is the default install. Vision is
+> not included for any model; native MTP drafts are optional and experimental.
 
 ## Start here
 
 **Nothing installed yet?** [Getting Started](Getting-Started) checks the Mac,
-builds, and installs a model. It is the only page you have to read in order.
+installs the engine and a model, and runs a first prompt.
 
 **Already have a model?** Three commands get you an answer:
 
@@ -35,10 +33,11 @@ tools/server_launcher.sh --client server --model qwen35-4b --bits 4   # the API
 ```
 
 The model directory is whatever `tools/install_models.sh` reports as
-`installed`. Generated text goes to stdout and timing to stderr, so a pipeline
-sees only the answer. [Cookbook](Cookbook) has a copy-paste recipe for each
-common task — serving the API, connecting a client, JSON output, memory, long
-context, the CPU engine, repairing a moved model — and says what you should see.
+`installed`. Generated text goes to **stdout** and timing to **stderr**, so a
+pipeline sees only the answer. [Cookbook](Cookbook) has a copy-paste recipe for
+each common task — serving the API, connecting a client, JSON output, memory,
+long context, the CPU engine, repairing a moved model — and says what you should
+see.
 
 *Last verified: 2026-09-28 by running these three commands on macOS 27.0 /
 Swift 6.4 / arm64. A `--client codex|zed|…` launch additionally rewrites that
@@ -47,45 +46,40 @@ client's own provider config, so it was not run here.*
 Then, in this order:
 
 1. [Getting Started](Getting-Started) — requirements, install, first run.
-2. [Cookbook](Cookbook) — the task you are trying to do right now.
-3. Start with 8-bit, standard responses, and Thinking off; change one control at
+2. [Installation and Configuration](Installation-and-Configuration) — the model
+   catalogue, environment variables, and every tool's own flags.
+3. [Cookbook](Cookbook) — the task you are trying to do right now.
+4. Start with 8-bit, standard responses, and Thinking off; change one control at
    a time with [Runtime Controls](Runtime-Controls).
 
 ## Guides
 
-The user guide is these pages, in these roles. History, measurements and lessons
-live in the [Changelog](Changelog) and [Engineering Notes](Engineering-Notes),
-which are not needed to use TinyTitan.
-
 | Goal | Page |
 | --- | --- |
-| Getting started (verified quickstart) | [Getting Started](Getting-Started) |
-| Installation and configuration | [Getting Started](Getting-Started) (install) · [Runtime Controls](Runtime-Controls) (every flag and default) |
-| Usage, with copy-pasteable examples | [Cookbook](Cookbook) |
-| Concepts and reference | [System Design](System-Design) · [Features](Features) |
-| Troubleshooting and FAQ | [FAQ](FAQ) |
-| Start the API or a coding CLI | [Local Server](OpenAI-Compatible-Server) |
-| Project tracker | [Project Tracker](Project-Tracker) |
+| Install TinyTitan, or build it from source | [Getting Started](Getting-Started) |
+| Configure it: model installs, environment variables, launcher and tool flags | [Installation and Configuration](Installation-and-Configuration) |
+| Do a specific task, with copy-pasteable commands | [Cookbook](Cookbook) |
+| Start the API, or connect a coding client or SDK | [Local Server and API](OpenAI-Compatible-Server) |
+| Choose context, sampling, memory, thinking and engine settings | [Runtime Controls](Runtime-Controls) |
+| See supported capabilities and their limits | [Features](Features) |
 | Understand the runtime | [System Design](System-Design) |
-| Read or reproduce measurements | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
-| Review releases | [Changelog](Changelog) |
-
-The **Engineering** and **Project** sections in the navigation are for people
-building on or contributing to TinyTitan — deep-dive articles and the project
-tracker. Nothing there is needed to use it, and nothing in them is a promise or a
-supported feature.
+| Solve common problems | [FAQ](FAQ) |
+| Know what performance to expect | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
+| Run several Macs from one place (DeepSeek Harness) | [LAN Manager](LAN-Manager) · [TinyTitan Plugin](TinyTitan-Plugin) |
+| See what changed in each release | [Changelog](Changelog) |
+| Look at open work | [Project Tracker](Project-Tracker) |
 
 ## Requirements
 
 - Apple Silicon (`arm64`), M1 or newer. Every published measurement comes from one
   M3, so the wider range is design intent rather than a tested result — nothing is
   known to be wrong on the other chips, and nothing has been run on them
-- macOS 26 or later
-- Swift 6.4 or later
+- macOS 26 or later. Building from source additionally needs Swift 6.4+ (Xcode 27
+  or a matching toolchain)
 - SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB
   (35B 8-bit), about 162 GB for Qwen3.8-Flash-Next 4-bit, or about 220 GB for
   its 8-bit build — each carries its own hashed n-gram table, 95.4 GiB
-  (102.4 GB) for the 125B, measured on the installed 4-bit build
+  (102.4 GB) for the 125B
 - RAM is not the limit that model size is: the 125B model runs on 24 GiB
   because only a bounded slice of its experts is resident
 - One model process at a time

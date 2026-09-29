@@ -112,29 +112,13 @@ the Tailscale listing carries no port, so that host needs a `peers:` entry.
 
 ### What discovery costs the harness
 
-The plugin runs **inside** the harness process, so it is fair to ask whether
-discovery slows the UI down. It does not, and it is worth saying why, because the
-obvious guess is wrong:
-
-- Every expensive part is asynchronous I/O — the `tailscale` and `dns-sd`
-  commands are child processes, the probes are sockets, and the resolution is
-  `dns.lookup`. Nothing occupies the event loop.
-- Measured on the heaviest settings (a subnet sweep plus a tailnet: **513
-  candidates**, 2.5 s of discovery, 8.1 s of probing), the **worst event-loop
-  delay was 26 ms** and the mean under 6 ms. A busy cycle is invisible.
-- A `worker_threads` worker would not help, even though it looks like the right
-  answer: libuv's threadpool is per *process*, not per thread, so a lookup in a
-  worker competes for exactly the same four threads. It would move about a
-  millisecond of parsing and add a thread and an IPC channel.
-
-The one real cost is the opposite of a mystery: **a name that has gone away does
-not fail fast.** A stale Bonjour entry takes the full mDNS timeout — measured at
-~5 s — so a LAN with one dead advertisement spent five seconds of *every* cycle
-retrying it. Answers and failures are both cached now (`resolveTtlMs`, five
-minutes), which took a twelve-stale-name cycle from 30 s to 0 s on the second
-pass. `resolveConcurrency` (default 4) bounds how many slow lookups are in
-flight, and the discovery timer is jittered by ±10 % so a fleet that installed
-together does not run every cycle in lockstep for ever.
+Discovery never blocks the window: every expensive part is asynchronous I/O, so
+nothing occupies the event loop. A name that has gone away is the one real cost
+— a stale Bonjour entry takes the full mDNS timeout — so answers and failures
+are cached for `resolveTtlMs` (default five minutes), `resolveConcurrency`
+(default 4) bounds how many slow lookups are in flight, and the discovery timer
+is jittered by ±10 % so a fleet installed together does not run every cycle in
+lockstep for ever.
 
 ## Why a fleet control plane is worth having
 

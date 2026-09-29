@@ -4,12 +4,13 @@
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Installation and Configuration](Installation-and-Configuration)
 - [Cookbook](Cookbook)
 - [Features](Features)
 
 **Use TinyTitan**
 
-- [Local Server and Launchers](OpenAI-Compatible-Server)
+- [Local Server and API](OpenAI-Compatible-Server)
 - [Runtime Controls](Runtime-Controls)
 - [FAQ](FAQ)
 
@@ -22,19 +23,11 @@
 
 - [System Design](System-Design)
 - [Benchmarks](Benchmarks)
-- [One Prompt, Every Model](Capital-of-Paris-Smartness)
 - [Benchmarking Guide](Benchmarking-Guide)
 - [Changelog](Changelog)
-
-**Engineering**
-
-- [Technical Articles](Technical-Articles)
-- [ANE Prefill Research](ANE-Prefill-Research)
-- [Engineering Notes](Engineering-Notes)
 
 **Project**
 
 - [Project Tracker](Project-Tracker)
-- [Tracker Archive](Tracker-Archive)
 
 [Source repository](https://github.com/Pummelchen/TinyTitan)

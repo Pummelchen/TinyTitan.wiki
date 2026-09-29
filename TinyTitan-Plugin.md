@@ -66,9 +66,8 @@ inside `~/.tinytitan/dsh` rather than `~/.npm`. The harness launches with a priv
 `XDG_CACHE_HOME` and `XDG_STATE_HOME` as well. `HOME`, `XDG_CONFIG_HOME` and
 `XDG_DATA_HOME` stay the user's on purpose — the agent runs inside their
 repositories, so it has to *read* their git identity and their `gh`/registry
-credentials. Verified on a factory-new simulated home on 2026-09-24: engine, tools,
-DSH, pnpm, plugin and route all landed under one root, and `~/.npm`,
-`~/Library/pnpm`, `~/.cache` and `~/.local/state` gained nothing.
+credentials. Everything it installs lands under that one root; your `~/.npm`,
+`~/Library/pnpm`, `~/.cache` and `~/.local/state` gain nothing.
 
 > [!IMPORTANT]
 > A `file:` install is a **copy, not a link.** After editing the plugin, re-install
