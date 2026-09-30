@@ -27,11 +27,14 @@ still listed.
 **Mounts a compaction backend that does not think.** Compaction calls name no
 reasoning level, so they inherit the route's default — and against a local thinking
 model that spends a summariser's whole output budget inside its reasoning block,
-costing tens of seconds on every new session. The generated agent preset points that
-row at `dsh-tinytitan/backend`, which forces thinking off for those calls only;
-ordinary turns keep the route's level. **Session titles are not covered**: they are
-issued by a host-plane plugin with its own context, which a bundle cannot wrap, so
-the route's own `reasoning` setting is the only lever there.
+costing tens of seconds on every new session. The plugin registers an agent preset
+built from the harness's own shipped `standard` composition, with that row pointed
+at `dsh-tinytitan/backend`, which forces thinking off for those calls only;
+ordinary turns keep the route's level. While you have selected no preset of your
+own, this one is the default; a choice you make on the Agent presets page is never
+overwritten. **Session titles are not covered**: they are issued by a host-plane
+plugin with its own context, which a bundle cannot wrap, so the route's own
+`reasoning` setting is the only lever there.
 
 ## Install
 
@@ -77,7 +80,7 @@ credentials. Everything it installs lands under that one root; your `~/.npm`,
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.1.6-alpha.2`** — not
+This bundle supports **exactly one DeepSeek Harness release: `0.2.0-rc.2`** — not
 older, not newer, and not a build from `main`. It is also the release
 `tools/dsh_local.sh` installs.
 
@@ -90,18 +93,21 @@ only when the boot itself fails, so anything quieter would be invisible.
 
 ## What it writes
 
-Each change is made with a timestamped backup beside the original.
+DSH 0.2.0 removed the `settings.yaml` and preset files this plugin used to edit, so
+nothing is written beside your configuration any more: the route is applied through
+the harness's own `settings` service, the preset is registered with its preset
+registry, and both are part of the profile's own configuration.
 
-| File | Change |
+| What | Change |
 |---|---|
-| `~/.dsh/settings.yaml` | the `llm-pi-ai` route block, refreshed from the catalog |
-| `~/.dsh/.agent-presets/tinytitan/agent.cordis.yml` | generated from the harness's shipped `standard` preset, with the compaction row on this backend |
-| `~/.dsh/settings.yaml` | `agent-presets.default: tinytitan` — **only** when the file names no default |
-| the *current* default preset | its stock `compaction-basic` row, re-pointed — never a preset that is not a user file |
+| the `llm-pi-ai` entry | the route block, refreshed from the catalog at boot and whenever `models/` changes while the harness runs |
+| the agent-preset registry | a `tinytitan` preset, built from the harness's shipped `standard` composition with the compaction row on this backend |
+| the selected agent preset | set to `tinytitan` **only** while your profile has selected none |
 
-If you have already chosen a preset, `adoptDefaultPreset` re-points that row rather
-than overwriting your choice; set it to `false` to leave every file you own
-untouched, and the plugin then writes only its own `tinytitan` preset.
+If you would rather choose the preset yourself, set `setDefaultWhenUnset: false`:
+the plugin then registers `tinytitan` and leaves your choice alone. If you later
+remove the plugin, pick another preset first — the selection it made is an ordinary
+setting and outlives the plugin.
 
 ## Configure
 
@@ -117,7 +123,8 @@ knowing:
 | `reasoning` | `TINYTITAN_REASONING`, else `medium` | the route's declared default. It must match how the server was started: a route that says "think" against a server running `--reasoning off` makes a dense Qwen spend its whole output budget inside the reasoning block and never answer |
 | `registerRoute` | `true` | refresh the route block at boot |
 | `watchModels` | `true` | keep watching `models/` while the harness runs |
-| `writeCompactionPreset` | `true` | generate the preset, or adopt the default's row |
+| `writeCompactionPreset` | `true` | register the `tinytitan` agent preset |
+| `setDefaultWhenUnset` | `true` | select that preset only while your profile has selected none |
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in

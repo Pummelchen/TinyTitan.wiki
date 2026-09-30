@@ -290,7 +290,7 @@ them:
 ```
  ttlanmanager  ·  tinytitan-lan  ·  5 members  ·  3 ws  ·  4 sess  ·  refreshed 0s
   NAME                  TYPE        ADDRESS              DSH              WS   SESS  SEEN   IPV6
-  ▾ mac-a               this Mac    127.0.0.1:3080       0.1.6-alpha.2     1     1  —      fd7a:115c:a1e0::11
+  ▾ mac-a               this Mac    127.0.0.1:3080       0.2.0-rc.2        1     1  —      fd7a:115c:a1e0::11
       /Users/you/Proje…  workspace   w-ab                                     1
         Release v5.7      session     s-ab
   ▾ node-b              Tailscale   100.64.0.11:3080     unknown           1     2  4s     fd7a:115c:a1e0::12
