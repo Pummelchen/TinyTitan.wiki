@@ -376,7 +376,7 @@ place:
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-gturbo models/qwen3.5_4B_4Bit
+  --input-ssdai models/qwen3.5_4B_4Bit
 ```
 
 ```text

@@ -2,7 +2,7 @@
 
 # Getting Started
 
-*Last verified: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`), `tools/install_models.sh` and its `--help`, `tools/install_tinytitan.sh --help`, `memory_pressure -Q`, the `pgrep` process check, and `swift run -c release TinyTitanRepack --verify-install --input-gturbo models/qwen3.5_4B_4Bit` ("Verified 7 files"). The model downloads and the MTP sidecar were not run in this pass: they fetch 19.5–220 GB each, and step 4's command is shown with the Ornith 8-bit path this checkout does not have installed.*
+*Last verified: 2026-10-01 — the renamed flag re-run: `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` (Verified 7 files; the legacy `GTURBO` manifest is accepted, and the runtime loaded the same install). Everything else below: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`), `tools/install_models.sh` and its `--help`, `tools/install_tinytitan.sh --help`, `memory_pressure -Q`, the `pgrep` process check, and `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` ("Verified 7 files"). The model downloads and the MTP sidecar were not run in this pass: they fetch 19.5–220 GB each, and step 4's command is shown with the Ornith 8-bit path this checkout does not have installed.*
 
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct
@@ -108,7 +108,7 @@ swift build -c release
 
 ## 3. Install a model
 
-The installer streams verified ranges directly into the final `.gturbo`
+The installer streams verified ranges directly into the final `.ssdai`
 directory; it does not stage a second full checkpoint.
 
 ```bash
@@ -216,7 +216,7 @@ Verify without loading the model:
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-gturbo models/ornith-1.5_35B_A3B_8Bit
+  --input-ssdai models/ornith-1.5_35B_A3B_8Bit
 ```
 
 Run a deterministic smoke test:
@@ -275,7 +275,7 @@ mismatch`; it does not mean the model is corrupt. Reissue the receipt in place:
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-gturbo /new/path/to/model
+  --input-ssdai /new/path/to/model
 ```
 
 Never hand-edit `verified-install.json`.

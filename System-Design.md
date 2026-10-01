@@ -11,7 +11,7 @@ always-needed tensors from routed mixture-of-experts weights.
 pinned checkpoint (safetensors)
       ↓ affine group-64 quantization   (skipped if already quantized)
       ↓ TinyTitanRepack
-verified .gturbo directory
+verified .ssdai directory
       ↓ model load
 resident shared weights + bounded expert cache
       ↓ each token
@@ -133,7 +133,7 @@ The engine and its tools share one runtime and one model format:
 Two more build from this repository but **not** from the engine: `tinytitan-memory`
 (with the `ContinuityDemo` harness beside it) is the persistent agent memory, which
 keeps its own store, and `ttlanmanager` drives a DeepSeek Harness fleet over the
-network. Neither loads a model or reads a `.gturbo` install.
+network. Neither loads a model or reads a `.ssdai` install.
 
 Read [Features](Features) for product capabilities and
 [Runtime Controls](Runtime-Controls) for supported settings.

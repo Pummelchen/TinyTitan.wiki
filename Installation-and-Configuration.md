@@ -237,4 +237,4 @@ first thing to reach for when something is slow or wrong.
 - **`TinyTitanRepack`** — the installer/converter behind the catalogue:
   `--model <key> --output <dir>` (with `--resume`, `--overwrite`),
   `--input-snapshot <dir> --model-id <id>`, `--discard-partial --output <dir>`,
-  and `--verify-install --input-gturbo <dir>` to re-issue a receipt after a move.
+  and `--verify-install --input-ssdai <dir>` to re-issue a receipt after a move.
