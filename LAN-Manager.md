@@ -95,11 +95,24 @@ the fence is not the obstacle." That is the path to use today:
    `/api` (not the manager's own routes) to answer through it, declare that
    authority on the harness: `dsh web --trusted-host <authority>`.
 
-The last two steps are the documented arrangement rather than something this page
-has exercised end to end between two Macs; the schema/fence facts above are from
-upstream's reply and from this tree's code.
+The forwarder path was verified on 2026-10-01, remote end **Debian 13** on a
+tailnet host, local end this Mac's harness on `127.0.0.1` behind a TCP forwarder
+bound to its tailnet address:
 
-For now, a caller on the same machine:
+| Request, from the remote host | Result |
+| --- | --- |
+| `GET /dsh-lan/health` with the group key | **200** — the manager answers a caller on another machine, and its fence admits the CGNAT peer (`100.64.0.0/10`) |
+| `GET /api/sessions`, `Host:` the tailnet IP, no `--trusted-host` | **403** — the client fence refuses an undeclared non-loopback authority |
+| `GET /api/sessions`, `Host:` the tailnet IP, with `--trusted-host <that IP>` | **401** — the fence passes and the request reaches authentication (also with `:port`; an IP literal is matched port-independently) |
+| `GET /api/sessions`, `Host: evil.example` | **403** — a name still has to be declared, which is the DNS-rebinding fence doing its job |
+| `GET /api/sessions`, `Host: 127.0.0.1:<port>` through the forwarder | **401** — a forwarder that rewrites `Host` to the loopback authority needs no flag at all |
+
+So the manager's own routes need nothing but the forwarder and the key; only the
+GUI's `/api` needs `--trusted-host`, and only when the forwarder preserves the
+external `Host`. The schema facts above are from upstream's reply to #7111 and
+from this tree's code.
+
+A caller on the same machine needs no forwarder at all:
 
 ```bash
 curl -H "x-dsh-token: $DSH_LAN_KEY" http://127.0.0.1:3080/dsh-lan/health
