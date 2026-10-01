@@ -9,6 +9,34 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.14 — the browser window moves to DeepSeek Harness 0.2.0-rc.2
+
+**Released 2026-10-01.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.14).
+
+- **The browser chat window runs on DeepSeek Harness 0.2.0-rc.2.**
+  `tools/dsh_local.sh` installs that release and `tools/server_launcher.sh --web`
+  opens it with the TinyTitan route already in place. The route now goes through
+  the harness's own settings service and the agent preset is registered with its
+  preset registry — 0.2.0 removed the `settings.yaml` and preset files the bundle
+  used to write. The preset keeps its id, so sessions already on it keep working;
+  it becomes the default only while nothing else is selected.
+- **Installing a model while the window is open reaches the model picker without
+  restarting the harness** — the watcher had been refreshing through the old file
+  path, which 0.2.0 cannot satisfy.
+- **`compactionHeadroomTokens`** lets you place the compaction trigger: leave it
+  unset for the harness's policy, `0` to let the 0.8 ratio govern, or a token
+  count for a guard. The stock 65,536-token headroom holds the trigger near 62%
+  of a 262,144-token window, and on a narrow declared window it stops compaction
+  altogether.
+- **`tools/dsh_local.sh status` now says which harness version is installed**,
+  not just which one is pinned, and the bundle's README and wiki page describe
+  what it actually writes after the 0.2.0 move.
+- **No engine behaviour changed**; the seven installed golden baselines are
+  byte-identical. The internal-speed record is optional from this release on (a
+  machine under load moves the numbers further than the 10% threshold), so no
+  timing record accompanies 5.14.
+
 ## 5.13 — a wrong model path names itself, and a wiki written for users
 
 **Released 2026-09-29.** The prebuilt binaries and their checksum are on the
