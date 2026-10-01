@@ -69,9 +69,35 @@ it would expose remote code execution to the network; use 127.0.0.1 instead
 
 Naming a specific interface instead does not help: the webserver plugin's schema
 rejects it, and the profile fails to load. So today only the machine running the
-harness can call this API, even though every request is fenced and token-gated and
-the fleet-wide prompt is already built for the day that changes. The unblock is
-upstream's — a third ask alongside the two in `docs/dsh-upstream-asks.md`.
+harness can call this API directly, even though every request is fenced and
+token-gated and the fleet-wide prompt is already built for the day that changes.
+The direct bind is upstream's — a third ask alongside the two in
+`docs/dsh-upstream-asks.md`, tracked as
+[Discussion #7111](https://github.com/deepseek-ai/deepseek-harness/discussions/7111).
+
+### Reaching it through a forwarder, which is the documented way
+
+Upstream answered #7111 on 2026-09-19 and confirmed the shape: the schema is the
+gate (the CLI check refuses only the `0.0.0.0` literal), a specific-interface bind
+would also need its own address added to the request fence's trusted hosts, and —
+their words — "remote access has to arrive *at* loopback. A local proxy or tunnel
+that connects to `127.0.0.1` also reaches the listener, and in that arrangement
+the fence is not the obstacle." That is the path to use today:
+
+1. On the machine that must be reached, keep `dsh web` on `127.0.0.1` and put a
+   forwarder in front of it — a tailnet forwarder (for example a small TCP
+   proxy bound to the tailnet address, or `tailscale serve`) or an
+   `ssh -N -L 3081:127.0.0.1:3080 <peer>` from the manager's Mac.
+2. Seed the manager with that authority: `DSH_LAN_PEERS=<peer>:<port>` (or
+   `127.0.0.1:3081` for the tunnel case). Its own request fence already admits
+   RFC1918, link-local and CGNAT peers, so a LAN or tailnet address passes.
+3. If the forwarder preserves a non-loopback `Host` and you also want the GUI's
+   `/api` (not the manager's own routes) to answer through it, declare that
+   authority on the harness: `dsh web --trusted-host <authority>`.
+
+The last two steps are the documented arrangement rather than something this page
+has exercised end to end between two Macs; the schema/fence facts above are from
+upstream's reply and from this tree's code.
 
 For now, a caller on the same machine:
 
