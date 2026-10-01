@@ -78,6 +78,20 @@ credentials. Everything it installs lands under that one root; your `~/.npm`,
 > the harness, or DSH keeps running the copy it made. The failure is silent — the
 > plugin still works, just at the version you installed.
 
+## Upgrading from an older harness
+
+The preset keeps its id (`tinytitan`), so sessions already on it keep working —
+only the declaration changed, from a generated file to a registry entry. Two
+things to know after the move to DSH 0.2.0:
+
+- The default preset is a registry field now, and the plugin points it at
+  `tinytitan` **only while you have selected nothing**. If you had picked another
+  preset, choose **TinyTitan** on the Agent presets page to get the quiet
+  compaction back; your choice is never overwritten.
+- `~/.dsh/.agent-presets/tinytitan/` is the old generated preset and is inert
+  (0.2.0 does not read that directory) — deleting it is optional. Your migrated
+  `settings.yaml` is kept as `settings.yaml.imported`.
+
 ## Supported harness version
 
 This bundle supports **exactly one DeepSeek Harness release: `0.2.0-rc.2`** — not
@@ -125,6 +139,7 @@ knowing:
 | `watchModels` | `true` | keep watching `models/` while the harness runs |
 | `writeCompactionPreset` | `true` | register the `tinytitan` agent preset |
 | `setDefaultWhenUnset` | `true` | select that preset only while your profile has selected none |
+| `compactionHeadroomTokens` | unset (the harness's `65536`) | the compaction trigger's headroom. The engine compacts at `min(window × ratio, window − maxTokens − headroom)`; the stock 65,536 holds the trigger near 62% of a 262,144 window, and on a window below roughly `cap + 65,536` it leaves no pressure budget and compaction never runs. Set `0` to let the ratio govern, or the cap's quarter as a guard |
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in
