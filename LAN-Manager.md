@@ -113,7 +113,7 @@ external `Host`. The schema facts above are from upstream's reply to #7111 and
 from this tree's code.
 
 **The federation itself was verified across hosts on the same day**, which is the
-part the row above it is about: a manager on this Mac, seeded with the peer's
+part that matters for a fleet: a manager on this Mac, seeded with the peer's
 forwarded address (`DSH_LAN_PEERS=100.99.149.11:3091`), listed the Debian 13 host
 as member `deltasona` and `GET /dsh-lan/peers/100.99.149.11:3091` returned that
 host's own answer — its address list, its round-trip time, its workspace and
