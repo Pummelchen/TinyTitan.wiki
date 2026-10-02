@@ -50,14 +50,23 @@ callback. Four types do the work — `EngineConfiguration`, `ChatMessage`,
 There is no subprocess and no HTTP in that path. It is the same kernels, format
 reader, KV cache and sampler the installed engine uses, in your process.
 
+The library logs to **stderr**, never to stdout, so it cannot corrupt what your
+program prints. If you own your output, take the lines as well:
+`EngineConfiguration(logSink:)` routes every diagnostic into a closure of yours,
+and `{ _ in }` silences the library completely — which is what the CLI's
+`--quiet` does. The destination is process-wide, because the orchestrator logs
+statically from deep inside the engine; the most recently created `Engine` sets
+it.
+
 **Try it without writing anything.** `examples/embedded` in the source repository
 is a consumer package with its own `Package.swift`; `tools/embedded-dependency-check.sh`
 builds it and, on a machine with an install, streams tokens from it.
 
 > [!NOTE]
-> The library needs **Apple Silicon and macOS 26 or later**, and a `.ssdai`
-> install made by the installer or `tools/install_models.sh`. It never downloads
-> or ships weights, and model licensing stays yours.
+> The library needs **Apple Silicon, macOS 26 or later, and Xcode 27 with Swift
+> 6.4** — the only supported toolchain; nothing here is tested on another Swift
+> — plus a `.ssdai` install made by the installer or `tools/install_models.sh`.
+> It never downloads or ships weights, and model licensing stays yours.
 
 ### The binary form
 
@@ -90,7 +99,9 @@ Two things that are easy to get wrong, and that the archive handles:
 
 Building the package as a SwiftPM dependency remains the supported route and
 needs none of those flags; this archive is for a consumer that cannot or will
-not build from source, and its module is not stable across toolchains yet.
+not build from source. Its module is built for Xcode 27 / Swift 6.4 and is not
+stable across other toolchains — which costs nothing here, because no other
+toolchain is supported.
 
 ## The engine
 
@@ -112,9 +123,6 @@ The facade is new and deliberately small. These are known and recorded in
   ignored.
 - **The streaming mode and the integrity policy are not knobs yet** — the loader
   derives both from the install.
-- **The diagnostics cannot be switched off.** They go to **stderr**, never to
-  stdout, so they cannot corrupt what your program prints — but there is no
-  setting that silences them.
 - **Reasoning text and tool calls are not surfaced** by the facade's events, and
   no event reports that the prompt has been processed.
 - **One generation per session is not enforced by the facade**; a second

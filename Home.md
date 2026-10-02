@@ -74,8 +74,8 @@ Then, in this order:
 - Apple Silicon (`arm64`), M1 or newer. Every published measurement comes from one
   M3, so the wider range is design intent rather than a tested result — nothing is
   known to be wrong on the other chips, and nothing has been run on them
-- macOS 26 or later. Building from source additionally needs Swift 6.4+ (Xcode 27
-  or a matching toolchain)
+- macOS 26 or later. Building from source additionally needs **Xcode 27 with
+  Swift 6.4** — the only supported toolchain
 - SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB
   (35B 8-bit), about 162 GB for Qwen3.8-Flash-Next 4-bit, or about 220 GB for
   its 8-bit build — each carries its own hashed n-gram table, 95.4 GiB

@@ -48,8 +48,8 @@ cd TinyTitan
 swift build -c release
 ```
 
-Needs Swift 6.4+ (Xcode 27 or a matching toolchain) on an arm64 Mac with
-macOS 26 or later. Products land in `.build/release`; add
+Needs **Xcode 27 with Swift 6.4** — the only supported toolchain — on an arm64
+Mac with macOS 26 or later. Products land in `.build/release`; add
 `--product TinyTitanServer` to build only the server.
 
 ## Install a model

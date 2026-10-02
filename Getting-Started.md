@@ -57,7 +57,8 @@ its lower storage use and higher raw decode speed matter more than that result.
 
 You need Apple Silicon, macOS 26+, and enough free internal SSD space. The
 one-command install needs nothing else; building from source
-([step 2](#2-build-from-source)) also needs Swift 6.4+.
+([step 2](#2-build-from-source)) also needs **Xcode 27 with Swift 6.4**, which is
+the only supported toolchain.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
@@ -98,7 +99,8 @@ you did not start.
 
 Skip this step if you used the one-command install above: it downloads the
 released binaries instead. Building by hand is the contributor path and needs
-Swift 6.4+ (Xcode 27 or a matching toolchain).
+**Xcode 27 with Swift 6.4** — the only supported toolchain; a build from another
+Swift may work but is not tested here.
 
 ```bash
 git clone https://github.com/Pummelchen/TinyTitan.git
