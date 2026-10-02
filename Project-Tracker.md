@@ -11,4 +11,4 @@ page is the queue, not the history. The table follows
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-038 | An embeddable engine: a supported library API another Swift program can depend on | Improvement | Library API | L | Blocked | maintainer | Answer [the plan](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plan-embedded-library.md) §9.3 (a separate package or a product of this one) and §9.5 (the name), then start P1; the dependency premise was measured and corrected in 54652aa, and `examples/embedded` already proves a consumer resolves, links and opens an install |
+| TT-038 | An embeddable engine: a supported library API another Swift program can depend on | Improvement | Library API | L | Open | here | Phase A2: fold `TinyTitanCLI`'s driver onto the `TinyTitanKit` facade, then close the seven gaps recorded at the end of [the plan](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plan-embedded-library.md) §4. A1 landed in 715df2c: `TinyTitanKit` is the one library product, the server serves through it, and `examples/embedded` streams tokens from a real install |

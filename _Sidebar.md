@@ -12,6 +12,7 @@
 
 - [Local Server and API](OpenAI-Compatible-Server)
 - [Runtime Controls](Runtime-Controls)
+- [Library and Engine](Library-and-Engine)
 - [FAQ](FAQ)
 
 **DeepSeek Harness**

@@ -1,0 +1,96 @@
+<img src="assets/wordmark.svg" alt="TinyTitan" height="34">
+
+# Library and engine
+
+TinyTitan ships **two products on one branch**. They are deliberately separate,
+and they are separate the same way the two DeepSeek Harness bundles are separate
+under `plugins/`: one repository, one release tag, one CI, and products with
+different surfaces.
+
+| Product | What you do with it |
+| --- | --- |
+| **`TinyTitanKit`** — the library | Add it as a Swift package dependency and embed the engine in your own program. |
+| **The engine** — `TinyTitanCLI`, `TinyTitanServer`, the installer and the reporter | Install it and run models from the terminal. |
+
+The engine is built **on** the library, not beside it: the server serves
+generation through the library's own session, so there is one implementation of
+loading, prompt rendering and sampling.
+
+## The library
+
+`TinyTitanKit` is a Swift package product. Add the package and depend on the
+library:
+
+```swift
+.package(url: "https://github.com/Pummelchen/TinyTitan", from: "5.15.0")
+```
+
+```swift
+import TinyTitanKit
+
+let device = MTLCreateSystemDefaultDevice()!
+let engine = try await Engine(directory: installURL, device: device)
+let session = await engine.session()
+
+let summary = try await session.respond(
+    to: [ChatMessage(role: .user, content: "The capital of France is")],
+    options: GenerationOptions(maxTokens: 32, temperature: 0)
+) { event in
+    if case .token(let text) = event { print(text, terminator: "") }
+}
+print(summary.stopReason, summary.completionTokens)
+```
+
+That is the whole shape: an `Engine` holds one install and the resident weights,
+a `Session` holds one conversation, and `respond` streams tokens through a
+callback. Four types do the work — `EngineConfiguration`, `ChatMessage`,
+`GenerationOptions` and the `GenerationEvent`/`GenerationSummary` pair — and
+`TinyTitanError` names the failures a caller can act on.
+
+There is no subprocess and no HTTP in that path. It is the same kernels, format
+reader, KV cache and sampler the installed engine uses, in your process.
+
+**Try it without writing anything.** `examples/embedded` in the source repository
+is a consumer package with its own `Package.swift`; `tools/embedded-dependency-check.sh`
+builds it and, on a machine with an install, streams tokens from it.
+
+> [!NOTE]
+> The library needs **Apple Silicon and macOS 26 or later**, and a `.ssdai`
+> install made by the installer or `tools/install_models.sh`. It never downloads
+> or ships weights, and model licensing stays yours.
+
+## The engine
+
+The engine is what the [Getting Started](Getting-Started) guide installs: the
+`tinytitan` command, the CLI, the repacker, and the loopback server described in
+[Local Server and API](OpenAI-Compatible-Server). It is the product for running a
+model on this Mac; the library is the product for building your own front end on
+it.
+
+## What the library does not do yet
+
+The facade is new and deliberately small. These are known and recorded in
+`docs/plan-embedded-library.md` rather than hidden:
+
+- **The Metal device is effectively the system default.** The loader builds its
+  own Metal context; passing a different device is refused rather than silently
+  ignored.
+- **The streaming mode and the integrity policy are not knobs yet** — the loader
+  derives both from the install.
+- **The orchestrator still logs.** Its telemetry lines ("ram profile", "prompt
+  cache stored") go to stdout, and an embedder cannot switch them off yet.
+- **Reasoning text and tool calls are not surfaced** by the facade's events, and
+  no event reports that the prompt has been processed.
+- **One generation per session is not enforced by the facade**; a second
+  `respond` waits on the engine's slot pool instead of failing fast.
+
+Anything not listed in the facade's public types is not a supported surface: the
+rest of `TinyTitanKit` is `package`, which is what makes the promise above
+possible.
+
+## Versioning
+
+Both products ship from **one tag**, and the library's version is that tag —
+there is no second version to keep in step. Until the release that introduces it
+says so, `main` is the reference for the facade and the plan is the record of
+what is settled.
