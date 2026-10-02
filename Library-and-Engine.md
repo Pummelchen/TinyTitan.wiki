@@ -128,8 +128,10 @@ The facade is new and deliberately small. These are known and recorded in
 - **Reasoning text and tool calls are not surfaced** by the facade's events. The
   prompt event *is*: `GenerationEvent.promptProcessed` arrives once before the
   first token, with the prompt's length and how much of it the cache held.
-- **One generation per session is not enforced by the facade**; a second
-  `respond` waits on the engine's slot pool instead of failing fast.
+- **One generation per session, and a second one waits.** That is the contract,
+  not a limitation: the engine's slot pool serialises them, the outputs both come
+  back intact, and `tests/TinyTitanLib/LibraryContractTests.swift` pins it along
+  with two engines on one device, cancellation and `unload()`.
 - **Requests are validated the way the server validates them.** A conversation
   is checked against the OpenAI wire rules (message count, stop-string count, a
   `tool` role needing a tool-call id), which is stricter than a local caller may
