@@ -118,9 +118,10 @@ path to maintain, not two.
 The facade is new and deliberately small. These are known and recorded in
 `docs/plan-embedded-library.md` rather than hidden:
 
-- **The Metal device is effectively the system default.** The loader builds its
-  own Metal context; passing a different device is refused rather than silently
-  ignored.
+- **The device you pass is the device it runs on.** `Engine(directory:device:)`
+  builds the Metal context, its queues and its pipelines on that device — so a
+  machine with more than one GPU, or a caller holding a device of its own, is not
+  quietly redirected to the system default.
 - **The streaming mode is not a knob, because it is not a choice** — the runtime
   has one mode, and the slot count it takes is `expertCacheSlots`. What *is* a
   knob is `EngineConfiguration.integrityPolicy`: trust the installer receipt,
