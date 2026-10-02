@@ -9,7 +9,7 @@ different surfaces.
 
 | Product | What you do with it |
 | --- | --- |
-| **`TinyTitanKit`** — the library | Add it as a Swift package dependency and embed the engine in your own program. |
+| **`TinyTitanLib`** — the library | Add it as a Swift package dependency and embed the engine in your own program. |
 | **The engine** — `TinyTitanCLI`, `TinyTitanServer`, the installer and the reporter | Install it and run models from the terminal. |
 
 The engine is built **on** the library, not beside it: the server serves
@@ -18,7 +18,7 @@ loading, prompt rendering and sampling.
 
 ## The library
 
-`TinyTitanKit` is a Swift package product. Add the package and depend on the
+`TinyTitanLib` is a Swift package product. Add the package and depend on the
 library:
 
 ```swift
@@ -26,7 +26,7 @@ library:
 ```
 
 ```swift
-import TinyTitanKit
+import TinyTitanLib
 
 let device = MTLCreateSystemDefaultDevice()!
 let engine = try await Engine(directory: installURL, device: device)
@@ -59,13 +59,42 @@ builds it and, on a machine with an install, streams tokens from it.
 > install made by the installer or `tools/install_models.sh`. It never downloads
 > or ships weights, and model licensing stays yours.
 
+### The binary form
+
+Every release carries the library as binaries too, in a second archive beside
+the engine's: `tinytitan-lib-<version>-macos-arm64.tar.gz`. It holds
+`libTinyTitanLib.a`, `libTinyTitanLib.dylib`, the Swift module **and every
+module it imports**, the generated module maps, the resource bundle, the
+licences and a `README-library.txt` with these commands.
+
+```bash
+./make-flags.sh          # names the module maps of this directory
+swiftc -I . @swiftc-flags.txt mytool.swift libTinyTitanLib.a -o mytool   # static
+swiftc -I . @swiftc-flags.txt -L . -lTinyTitanLib mytool.swift \
+  -Xlinker -rpath -Xlinker "$PWD" -o mytool                              # dynamic
+```
+
+Two things that are easy to get wrong, and that the archive handles:
+
+- **The static archive is merged.** `libTinyTitanLib.a` contains the library and
+  every dependency it needs, so it is the one file you link.
+- **The Metal shaders travel as sources**, in `TinyTitan_TinyTitan.bundle`, and
+  are compiled when the library loads. Keep the bundles next to your executable,
+  or the runtime cannot find its kernels.
+
+Building the package as a SwiftPM dependency remains the supported route and
+needs none of those flags; this archive is for a consumer that cannot or will
+not build from source, and its module is not stable across toolchains yet.
+
 ## The engine
 
 The engine is what the [Getting Started](Getting-Started) guide installs: the
 `tinytitan` command, the CLI, the repacker, and the loopback server described in
 [Local Server and API](OpenAI-Compatible-Server). It is the product for running a
 model on this Mac; the library is the product for building your own front end on
-it.
+it. Both front ends generate **through** the library — the CLI's output is
+byte-identical to what it produced before the move — so there is one generation
+path to maintain, not two.
 
 ## What the library does not do yet
 
@@ -77,15 +106,20 @@ The facade is new and deliberately small. These are known and recorded in
   ignored.
 - **The streaming mode and the integrity policy are not knobs yet** — the loader
   derives both from the install.
-- **The orchestrator still logs.** Its telemetry lines ("ram profile", "prompt
-  cache stored") go to stdout, and an embedder cannot switch them off yet.
+- **The diagnostics cannot be switched off.** They go to **stderr**, never to
+  stdout, so they cannot corrupt what your program prints — but there is no
+  setting that silences them.
 - **Reasoning text and tool calls are not surfaced** by the facade's events, and
   no event reports that the prompt has been processed.
 - **One generation per session is not enforced by the facade**; a second
   `respond` waits on the engine's slot pool instead of failing fast.
+- **Requests are validated the way the server validates them.** A conversation
+  is checked against the OpenAI wire rules (message count, stop-string count, a
+  `tool` role needing a tool-call id), which is stricter than a local caller may
+  expect.
 
 Anything not listed in the facade's public types is not a supported surface: the
-rest of `TinyTitanKit` is `package`, which is what makes the promise above
+rest of `TinyTitanLib` is `package`, which is what makes the promise above
 possible.
 
 ## Versioning
