@@ -9,6 +9,24 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.15 — the model format is renamed `.ssdai`
+
+**Released 2026-10-02.** The prebuilt binaries and their checksum are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.15).
+
+- **The install format is `.ssdai`** (it was `.gturbo`): the manifest magic, the
+  Swift vocabulary, the CLI, the tools and the docs all carry the new name.
+- **Your existing installs keep working, untouched.** Reads accept the legacy
+  `GTURBO` magic for one release, and no manifest is rewritten in place — the
+  receipt binds the manifest's digest and the directory path, so an install
+  moves to the new magic only when it is next rebuilt.
+- **`--input-ssdai` is the flag**; `--input-gturbo` is still accepted as a
+  deprecated alias. The directory suffix is a convention, so a folder still
+  named `something.gturbo` works exactly as before.
+- **No engine behaviour changed** — the seven installed golden baselines are
+  byte-identical, and each of them loads a manifest that still carries the
+  legacy magic.
+
 ## 5.14 — the browser window moves to DeepSeek Harness 0.2.0-rc.2
 
 **Released 2026-10-01.** The prebuilt binaries and their checksum are on the
