@@ -121,8 +121,10 @@ The facade is new and deliberately small. These are known and recorded in
 - **The Metal device is effectively the system default.** The loader builds its
   own Metal context; passing a different device is refused rather than silently
   ignored.
-- **The streaming mode and the integrity policy are not knobs yet** — the loader
-  derives both from the install.
+- **The streaming mode is not a knob, because it is not a choice** — the runtime
+  has one mode, and the slot count it takes is `expertCacheSlots`. What *is* a
+  knob is `EngineConfiguration.integrityPolicy`: trust the installer receipt,
+  re-hash every file, or let the loader decide as it always has.
 - **Reasoning text and tool calls are not surfaced** by the facade's events. The
   prompt event *is*: `GenerationEvent.promptProcessed` arrives once before the
   first token, with the prompt's length and how much of it the cache held.

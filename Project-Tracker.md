@@ -11,7 +11,6 @@ page is the queue, not the history. The table follows
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-041 | Streaming mode and integrity policy are not facade knobs | Improvement | Library API | S | Open | here | `ServerModelSession.load` already takes both; expose them on `EngineConfiguration` instead of deriving them from the install |
 | TT-039 | The library's concurrency and lifetime contract is untested | Improvement | Library API | M | Open | here | Write and run the §5 tests: one generation per session, two engines on one device, cancel mid-decode, unload while idle |
 | TT-040 | The engine honours only the system default Metal device | Improvement | Library API | M | Open | here | Thread a caller-provided device through the load path (`MetalContext` takes none today) and delete the `.metalUnavailable` refusal in `Engine.init` |
 | TT-043 | Reasoning text and tool calls are dropped by the facade | Improvement | Library API | M | Open | here | Carry both on the event and summary types; `ServerCompletion` already has them, so this is plumbing rather than new inference |
