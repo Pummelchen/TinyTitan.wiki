@@ -123,8 +123,9 @@ The facade is new and deliberately small. These are known and recorded in
   ignored.
 - **The streaming mode and the integrity policy are not knobs yet** — the loader
   derives both from the install.
-- **Reasoning text and tool calls are not surfaced** by the facade's events, and
-  no event reports that the prompt has been processed.
+- **Reasoning text and tool calls are not surfaced** by the facade's events. The
+  prompt event *is*: `GenerationEvent.promptProcessed` arrives once before the
+  first token, with the prompt's length and how much of it the cache held.
 - **One generation per session is not enforced by the facade**; a second
   `respond` waits on the engine's slot pool instead of failing fast.
 - **Requests are validated the way the server validates them.** A conversation
