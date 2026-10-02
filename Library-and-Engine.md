@@ -126,9 +126,11 @@ The facade is new and deliberately small. These are known and recorded in
   has one mode, and the slot count it takes is `expertCacheSlots`. What *is* a
   knob is `EngineConfiguration.integrityPolicy`: trust the installer receipt,
   re-hash every file, or let the loader decide as it always has.
-- **Reasoning text and tool calls are not surfaced** by the facade's events. The
-  prompt event *is*: `GenerationEvent.promptProcessed` arrives once before the
-  first token, with the prompt's length and how much of it the cache held.
+- **The facade's events carry everything the orchestrator produces** —
+  `promptProcessed`, `token`, `reasoning`, `toolCall`, `finished` — and the
+  summary repeats `reasoning` and `toolCalls`. What the facade cannot do yet is
+  *ask* for tools: a request vocabulary of its own is the last open item, so a
+  `toolCall` event is expressible and unreachable until then.
 - **One generation per session, and a second one waits.** That is the contract,
   not a limitation: the engine's slot pool serialises them, the outputs both come
   back intact, and `tests/TinyTitanLib/LibraryContractTests.swift` pins it along

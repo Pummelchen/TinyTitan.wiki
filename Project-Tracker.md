@@ -11,8 +11,7 @@ page is the queue, not the history. The table follows
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-043 | Reasoning text and tool calls are dropped by the facade | Improvement | Library API | M | Open | here | Carry both on the event and summary types; `ServerCompletion` already has them, so this is plumbing rather than new inference |
-| TT-046 | A local caller is validated by the server's wire rules | Improvement | Library API | M | Open | here | Give the facade a request vocabulary of its own; the OpenAI rules (message and stop-string caps, a `tool` role needing a tool-call id) belong to the server |
+| TT-046 | A local caller is validated by the server's wire rules | Improvement | Library API | M | Open | here | Give the facade a request vocabulary of its own; the OpenAI rules (message and stop-string caps, a `tool` role needing a tool-call id) belong to the server. This is also what would let a caller *offer* tools, and so make the `toolCall` event reachable |
 
 The toolchain rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is
 supported**. It is stated in `AGENTS.md` and carried by the README, the wiki and
