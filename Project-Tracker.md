@@ -11,11 +11,13 @@ page is the queue, not the history. The table follows
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-046 | A local caller is validated by the server's wire rules | Improvement | Library API | M | Open | here | Give the facade a request vocabulary of its own; the OpenAI rules (message and stop-string caps, a `tool` role needing a tool-call id) belong to the server. This is also what would let a caller *offer* tools, and so make the `toolCall` event reachable |
 
-The toolchain rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is
-supported**. It is stated in `AGENTS.md` and carried by the README, the wiki and
-the release process. One consequence is worth recording here because it closed a
-planned stage: the shipped `.swiftmodule` is not stable across toolchains, and
-does not need to be, so the XCFramework was never a fix for a promise this
-project makes.
+Empty is a healthy state — the standard says so, and this is the first time it
+has been true since the library split began. What closed last: a local caller is
+no longer judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
+facade, `.wire` for HTTP), which is what `TT-046` was really about. The toolchain
+rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is supported** —
+stated in `AGENTS.md` and carried by the README, the wiki and the release
+process. One consequence is worth recording here because it closed a planned
+stage: the shipped `.swiftmodule` is not stable across toolchains, and does not
+need to be, so the XCFramework was never a fix for a promise this project makes.

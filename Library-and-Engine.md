@@ -128,9 +128,13 @@ The facade is new and deliberately small. These are known and recorded in
   re-hash every file, or let the loader decide as it always has.
 - **The facade's events carry everything the orchestrator produces** —
   `promptProcessed`, `token`, `reasoning`, `toolCall`, `finished` — and the
-  summary repeats `reasoning` and `toolCalls`. What the facade cannot do yet is
-  *ask* for tools: a request vocabulary of its own is the last open item, so a
-  `toolCall` event is expressible and unreachable until then.
+  summary repeats `reasoning` and `toolCalls`. What it cannot do yet is *ask* for
+  tools: there is no `tools` field on a request, so a `toolCall` event is
+  expressible and unreachable until someone wants one.
+- **A local caller is not held to OpenAI's limits.** The wire's caps — four stop
+  strings, a thousand messages — apply to what arrives over HTTP; a caller inside
+  the process passes its own, and the structural rules (a message needs content,
+  an unknown role is refused) apply to everyone.
 - **One generation per session, and a second one waits.** That is the contract,
   not a limitation: the engine's slot pool serialises them, the outputs both come
   back intact, and `tests/TinyTitanLib/LibraryContractTests.swift` pins it along
