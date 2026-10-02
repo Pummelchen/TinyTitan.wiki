@@ -65,7 +65,13 @@ Every release carries the library as binaries too, in a second archive beside
 the engine's: `tinytitan-lib-<version>-macos-arm64.tar.gz`. It holds
 `libTinyTitanLib.a`, `libTinyTitanLib.dylib`, the Swift module **and every
 module it imports**, the generated module maps, the resource bundle, the
-licences and a `README-library.txt` with these commands.
+licences, a `README-library.txt` with these commands, and `demo/` — two terminal
+apps built from one source, one per link form, so there is a working example to
+read and run:
+
+```bash
+cd demo && ./build-static.sh && ./tinytitan-demo-static --model <install>
+```
 
 ```bash
 ./make-flags.sh          # names the module maps of this directory
