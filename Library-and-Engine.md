@@ -5,7 +5,8 @@
 TinyTitan ships **two products on one branch**. They are deliberately separate,
 and they are separate the same way the two DeepSeek Harness bundles are separate
 under `plugins/`: one repository, one release tag, one CI, and products with
-different surfaces.
+different surfaces. `docs/plan-embedded-library.md` is the design record;
+`docs/repository-layout.md` maps the targets.
 
 | Product | What you do with it |
 | --- | --- |
@@ -59,8 +60,9 @@ statically from deep inside the engine; the most recently created `Engine` sets
 it.
 
 **Try it without writing anything.** `examples/embedded` in the source repository
-is a consumer package with its own `Package.swift`; `tools/embedded-dependency-check.sh`
-builds it and, on a machine with an install, streams tokens from it.
+is a consumer package with its own `Package.swift` that builds against the
+released tag; `tools/embedded-dependency-check.sh` builds it and, on a machine
+with an install, streams tokens from it, so the dependency cannot rot silently.
 
 > [!NOTE]
 > The library needs **Apple Silicon, macOS 26 or later, and Xcode 27 with Swift
@@ -106,12 +108,14 @@ toolchain is supported.
 ## The engine
 
 The engine is what the [Getting Started](Getting-Started) guide installs: the
-`tinytitan` command, the CLI, the repacker, and the loopback server described in
-[Local Server and API](OpenAI-Compatible-Server). It is the product for running a
-model on this Mac; the library is the product for building your own front end on
-it. Both front ends generate **through** the library — the CLI's output is
-byte-identical to what it produced before the move — so there is one generation
-path to maintain, not two.
+`tinytitan` command, the CLI, the repacker, the benchmark driver, and the
+loopback server described in [Local Server and API](OpenAI-Compatible-Server). It
+is the product for running a model on this Mac; the library is the product for
+building your own front end on it. Both front ends generate **through** the
+library — the CLI's output is byte-identical to what it produced before the move,
+checked against saved baselines — so there is one generation path to maintain,
+not two. Neither product downloads weights, and neither is a network service —
+the server binds `127.0.0.1` only.
 
 ## What the library does not do yet
 

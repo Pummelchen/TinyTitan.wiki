@@ -2,7 +2,7 @@
 
 # Getting Started
 
-*Last verified: 2026-10-01 — the renamed flag re-run: `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` (Verified 7 files; the legacy `GTURBO` manifest is accepted, and the runtime loaded the same install). Everything else below: 2026-09-28 — the clean-clone build (`git clone` + `swift build -c release`), `tools/install_models.sh` and its `--help`, `tools/install_tinytitan.sh --help`, `memory_pressure -Q`, the `pgrep` process check, and `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` ("Verified 7 files"). The model downloads and the MTP sidecar were not run in this pass: they fetch 19.5–220 GB each, and step 4's command is shown with the Ornith 8-bit path this checkout does not have installed.*
+*Last verified: 2026-10-01 — the renamed flag re-run: `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` (Verified 7 files; the legacy `GTURBO` manifest is accepted, and the runtime loaded the same install). Everything else below: 2026-09-28 on macOS 27.0 / Swift 6.4 / arm64 (Apple M3, 24 GB) — the clean-clone build (`git clone` + `swift build -c release`), `tools/install_models.sh` and its `--help`, the three-command loop on [Home](Home) (the CLI command with `--model models/qwen3.5_4B_4Bit`, plus `TinyTitanCLI --help`), `tools/install_tinytitan.sh --help`, `tools/server_launcher.sh --help` and `--client server --model qwen35-4b --bits 4 --port 8084`, `TinyTitanServer --help`, `tools/dsh_route.sh` (the print form), `memory_pressure -Q`, the `pgrep` process check, `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` ("Verified 7 files"), and the server workflow in [Cookbook](Cookbook). The model downloads and the MTP sidecar were not run in this pass: they fetch 19.5–220 GB each, and step 4's command is shown with the Ornith 8-bit path this checkout does not have installed. The *full* one-command installer was not run either — it calls the GitHub releases API and writes to `~/.tinytitan` and `~/.local/bin` — nor was a `--client codex|zed|…` launch, which rewrites that client's own provider config.*
 
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct
@@ -14,7 +14,8 @@ its lower storage use and higher raw decode speed matter more than that result.
 > checks the Mac, downloads the published `arm64` executables and verifies their
 > published checksum, offers to download a model, and installs a `tinytitan`
 > command that starts the server — then offers to start it, so you finish with
-> the base URL a client points at. It needs no Xcode, Homebrew, git or Node. With
+> the base URL a client points at. It needs no Xcode, Homebrew, git, Node or
+> Python. With
 > `--web` it also sets up the browser chat window (see
 > [step 5](#5-choose-an-interface)). From a clone:
 >

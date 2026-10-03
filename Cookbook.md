@@ -334,7 +334,7 @@ curl --silent http://127.0.0.1:8080/v1/chat/completions \
 
 Thinking and effort switch per request in both directions; a switch re-prefills,
 because the prompt renders differently. See
-[Runtime Controls](Runtime-Controls#mid-session-switches).
+[Runtime Controls](Runtime-Controls#switching-mid-session).
 
 ## Run a dense model on the CPU
 

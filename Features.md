@@ -10,13 +10,14 @@ models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 | Area | What TinyTitan provides |
 | --- | --- |
 | Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit and 8-bit Qwen3.8-Flash-Next 125B-A6B and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
-| Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads |
-| Performance | Tiled three-stage GPU Top-K sampling; Neural Engine prefill on by default, 2.31× on a 6,103-token prompt (1.13–1.68× at ~4,300 tokens), falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
+| Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency |
+| Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads; the resident expert cache is sized per family from the model's own expert stride and clamped to **a third of physical memory**, so a smaller Mac is not handed a budget tuned on a larger one |
+| Performance | Tiled three-stage GPU Top-K sampling, cutting per-token sampling cost from 15.5 ms to 1.4 ms with a token-for-token identical stream; Neural Engine prefill on by default, running from a one-time exported Core ML sidecar, 2.31× on a 6,103-token prompt (1.13–1.68× at ~4,300 tokens), roughly halving long-prompt time to first token while short prompts and decode are untouched, falling back to the GPU when no sidecar is present; per-family expert-cache sizing and speculative expert prefetch |
 | Interfaces | Command-line generation, installer/verifier, and a loopback OpenAI-compatible server |
 | Context | Native 262K or optional 512K/1M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
 | Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and a thinking switch that is off/on everywhere and off/low/medium/xhigh on Qwen3.8-Flash-Next |
 | Prompt reuse | Exact live and multi-prefix state reuse, with an optional private SSD cache |
-| API | Chat Completions and Responses APIs, JSON/SSE streaming, and function-tool calls |
+| API | Chat Completions and Responses APIs (plus Anthropic Messages), JSON/SSE streaming, function-tool calls, and enforced structured output: `response_format`, `text.format` and `output_config.format` compile to a byte-level grammar that masks the sampler on both engines |
 | Coding clients | Launch helpers for Codex, Claude Code, Qwen Code, OpenCode and Zed; a chat-only fast alias reduces agent-prompt prefill |
 | Residency | Optional lazy model loading, idle unload, and manual unload |
 

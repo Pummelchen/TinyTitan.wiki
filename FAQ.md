@@ -141,5 +141,27 @@ native MTP layer can be prepared as an experimental sidecar, but measured M3
 decode did not improve, so MTP is disabled by default. Qwen 3.6 remains
 available.
 
+## What does `error: model directory not found: <path>` mean?
+
+`--model` named a path that is not a directory. Check the spelling against
+`tools/install_models.sh`, which prints the installed directory names.
+
+## What does `error: installed tokenizer is missing chat_template.jinja` mean?
+
+The directory exists but is not a complete install; reinstall that model.
+
 For installation problems, return to [Getting Started](Getting-Started). For
 server setup, use [Local Server](OpenAI-Compatible-Server).
+
+## Getting help
+
+- **Bugs and feature requests:** [GitHub Issues](https://github.com/Pummelchen/TinyTitan/issues).
+  The issue templates ask for the exact command, its output and your hardware.
+  A model run that fails for any other reason reports the command, hardware, RAM,
+  macOS and Swift version alongside the error; include the whole message.
+- **Questions and how-to:** the wiki — [Getting Started](Getting-Started), the
+  [Cookbook](Cookbook) and this FAQ.
+- **Security:** do not open a public issue; see
+  [SECURITY.md](https://github.com/Pummelchen/TinyTitan/blob/main/SECURITY.md).
+- **Contributing:** [CONTRIBUTING.md](https://github.com/Pummelchen/TinyTitan/blob/main/CONTRIBUTING.md)
+  and [AGENTS.md](https://github.com/Pummelchen/TinyTitan/blob/main/AGENTS.md).

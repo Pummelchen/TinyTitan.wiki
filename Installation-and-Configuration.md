@@ -21,8 +21,9 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/mai
 
 Use that form, **not** `curl … | bash`: a pipe makes the script's stdin the pipe,
 so it cannot ask anything and silently takes the default at every step —
-including "no model". From a clone, `bash tools/install_tinytitan.sh` does the
-same and never needs `chmod +x`.
+including "no model". From a clone or an unzipped download,
+`bash tools/install_tinytitan.sh` does the same and never needs `chmod +x`;
+`--help` lists the flags.
 
 | Flag | Does |
 | --- | --- |
@@ -38,7 +39,8 @@ same and never needs `chmod +x`.
 It needs no Homebrew, Xcode, git, Node or Python, and it never deletes a model.
 Everything it creates lives under `~/.tinytitan` and `~/.local/bin`, so removing
 those two directories removes the install. Re-running it is safe: it replaces the
-engine and tools in place and keeps the models.
+engine and tools in place, keeps the models, and updates what is already
+installed instead of fetching it twice.
 
 **From source** — for contributors and for machines you build yourself:
 
@@ -49,8 +51,9 @@ swift build -c release
 ```
 
 Needs **Xcode 27 with Swift 6.4** — the only supported toolchain — on an arm64
-Mac with macOS 26 or later. Products land in `.build/release`; add
-`--product TinyTitanServer` to build only the server.
+Mac with macOS 26 or later. It builds every product; products land in
+`.build/release`, and `--product TinyTitanServer` or `--product TinyTitanCLI`
+builds only that one.
 
 ## Install a model
 
@@ -61,7 +64,7 @@ tools/install_models.sh qwen35-4b           # one width
 tools/install_models.sh katcoder both       # 4-bit and 8-bit from ONE download
 tools/install_models.sh --all-4bit          # every 4-bit model
 tools/install_models.sh clean               # drop staging that cannot be reused
-tools/install_models.sh --help              # every key, its source and disk size
+tools/install_models.sh --help              # every key, its source, disk size and environment variables
 ```
 
 | Model | Keys | Notes |

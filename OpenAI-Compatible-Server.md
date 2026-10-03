@@ -3,8 +3,9 @@
 # Local Server and API
 
 `TinyTitanServer` serves the installed models to local clients over three
-API surfaces at once: OpenAI Chat Completions, the OpenAI Responses API and the
-Anthropic Messages API.
+API surfaces at once: OpenAI Chat Completions, the OpenAI Responses API (stored
+responses, `previous_response_id`, the full event grammar) and the
+Anthropic Messages API (`/v1/messages`, `count_tokens`, streaming).
 
 > [!CAUTION]
 > The server binds to `127.0.0.1` only, and it has no authentication or TLS. Keep
