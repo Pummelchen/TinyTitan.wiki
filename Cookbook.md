@@ -8,6 +8,10 @@ checked, the release build exists, and at least one model is installed. Every
 command here uses `models/qwen3.5_4B_4Bit`; substitute any directory
 `tools/install_models.sh` prints as `installed`.
 
+The recipes are independent, but three of them in order are one complete round
+trip — [Start the API and call it](#start-the-api-and-call-it), [Ask for
+JSON](#ask-for-json), and stopping the server when you are done.
+
 > [!TIP]
 > **One model process at a time.** Before any run below, this should print
 > nothing:
@@ -144,6 +148,11 @@ curl --silent http://127.0.0.1:8083/health
 curl --silent http://127.0.0.1:8083/v1/models
 ```
 
+```text
+{"status":"ok"}
+{"object":"list","data":[{"id":"qwen3.5-4b_4-Bit", ...}, {"id":"qwen3.5-4b_4-Bit-fast", ...}]}
+```
+
 ```bash
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
@@ -170,6 +179,10 @@ directory's own name; a **catalogue** server (`--models-dir`, which
 alternatives for the dense models. The server is loopback-only and has no
 authentication — never proxy or expose it. [Local Server and
 API](OpenAI-Compatible-Server) has the full endpoint reference.
+
+**Stop it with `Ctrl-C`** in the terminal it runs in, or `pgrep -fl
+TinyTitanServer` to find it first — and then read [Ask for JSON](#ask-for-json)
+for the rest of the round trip.
 
 ## Stream the answer as it is written
 
@@ -203,6 +216,10 @@ curl --silent http://127.0.0.1:8083/v1/chat/completions \
        "messages": [{"role": "user", "content": "The colour red, as JSON."}],
        "response_format": {"type": "json_object"},
        "max_completion_tokens": 32}'
+```
+
+```json
+{"choices":[{"message":{"content":"{\n\"The colour\": \"red\"\n}"}}]}
 ```
 
 A named shape, which the server compiles into a grammar that masks the sampler —
