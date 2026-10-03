@@ -128,9 +128,12 @@ The facade is new and deliberately small. These are known and recorded in
   re-hash every file, or let the loader decide as it always has.
 - **The facade's events carry everything the orchestrator produces** —
   `promptProcessed`, `token`, `reasoning`, `toolCall`, `finished` — and the
-  summary repeats `reasoning` and `toolCalls`. What it cannot do yet is *ask* for
-  tools: there is no `tools` field on a request, so a `toolCall` event is
-  expressible and unreachable until someone wants one.
+  summary repeats `reasoning` and `toolCalls`.
+- **Tools are part of the loop, both directions.** Pass `tools:` to `respond`
+  with each schema as JSON text, read the model's `toolCall` events, then replay
+  the assistant turn that asked (with its `toolCalls`) plus a `tool` message
+  carrying the result and its `toolCallID`. A tool result that names no open call
+  is refused, which is why the assistant turn has to go back in too.
 - **A local caller is not held to OpenAI's limits.** The wire's caps — four stop
   strings, a thousand messages — apply to what arrives over HTTP; a caller inside
   the process passes its own, and the structural rules (a message needs content,
