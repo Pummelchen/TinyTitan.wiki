@@ -9,6 +9,31 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.16 — the engine is a library
+
+**Released 2026-10-03.** The prebuilt binaries, the library archive and their
+checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.16).
+
+- **`TinyTitanLib` is a supported Swift package** you embed in your own program:
+  an `Engine` and a `Session` over the same kernels, format reader and sampler
+  the engine uses — streaming, cancellation, `unload()` and tools, with no
+  subprocess and no HTTP. `examples/embedded` is a consumer you can read.
+- **Every release now ships the library as binaries too**: `libTinyTitanLib.a`,
+  `libTinyTitanLib.dylib`, the module set and its module maps, the Metal shader
+  sources, and two demo apps — one per link form — for a consumer that cannot or
+  will not build from source.
+- **Tools work in both directions**: offer them with `respond(tools:)`, read the
+  model's calls as events, and close the loop by replaying the turn that asked
+  plus the tool's result.
+- **Building needs Xcode 27 with Swift 6.4 — exactly.** Nothing else is tested,
+  and the installer now says so rather than accepting a newer Swift silently.
+- **CLI fixes**: dense Qwen 3.5 prefills in 4,096-token chunks again (which also
+  puts it back on the ANE), a fifth `--stop` string works again, and `--quiet`
+  silences the library's own lines as well.
+- **No engine output changed**: the seven installed golden baselines are
+  byte-identical, and the CLI matches its pre-5.16 output byte for byte.
+
 ## 5.15 — the model format is renamed `.ssdai`
 
 **Released 2026-10-02.** The prebuilt binaries and their checksum are on the
