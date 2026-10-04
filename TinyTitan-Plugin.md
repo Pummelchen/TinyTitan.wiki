@@ -141,9 +141,50 @@ knowing:
 | `setDefaultWhenUnset` | `true` | select that preset only while your profile has selected none |
 | `compactionHeadroomTokens` | unset (the harness's `65536`) | the compaction trigger's headroom. The engine compacts at `min(window × ratio, window − maxTokens − headroom)`; the stock 65,536 holds the trigger near 62% of a 262,144 window, and on a window below roughly `cap + 65,536` it leaves no pressure budget and compaction never runs. Set `0` to let the ratio govern, or the cap's quarter as a guard |
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
+| `autoGoal` | `false` | arm a goal from every direct human prompt, so the session keeps working until the model completes it — the `/goal <prompt>` behaviour without typing `/goal` |
+| `autoGoalRounds` | `12` | the round cap an auto-created goal gets. Much smaller than the goal service's own `256`, which `/goal` keeps for work you deliberately mark as long-running |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in
 `plugins/dsh-tinytitan/README.md`.
+
+## Keep going without `/goal`
+
+The harness continues an active **goal** by itself: one objective per session,
+another round queued whenever the agent goes idle, until the model completes or
+blocks it. Normally you start one with `/goal <objective>` — or the model decides
+a request is goal-shaped.
+
+With `autoGoal: true`, an ordinary prompt starts one too: the message becomes the
+objective and the plugin creates and arms the goal exactly as `/goal` would.
+Everything after that is the harness's own machinery — the plugin schedules no
+rounds and judges no completion — so the round cap, the blocking policy and the
+arming rules after a resume or fork all still apply. A prompt that arrives while
+an unfinished goal exists is left alone, so a follow-up steers the work already
+under way; subagent sessions are ignored.
+
+```yaml
+- id: dsh-tinytitan
+  config:
+    autoGoal: true
+    autoGoalRounds: 12 # default; `/goal` keeps the harness's 256
+```
+
+Two things to know before switching it on:
+
+- **Every** manual prompt becomes a goal, including a question you meant as a
+  chat turn. The model is told to continue until it judges the goal complete, so
+  it answers and then completes it; a model that instead keeps working spends
+  rounds from the cap above.
+- Completion needs the goal tool mounted, which the shipped `standard`
+  composition does — the `tinytitan` preset inherits that list. A harness
+  composed without goals leaves the switch a no-op with one log line, and boot is
+  unchanged either way.
+
+Verified on a real harness on 2026-10-04 (DSH 0.2.0-rc.2, a local Qwen 3.5 4B):
+one manual prompt wrote a `goal/change` **create** carrying that prompt as its
+objective, the harness's driver then queued **goal round 1** (a `<goal_round>`
+message with `source.kind: "goal"`), and the model's `update_goal` completed it —
+the run exited 0 without further input.
 
 ## See also
 
