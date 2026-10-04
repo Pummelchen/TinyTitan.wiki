@@ -131,6 +131,11 @@ Every field is optional. Six of them read the environment as a fallback — `por
 `TINYTITAN_MODELS_DIR` and `DSH_HOME`; the switches below do not. The ones worth
 knowing:
 
+The three switches that start work nobody asked for — `autoGoal`, `autonomy` and
+`handoff` — are written out as `false` in the shipped `cordis.patch.yml` row.
+Each changes what every prompt in a profile means, so a profile opts in by naming
+the field with `true`; installing the plugin never does it for you.
+
 | Field | Default | Meaning |
 |---|---|---|
 | `port` | `TINYTITAN_PORT`, else `8080` | the port the server serves on |
