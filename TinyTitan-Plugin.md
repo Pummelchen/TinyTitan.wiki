@@ -253,6 +253,15 @@ objective and never run a round); and the child is held while its goal keeps
 working, then released **leaf first** once it stops — disposing a parent disposes
 its subagent children, so a chain has to unwind from its end.
 
+The budget is the normal path, and the session's own token limit is the fallback.
+One turn can jump straight past the window and end on `max-tokens`; the round
+driver disarms the goal for that event, which would leave no next turn to hand
+off from. The driver therefore watches `turn/end`: when the wall was a *context*
+wall (the reported prompt tokens reached the budget, not just the output cap) and
+a hop is still available, it re-arms the goal so the next turn hands the objective
+on. Each goal gets at most two such re-arms, so a chain that cannot start cannot
+loop on the wall.
+
 Two limits: the successor is a **child** session, not a successor root session —
 it works autonomously through the same goal driver, but it is not a chat you
 steer — and nothing is unbounded. `handoffHops` caps one goal's chain, a zero
@@ -273,10 +282,14 @@ driven from inside the booted process — `dsh headless` exits with its one agen
 and would kill a handoff child mid-turn: hop 1/2 came from the prompt's second
 turn, hop 2/2 from the child's own next turn, the next trigger logged "reached 2
 hops" with no third child, and every child was released once its goal stopped —
-three sessions, no hang. The 20-case unit matrix and the two defects the live run
-found (a one-shot run must not be released at settlement; a parent's disposal
-cascades into its child) are recorded in `test/handoff.test.js` and the plugin's
-own README.
+three sessions, no hang. The wall path was verified separately and
+deterministically by running that profile with the route's `maxTokens` at 8, so
+every turn ends on `max-tokens`: "hit its token wall ... re-armed the goal", then
+hop 1/2; the child hit the same wall and produced hop 2/2; the next wall logged
+"no hop is available (hops)" and stopped. The 25-case unit matrix and the two
+defects the live runs found (a one-shot run must not be released at settlement; a
+parent's disposal cascades into its child) are recorded in `test/handoff.test.js`
+and the plugin's own README.
 
 ## See also
 
