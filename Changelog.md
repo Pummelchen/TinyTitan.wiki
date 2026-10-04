@@ -9,6 +9,27 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.17 — the katcoder install works again
+
+**Released 2026-10-04.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.17).
+
+- **`tools/install_models.sh katcoder` and `katcoder both` install again.** Every
+  fresh conversion since 5.4 stopped at the first routed expert with
+  `duplicate source tensor …`, because the converter's guard against a repeated
+  tensor was keyed on the tensor's name and not on the width it was being
+  written at (issue #19). Installs already under `models/` were never affected.
+- **An interrupted conversion stops when you stop it.** Ctrl-C, a `pkill` or a
+  dying parent now ends the download in under a second, with no orphan `curl`
+  and no crash report; before, the fetcher threads outlived the process and
+  macOS recorded an abort. Nothing is lost either way — a stopped download
+  resumes from the shards already on disk.
+- **The user documentation lives in the wiki.** The README is the front page:
+  what the repository delivers, one worked example, the benchmark table, the
+  supported models and the links. The guides — getting started, cookbook,
+  installation and configuration, runtime controls, the server protocol, FAQ —
+  are wiki pages.
+
 ## 5.16 — the engine is a library
 
 **Released 2026-10-03.** The prebuilt binaries, the library archive and their
