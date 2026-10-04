@@ -148,8 +148,8 @@ knowing:
 | `autonomySuppressQuestions` | `false` | also remove the `ask_user_question` tool, so the model cannot ask. Off by default: plan mode's own instructions use that tool |
 | `handoff` | `false` | continue an unfinished objective in a fresh child context before the session's window fills, so a task survives its own context limit |
 | `handoffHops` | `3` | how many times one goal may be handed on before the chain stops and is left to you |
-| `handoffAtTokens` | unset (auto: half the routed model's window — `131072` on 256K, `524288` on 1M) | the prompt-token count at which the next turn hands the objective on. A positive integer pins one number; unset follows the context window the LLM route declares, which keeps the hop below compaction on every window size |
-| `handoffWindowRatio` | `0.5` | the fraction of that window the auto budget uses. Above ~0.62 compaction continues the session in place instead, so the handoff may never fire |
+| `handoffAtTokens` | unset (auto: 60% of the routed model's window, held 128K above its end — `131072` on 256K, `600000` on a 1,000,000-token route, `629145` on 1M) | the prompt-token count at which the next turn hands the objective on. A positive integer pins one number; unset follows the context window the LLM route declares, which keeps the hop below compaction on every window size |
+| `handoffWindowRatio` | `0.6` | the fraction of that window the auto budget may use. The compaction trigger is a different fraction per shape (~0.625 of a 256K window, 0.8 of a 1M one), so a ratio has to clear the narrowest shape; above that, compaction continues the session in place and the handoff mostly only fires on the `max-tokens` wall |
 | `handoffMaxChildren` | `8` | how many handoff children may be alive at once in the process, ancestors included; has to sit above `handoffHops` |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in
@@ -254,14 +254,19 @@ objective and never run a round); and the child is held while its goal keeps
 working, then released **leaf first** once it stops — disposing a parent disposes
 its subagent children, so a chain has to unwind from its end.
 
-**Where the budget comes from.** Unset, it is half of the context window the
-routed model declares — `131072` on a 256K route, `524288` on 1M — because "still
-has room" is a fraction of the route, not a constant. Both sit below the
-harness's compaction trigger (≈163,840 on 256K, ≈838,860 on 1M), so the handoff
-wins the race; a route whose window the adapter cannot report falls back to
-`120000`. Set `handoffAtTokens` to pin one number, or move `handoffWindowRatio`
-(e.g. `0.75` for fewer, later hops) — above ~0.62 compaction acts first and the
-handoff mostly only fires on the `max-tokens` wall.
+**Where the budget comes from.** Unset, it is the smaller of `handoffWindowRatio`
+(0.6) of the context window the routed model declares and the window minus a
+128K reserve — `131072` on a 256K route (the reserve binds), `600000` on a
+1,000,000-token route and `629145` on a 1,048,576-token one (the ratio binds).
+The ratio is what a live 1M route was pinned to by hand after measuring its
+sessions at ~400,000 prompt tokens with compaction at ~800,000; the reserve is
+the second bound, and it keeps the hop a full output turn below the harness's
+compaction trigger (≈163,840 on 256K, ≈800,000 on a 1M route) — that trigger is a
+different fraction per shape, so a step that crosses the budget must not be able
+to outrun it before the next turn opens. A route whose window the adapter cannot
+report — and a window too small to hold the reserve — falls back to `120000`. Set
+`handoffAtTokens` to pin one number, or move `handoffWindowRatio` (e.g. `0.75`
+for fewer, later hops where the reserve has room).
 
 The budget is the normal path, and the session's own token limit is the fallback.
 One turn can jump straight past the window and end on `max-tokens`; the round
@@ -285,8 +290,8 @@ above 0 and at most 1 (a zero budget would hand off at the very first turn), and
     autoGoal: true
     handoff: true
     handoffHops: 3
-    # unset follows the route: 131072 on a 256K window, 524288 on 1M
-    handoffWindowRatio: 0.5
+    # unset follows the route: 131072 on a 256K window, 600000 on a 1M one
+    handoffWindowRatio: 0.6
 ```
 
 Verified live on DSH 0.2.0-rc.2 with a local Qwen 3.5 4B in a scratch profile
