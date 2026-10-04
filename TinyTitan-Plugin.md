@@ -180,11 +180,20 @@ Two things to know before switching it on:
   composed without goals leaves the switch a no-op with one log line, and boot is
   unchanged either way.
 
-Verified on a real harness on 2026-10-04 (DSH 0.2.0-rc.2, a local Qwen 3.5 4B):
-one manual prompt wrote a `goal/change` **create** carrying that prompt as its
-objective, the harness's driver then queued **goal round 1** (a `<goal_round>`
-message with `source.kind: "goal"`), and the model's `update_goal` completed it —
-the run exited 0 without further input.
+Verified on a real harness on 2026-10-04 (DSH 0.2.0-rc.2, a local Qwen 3.5 4B),
+in a scratch home carrying the plugin, driven by `dsh headless --json`:
+
+- **off** — a prompt completed its turn with no `goal/change` in the session log
+  and no rounds. The control.
+- **on, cap 3** — the prompt wrote a `goal/change` **create** carrying it as the
+  objective and cap 3; its own turn completed; then with no further input the
+  driver queued **goal round 1** (a `<goal_round>` message with `source.kind:
+  "goal"`) and the model's `update_goal` completed it. Exit 0.
+- **on, same session, second prompt** — a second create and complete, each with
+  its own objective.
+
+Not exercised live: the round-limit block, because the model finished in round 1
+both times; the cap does reach the goal, and the blocking is the driver's policy.
 
 ## See also
 
