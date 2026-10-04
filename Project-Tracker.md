@@ -11,9 +11,9 @@ page is the queue, not the history. The table follows
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| TT-048 | Re-verify a fresh KAT-Coder-V2.5-Dev install, both widths | Chore | Converter | M | Open | here | Run `tools/install_models.sh katcoder both` to completion, then walk `docs/adding-a-model.md` §4 (continuations, golden, receipt, catalog, measured row). The install-path bug is fixed in `025dacb` and the failure point is verified on the real checkpoint (2,075 per-expert tensors, both widths, fused `[256, …]` stacks); the rest of the ~69 GB fetch and both repacks remain. Evidence: issue #19. |
 
-Empty is a healthy state — the standard says so, and this is the first time it
-has been true since the library split began. What closed last: a local caller is
+One row is open. What closed last: a local caller is
 no longer judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
 facade, `.wire` for HTTP), which is what `TT-046` was really about. The toolchain
 rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is supported** —

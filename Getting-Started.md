@@ -69,11 +69,26 @@ the only supported toolchain.
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
 | Qwen-AgentWorld 4-bit | about 20 GB | Supported: tuned for agentic tool use |
 | Qwen-AgentWorld 8-bit | about 41 GB | Supported, slower |
-| KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Supported: Kwaipilot's Qwen 3.6 fine-tune for agentic coding; verified on the real install |
+| KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Supported: Kwaipilot's Qwen 3.6 fine-tune for agentic coding; measured on a real install |
 | KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Supported; same answers, slower |
 | Qwen 3.5 2B / 4B / 9B | about 2.2–11.0 GB | 4-bit and 8-bit; GPU by default, CPU on request |
 | Qwen3.8-Flash-Next 4-bit | about 162 GB | Supported: the largest model, and the most disk |
 | Qwen3.8-Flash-Next 8-bit | about 220 GB | Supported, slower |
+
+> [!NOTE]
+> **The `katcoder` install command was broken in 5.4–5.16** (issue #19). A
+> converter guard keyed its duplicate-tensor check on the tensor name instead of
+> name + width, so a fresh conversion stopped at the first routed expert with
+> `duplicate source tensor model.language_model.layers.N.mlp.experts.0.down_proj.weight`.
+> It is fixed on `main` (`025dacb`) and ships in the next release, and the
+> conversion now builds both widths from the real checkpoint; a full `both`
+> install is being re-verified (tracker **TT-048**). Installs already under
+> `models/` are unaffected — the bug was in conversion, not in the runtime.
+> **On a 5.4–5.16 build there is no installer workaround**; convert one width at
+> a time instead, then repack:
+> `python3 tools/prepare_agentworld.py --model katcoder --bits 4 --output .build/katcoder-affine --work .build/katcoder-shards`
+> followed by
+> `TinyTitanRepack --input-snapshot .build/katcoder-affine --model-id kat-coder-v2.5 --output models/kat-coder-v2.5_35B_A3B_4Bit`.
 
 > [!NOTE]
 > The dense Qwen 3.5 **2B** is a light worker, not a small agent: it is the right
