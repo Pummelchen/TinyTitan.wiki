@@ -146,6 +146,10 @@ knowing:
 | `autonomy` | `false` | the preset half of "work it until it is done": append the autonomy policy to the preset's `persona` (never ask what you can decide; choose the best technical solution; keep going until solved, tested and verified with the evidence shown) and enable the fresh-agent `ralph` loop |
 | `autonomyRounds` | `64` | the `maxRounds` the enabled `ralph` row carries; the harness enforces its own ceiling on a call override |
 | `autonomySuppressQuestions` | `false` | also remove the `ask_user_question` tool, so the model cannot ask. Off by default: plan mode's own instructions use that tool |
+| `handoff` | `false` | continue an unfinished objective in a fresh child context before the session's window fills, so a task survives its own context limit |
+| `handoffHops` | `3` | how many times one goal may be handed on before the chain stops and is left to you |
+| `handoffAtTokens` | `120000` | the prompt-token count at which the next turn hands the objective on. Must be positive; the default sits below this preset's compaction trigger |
+| `handoffMaxChildren` | `8` | how many handoff children may be alive at once in the process, ancestors included; has to sit above `handoffHops` |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in
 `plugins/dsh-tinytitan/README.md`.
@@ -230,6 +234,49 @@ root sessions you can steer (the recap across rounds is the bounded report plus
 the workspace, not your conversation), and nothing here is unbounded — ralph
 stops at `maxRounds`, a goal stops at `autoGoalRounds`, a `max-tokens` turn still
 disarms a goal, and provider errors, quota and disk are real ceilings.
+
+## Handoff: continue past the context wall
+
+`autoGoal` and `autonomy` both keep working in the same session, and a session
+has a window. `handoff: true` moves an unfinished objective into a fresh child
+context *before* that window fills.
+
+At the start of a turn — the one moment a plugin may start a subagent, because
+the turn's agent loop is active — the driver reads the previous step's prompt
+tokens. If they reached `handoffAtTokens` and the session's goal is active and
+armed, one hop happens: a `fork` child session is seeded from this one's
+completed turns and handed a prompt that leads with the objective verbatim; the
+handing-off session is disarmed, so only one context works the objective; the
+child's inherited goal is armed, because a fork seed copies the goal's events but
+not its activation (that is process-local, so the child would otherwise hold an
+objective and never run a round); and the child is held while its goal keeps
+working, then released **leaf first** once it stops — disposing a parent disposes
+its subagent children, so a chain has to unwind from its end.
+
+Two limits: the successor is a **child** session, not a successor root session —
+it works autonomously through the same goal driver, but it is not a chat you
+steer — and nothing is unbounded. `handoffHops` caps one goal's chain, a zero
+`handoffAtTokens` is refused (it hands off at the very first turn), and
+`handoffMaxChildren` caps the process.
+
+```yaml
+- id: dsh-tinytitan
+  config:
+    autoGoal: true
+    handoff: true
+    handoffHops: 3
+    handoffAtTokens: 120000
+```
+
+Verified live on DSH 0.2.0-rc.2 with a local Qwen 3.5 4B in a scratch profile
+driven from inside the booted process — `dsh headless` exits with its one agent
+and would kill a handoff child mid-turn: hop 1/2 came from the prompt's second
+turn, hop 2/2 from the child's own next turn, the next trigger logged "reached 2
+hops" with no third child, and every child was released once its goal stopped —
+three sessions, no hang. The 20-case unit matrix and the two defects the live run
+found (a one-shot run must not be released at settlement; a parent's disposal
+cascades into its child) are recorded in `test/handoff.test.js` and the plugin's
+own README.
 
 ## See also
 
