@@ -143,6 +143,9 @@ knowing:
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
 | `autoGoal` | `false` | arm a goal from every direct human prompt, so the session keeps working until the model completes it — the `/goal <prompt>` behaviour without typing `/goal` |
 | `autoGoalRounds` | `12` | the round cap an auto-created goal gets. Much smaller than the goal service's own `256`, which `/goal` keeps for work you deliberately mark as long-running |
+| `autonomy` | `false` | the preset half of "work it until it is done": append the autonomy policy to the preset's `persona` (never ask what you can decide; choose the best technical solution; keep going until solved, tested and verified with the evidence shown) and enable the fresh-agent `ralph` loop |
+| `autonomyRounds` | `64` | the `maxRounds` the enabled `ralph` row carries; the harness enforces its own ceiling on a call override |
+| `autonomySuppressQuestions` | `false` | also remove the `ask_user_question` tool, so the model cannot ask. Off by default: plan mode's own instructions use that tool |
 
 The exhaustive table, and what the plugin deliberately does *not* do, is in
 `plugins/dsh-tinytitan/README.md`.
@@ -194,6 +197,39 @@ in a scratch home carrying the plugin, driven by `dsh headless --json`:
 
 Not exercised live: the round-limit block, because the model finished in round 1
 both times; the cap does reach the goal, and the blocking is the driver's policy.
+
+## Autonomy: work it until it is done
+
+`autoGoal` keeps a session working; it cannot stop a model from politely stopping
+to ask. `autonomy: true` is the other half, and it changes three things in the
+generated `tinytitan` preset:
+
+- the `persona` row gains the policy: never ask what you can decide — choose the
+  best technical solution, state it as an assumption, and keep going; "done"
+  means the tests and gates pass and the evidence is shown; the workspace, not
+  the conversation, is the authority;
+- the shipped `tool-ralph` row, **disabled by default**, is enabled with
+  `maxRounds: autonomyRounds`. Ralph is the harness's fresh-agent loop: each round
+  is a new child agent that sees only the immutable objective, its round and cap,
+  the shared-workspace-as-authority instruction, and the previous round's bounded
+  structured report — which is what carries a task past a session's context limit;
+- `autonomySuppressQuestions: true` removes the `ask_user_question` tool, so
+  asking is impossible rather than discouraged. Off by default because plan
+  mode's instructions use it.
+
+```yaml
+- id: dsh-tinytitan
+  config:
+    autoGoal: true
+    autonomy: true
+    autonomyRounds: 64
+```
+
+Two limits worth stating: ralph's rounds are **child** sessions, not successor
+root sessions you can steer (the recap across rounds is the bounded report plus
+the workspace, not your conversation), and nothing here is unbounded — ralph
+stops at `maxRounds`, a goal stops at `autoGoalRounds`, a `max-tokens` turn still
+disarms a goal, and provider errors, quota and disk are real ceilings.
 
 ## See also
 
