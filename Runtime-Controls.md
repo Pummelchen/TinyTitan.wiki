@@ -169,7 +169,7 @@ from SSD. These controls decide how much is resident.
 | Control | Where | Default | Meaning |
 | --- | --- | --- | --- |
 | `--ram-budget <size>` | server | install profile | **Target for the whole server process**, e.g. `4G`, `8G`, `16G` |
-| `--ram <n>` | launcher | install profile | The same target in whole GB, GPU models only. Its question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or the install profile |
+| `--ram <n>` | launcher | half of physical memory (its question's default) | The same target in whole GB, GPU models only. Its question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or that half; an unattended run passes nothing and the install profile applies |
 | `--expert-cache-slots <n>` | CLI + server | derived | Cache slots per layer: 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 |
 | `--prefill-chunk <n\|auto>` | CLI + server | `4096` on supported 35B models | Prompt tokens per sweep: 32–4096, or `auto` (CLI) |
 | `TINYTITAN_PREDICTIVE_PREFETCH` | env | per family | `1`/`0` forces the one-read-a-layer predictive prefetch on or off |
@@ -180,8 +180,12 @@ from SSD. These controls decide how much is resident.
 the resident weights and a ~0.5 GB runtime reserve, then steps down the slot
 ladder to the largest cache that fits, so the process stays under the number.
 The minimum is 4G — below that the weights plus the 8-slot minimum cache are
-already ~4.7 GB — and anything over 30% of physical memory is warned about,
-because the cache is wired and cannot be paged out.
+already ~4.7 GB — and anything over **half** of physical memory is warned about,
+because the cache is wired and cannot be paged out. The launcher's question
+defaults to that half; note that an *unset* budget is clamped by the runtime to
+a third of physical memory, so the half is only reached through an explicit
+target (5.10 measured a half at 12 GiB / 64 slots on a 24 GiB Mac paging, at
+5.58 tok/s against 7.29 for the third's 40 slots).
 
 Per-family defaults, which a bare `--model` load uses:
 

@@ -305,8 +305,9 @@ The launcher starts the server and wires the chosen client's provider config to
 it, on `127.0.0.1:8080` unless you answer the port question otherwise (`--port`
 or `TINYTITAN_PORT` skips the question). Clients: `server`, `codex`, `claude`,
 `qwen`, `opencode`, `zed`. `--ram` targets the whole server process in GB;
-anything over 30% of physical memory is warned about and used anyway, and the
-default is the install's own measured profile. Every other installed model stays
+anything over half of physical memory is warned about and used anyway, and the
+question's default is that half (an unattended run leaves the budget to the
+install's own measured profile). Every other installed model stays
 reachable by name, one resident at a time.
 
 ## Use it from Python
