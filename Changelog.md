@@ -9,6 +9,29 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.18 — the launcher installs what you ask for
+
+**Released 2026-10-05.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.18).
+
+- **A model you ask for is downloaded and converted, not refused.**
+  `tools/server_launcher.sh --model katcoder --bits 4` asks once and then
+  fetches, converts and starts; `--install` answers ahead of time. A piped or
+  `--dry-run` run never downloads — it prints the `tools/install_models.sh`
+  command instead.
+- **The menu offers what you do not have yet.** Run the launcher with no
+  arguments and the models this checkout supports but does not have are listed as
+  extra rows, marked `not installed`; picking one fetches it first.
+- **Downloads, conversions and repacks report a percentage.** One line, rewritten
+  in place on a terminal (ETA included) and one line per 10% in a log or pipe;
+  `TINYTITAN_NO_PROGRESS=1` silences it. The repack draws its own copy/verify
+  percentage for the first time.
+- **The DeepSeek Harness plugin keeps a long session going.** `dsh-tinytitan`
+  gains `autoGoal`, `autonomy` and `handoff`, the last moving an unfinished
+  objective to a fresh child context when the budget is spent; the budget follows
+  the routed model's declared window. All three ship **off** and a profile opts
+  in.
+
 ## 5.17 — the katcoder install works again
 
 **Released 2026-10-04.** The prebuilt binaries and their checksums are on the

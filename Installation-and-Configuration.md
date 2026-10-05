@@ -67,6 +67,13 @@ tools/install_models.sh clean               # drop staging that cannot be reused
 tools/install_models.sh --help              # every key, its source, disk size and environment variables
 ```
 
+Downloads and conversions report a percentage while they run (one rewritten
+line on a terminal, one line per 10% in a log; `TINYTITAN_NO_PROGRESS=1` turns
+it off). The launcher can also do this for you: `tools/server_launcher.sh
+--model katcoder --bits 4` asks before fetching a model that is not on disk,
+and `--install` answers yes ahead of time. A piped or `--dry-run` launcher never
+downloads.
+
 | Model | Keys | Notes |
 | --- | --- | --- |
 | Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit`, `ornith15-mtp` | The default install is `ornith15-8bit` |

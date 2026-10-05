@@ -174,6 +174,24 @@ for one width at a time fetches that checkpoint twice. Installing a single
 width still converts both and keeps the other snapshot, so adding the second
 width later reuses it instead of downloading again.
 
+A download and its conversion each report a percentage while they run — one
+line, rewritten in place on a terminal, and one line per 10% in a log or a
+pipe (`TINYTITAN_NO_PROGRESS=1` turns it off):
+
+```
+converting  38.7/91.6 GB  42%  4/13 shards  eta 12m
+installing  12.3/38.1 GB  32%  eta 4m10s
+```
+
+**The launcher fetches a model you ask for, or that you pick.** Run it with no
+arguments and the menu lists the models you have, then the supported ones you do
+not, marked `not installed` — picking one of those downloads and converts it and
+then starts normally, so nothing about the choice differs from an installed
+model. `tools/server_launcher.sh --model katcoder --bits 4` does the same for a
+model named outright; `--install` answers the download question ahead of time. A
+piped or `--dry-run` invocation never downloads: it prints the
+`tools/install_models.sh <key>` command instead.
+
 To discard an incomplete installation:
 
 ```bash
@@ -267,6 +285,7 @@ tools/server_launcher.sh                                   # asks everything
 tools/server_launcher.sh --client server --model ornith 4   # API only
 tools/server_launcher.sh --client codex  --model ornith 4   # API + client
 tools/server_launcher.sh --web --model ornith 4             # API + browser chat
+tools/server_launcher.sh --model katcoder 4 --install       # fetch it, then start
 ```
 
 The browser window is optional and set up by `tools/dsh_local.sh`, which installs
