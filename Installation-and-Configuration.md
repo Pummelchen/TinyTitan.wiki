@@ -181,11 +181,13 @@ so older command lines keep working.
 | --- | --- | --- |
 | `TINYTITAN_MEMORY` | `1`/`on`/`true` turns the subsystem on | off |
 | `TINYTITAN_MEMORY_DIR` | Where the store lives | `~/.tinytitan/memory` for an install, `memory/` in a checkout |
-| `TINYTITAN_MEMORY_TOOLS` | `full` exposes the six `memory_*` functions to the model; `off` hides them | configuration default |
+| `TINYTITAN_MEMORY_TOOLS` | `full` exposes the six `memory_*` functions to the model; `off` hides them | `off` |
 | `TINYTITAN_MEMORY_NAMESPACE`, `TINYTITAN_MEMORY_USER`, `TINYTITAN_MEMORY_WORKSPACE` | Namespace, user and workspace the store is scoped by | `tinytitan`, the OS user, derived from `TINYTITAN_WORKSPACE_DIR` |
 | `TINYTITAN_WORKSPACE_DIR` | Launch directory; the launcher sets it to `$PWD`, which is what scopes memory per project | unset for a bare server |
 | `TINYTITAN_MEMORY_CACHE_MIB` | Cap on the in-memory cache | unset |
-| `TINYTITAN_MEMORY_RETENTION_DAYS`, `TINYTITAN_MEMORY_MAX_WORKSPACES` | Retention window and workspace cap | unset |
+| `TINYTITAN_MEMORY_RETENTION_DAYS`, `TINYTITAN_MEMORY_MAX_WORKSPACES` | Retention window and workspace cap | `30`, `100` |
+| `TINYTITAN_MEMORY_GUARD` | Stops a model-derived fact from silently superseding one the person asserted | `on` |
+| `TINYTITAN_MEMORY_CONSOLIDATION`, `TINYTITAN_MEMORY_CONSOLIDATION_IDLE_SECONDS` | The engine writing memory at session boundaries, and how long a session goes quiet first | `on`, `30` |
 
 The subsystem runs inside the server process: there is no database to install
 and nothing to start. See `docs/agent-memory.md` in the repository for the tool
