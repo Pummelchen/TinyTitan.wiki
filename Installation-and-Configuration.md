@@ -146,7 +146,7 @@ tools/server_launcher.sh --dry-run --model qwen38 --bits 4     # print, start no
 | `--mode` | `fast`, `full` | `full` | `fast` strips coding-CLI boilerplate from the prompt |
 | `--answers` | `default`, `concise` | `default` | Concise adds the shorter-answer system prompt |
 | `--thinking` | `off`, `on`, or a level the model lists | `off` | Reasoning mode |
-| `--ram` | whole GB ≥ 4 | install profile | Target for the whole server process (GPU models) |
+| `--ram` | whole GB ≥ 4 | install profile | Target for the whole server process (GPU models). The interactive question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or the install's own profile |
 | `--context` | number, `native`, `max` | `native` (262144) | Prompt plus response capacity; `--yarn` enables 524288/1048576 |
 | `--kv` | `4`, `8`, `16` | `8` | KV-cache storage precision |
 | `--yarn` | flag | off | Enable YaRN context scaling |

@@ -169,7 +169,7 @@ from SSD. These controls decide how much is resident.
 | Control | Where | Default | Meaning |
 | --- | --- | --- | --- |
 | `--ram-budget <size>` | server | install profile | **Target for the whole server process**, e.g. `4G`, `8G`, `16G` |
-| `--ram <n>` | launcher | install profile | The same target in whole GB, GPU models only |
+| `--ram <n>` | launcher | install profile | The same target in whole GB, GPU models only. Its question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or the install profile |
 | `--expert-cache-slots <n>` | CLI + server | derived | Cache slots per layer: 8, 16, 24, 32, 40, 48, 64, 96, 112, 128, 160, 192, 256 |
 | `--prefill-chunk <n\|auto>` | CLI + server | `4096` on supported 35B models | Prompt tokens per sweep: 32–4096, or `auto` (CLI) |
 | `TINYTITAN_PREDICTIVE_PREFETCH` | env | per family | `1`/`0` forces the one-read-a-layer predictive prefetch on or off |
