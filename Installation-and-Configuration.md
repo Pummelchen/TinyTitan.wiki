@@ -154,6 +154,7 @@ tools/server_launcher.sh --dry-run --model qwen38 --bits 4     # print, start no
 | `--concurrency` | power of two ≤ 256 | `1` | Generations served at once; buys fairness, not throughput, and turns the prompt cache off |
 | `--memory` | flag | off | Enable persistent agent memory for this working directory |
 | `--web` | flag | off | Also open TinyTitan's browser chat window on port 7788 |
+| `--install` | flag | off | Download and convert a model that is not on disk without asking; the question is asked when a person is there, and a pipe or `--dry-run` never downloads |
 | `--dry-run` | flag | off | Print the server command and client setup; start nothing |
 | `--prompt-cache` | `multi-prefix`, `off` | `multi-prefix` | Prompt-state reuse (256 MiB) |
 | `--mtp-model` | directory | off | Attach a native speculative draft head (GPU only) |
