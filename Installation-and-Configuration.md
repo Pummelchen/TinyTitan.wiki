@@ -115,6 +115,12 @@ requests authentication.
 Every install is built from the model's own bf16 release and quantized here
 (group-64 affine); third-party quantizations are deliberately not used.
 
+**An install's files belong to its owner.** Payload, partial and temporary files
+are created mode `0600`, and a path that is a symlink where a file is about to be
+written is refused rather than followed — following it would destroy whatever
+stands behind the link. A symlinked model *directory* (an external volume, for
+instance) still works, because the check applies to the final path component only.
+
 ## Update or remove
 
 - **Update the engine:** re-run the installer. It replaces the binaries and tools
@@ -229,6 +235,11 @@ first thing to reach for when something is slow or wrong.
 | `TINYTITAN_ANE_MEMORY_TRACE` | `1` traces the ANE runtime's arena footprint |
 | `TINYTITAN_LOGIT_TRACE` | `1` prints the top-2 logits per decode step |
 | `TINYTITAN_WATCHDOGS` | `1` enables the server's stall watchdogs |
+
+The two trace variables name a file the engine creates, so that file follows the
+same rule as an install's: mode `0600`, and a symlink standing exactly at the path
+is refused with a line on stderr rather than overwritten. Tracing is simply off in
+that case — nothing else about the run changes.
 
 ## Other tools
 
