@@ -123,6 +123,12 @@ client decides whether to run them. TinyTitan never executes a call itself.
 Feed each result back as a `role: "tool"` message to continue the loop. Use the
 base model id, not the `-fast` alias, for tool work.
 
+`parallel_tool_calls` is accepted and not enforced: the decoder emits the calls
+the model produces, so the server cannot promise them one at a time whichever
+way the field is set. The Responses endpoint echoes what it was given; Chat
+Completions has no field to echo into, so a request that asks for `true` logs
+the deviation instead.
+
 ### Thinking and reasoning per request
 
 | Surface | Field |
@@ -135,7 +141,10 @@ Thinking is off by default and may be changed between requests without a
 restart. Thoughts are returned separately from the answer — `reasoning_content`
 on the OpenAI surfaces, a `thinking` block on Messages — so a client that wanted
 one sentence is not handed a transcript. A level the model does not define is
-mapped to the nearest it does and logged; it is never a 400. See [Runtime
+mapped to the nearest it does and logged; it is never a 400.
+`reasoning_budget_tokens` (llama.cpp's per-request thinking budget) is accepted
+and not enforced: this runtime bounds thinking by the requested level, not by a
+token count, and the request logs that it did. See [Runtime
 Controls](Runtime-Controls#thinking-and-reasoning).
 
 ## Model ids
