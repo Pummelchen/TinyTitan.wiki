@@ -94,9 +94,10 @@ things to know after the move to DSH 0.2.0:
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.2.0-rc.2`** — not
+This bundle supports **exactly one DeepSeek Harness release: `0.2.1-alpha.2`** — not
 older, not newer, and not a build from `main`. It is also the release
-`tools/dsh_local.sh` installs.
+`tools/dsh_local.sh` installs; until 2026-10-11 it was `0.2.0-rc.2`, and
+`tools/dsh_local.sh ensure` moves an existing install to the pinned release.
 
 On any other release it **refuses to run**: one line on stderr naming both versions,
 and nothing else — no route, no preset, no watcher, and no writes into your harness
@@ -148,7 +149,7 @@ the field with `true`; installing the plugin never does it for you.
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
 | `autoGoal` | `false` | arm a goal from every direct human prompt, so the session keeps working until the model completes it — the `/goal <prompt>` behaviour without typing `/goal` |
 | `autoGoalRounds` | `12` | the round cap an auto-created goal gets. Much smaller than the goal service's own `256`, which `/goal` keeps for work you deliberately mark as long-running |
-| `autonomy` | `false` | the preset half of "work it until it is done": append the autonomy policy to the preset's `persona` (never ask what you can decide; choose the best technical solution; keep going until solved, tested and verified with the evidence shown) and enable the fresh-agent `ralph` loop |
+| `autonomy` | `false` | the preset half of "work it until it is done": append the autonomy policy to the preset's `persona` (never ask what you can decide; choose the best technical solution; keep going until solved, tested and verified with the evidence shown) and mount the fresh-agent `ralph` loop |
 | `autonomyRounds` | `64` | the `maxRounds` the enabled `ralph` row carries; the harness enforces its own ceiling on a call override |
 | `autonomySuppressQuestions` | `false` | also remove the `ask_user_question` tool, so the model cannot ask. Off by default: plan mode's own instructions use that tool |
 | `handoff` | `false` | continue an unfinished objective in a fresh child context before the session's window fills, so a task survives its own context limit |
@@ -218,8 +219,13 @@ generated `tinytitan` preset:
   best technical solution, state it as an assumption, and keep going; "done"
   means the tests and gates pass and the evidence is shown; the workspace, not
   the conversation, is the authority;
-- the shipped `tool-ralph` row, **disabled by default**, is enabled with
-  `maxRounds: autonomyRounds`. Ralph is the harness's fresh-agent loop: each round
+- `ralph` reaches the composition one of two ways, because 0.2.1-alpha.2's
+  standard no longer ships the row: a composition that still carries a
+  `tool-ralph` row (a 0.2.0 profile, or one that installed the experimental
+  bundle itself) has it enabled in place with `maxRounds: autonomyRounds`; one
+  that carries none gets the bundle's own declaration appended — an isolated
+  `optional-ralph` group holding the PTC workflow engine and the tool, with the
+  same round budget. Ralph is the harness's fresh-agent loop: each round
   is a new child agent that sees only the immutable objective, its round and cap,
   the shared-workspace-as-authority instruction, and the previous round's bounded
   structured report — which is what carries a task past a session's context limit;
