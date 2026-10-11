@@ -21,3 +21,7 @@ stated in `AGENTS.md` and carried by the README, the wiki and the release
 process. One consequence is worth recording here because it closed a planned
 stage: the shipped `.swiftmodule` is not stable across toolchains, and does not
 need to be, so the XCFramework was never a fix for a promise this project makes.
+The plugin bundles' DeepSeek Harness pin moved to `0.2.1-alpha.2` on 2026-10-11:
+both bundles and `tools/dsh_local.sh` support exactly that release, enforced at
+load, and the autonomy preset mounts the harness's own ralph bundle where
+0.2.1's standard no longer ships the row.
