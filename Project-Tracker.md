@@ -24,4 +24,8 @@ need to be, so the XCFramework was never a fix for a promise this project makes.
 The plugin bundles' DeepSeek Harness pin moved to `0.2.1-alpha.2` on 2026-10-11:
 both bundles and `tools/dsh_local.sh` support exactly that release, enforced at
 load, and the autonomy preset mounts the harness's own ralph bundle where
-0.2.1's standard no longer ships the row.
+0.2.1's standard no longer ships the row. The 2026-10-06 source audit closed the
+same day with every finding fixed or measured and shipped as v5.19, the first
+release the installer's own checksum check accepts. TT-048 is the one open row
+and stays an operator decision: it needs a ~69 GB fetch plus both repacks, which
+no automated step here is permitted to run.
