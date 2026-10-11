@@ -9,6 +9,29 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.19 — the audit release
+
+**Released 2026-10-11.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.19).
+
+- **The installer installs again.** It verifies all three archives it
+  downloads (engine, library, tools); v5.18 published only two, so the
+  closed installer refused the newest release. 5.19 publishes the tools
+  archive and is the first release `tools/install_tinytitan.sh` accepts.
+- **Sampling knobs agree on both engines.** `repetition_penalty` and
+  `presence_penalty` are applied by the CPU serving path the way the GPU
+  sampler does, and the wire refuses out-of-range values with one answer on
+  both surfaces instead of accepting them and applying none.
+- **The server closes the doors the audit found.** Request bodies are parsed
+  under a depth cap, a corrupted sidecar is refused instead of trapping, a
+  pending model switch can no longer be overtaken by work for the resident
+  model, and the LAN guards (Origin, content-type, unload form POST, peer
+  buffering, group key) hold on every route.
+- **Cut at the close of a 210-finding independent audit** (2026-10-06 to
+  2026-10-11): 209 closed during the audit, this release closes the last.
+  The generation path did not move — the stored golden baseline compares
+  byte-identical.
+
 ## 5.18 — the launcher installs what you ask for
 
 **Released 2026-10-05.** The prebuilt binaries and their checksums are on the
