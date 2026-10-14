@@ -182,16 +182,18 @@ ladder to the largest cache that fits, so the process stays under the number.
 The minimum is 4G — below that the weights plus the 8-slot minimum cache are
 already ~4.7 GB — and anything over **half** of physical memory is warned about,
 because the cache is wired and cannot be paged out. The launcher's question
-defaults to that half; note that an *unset* budget is clamped by the runtime to
-a third of physical memory, so the half is only reached through an explicit
-target (5.10 measured a half at 12 GiB / 64 slots on a 24 GiB Mac paging, at
-5.58 tok/s against 7.29 for the third's 40 slots).
+defaults to that half; note that an *unset* budget is clamped by the runtime on
+smaller machines: at or above the 24 GiB the family budgets were tuned on the
+tuned budget passes through, and below that it is cut to a third of physical
+memory (5.10 measured a half at 12 GiB / 64 slots on a 24 GiB Mac paging, at
+5.58 tok/s against 7.29 for the third's 40 slots — the clamp exists for the
+small machine, not the large one).
 
 Per-family defaults, which a bare `--model` load uses:
 
 | Family | Resident expert RAM | Prefetch |
 | --- | --- | --- |
-| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots), clamped to a third of physical memory — 8 GiB / 64 slots on a 24 GB Mac | depth 1 |
+| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) on a ≥24 GB Mac; below 24 GB, clamped to a third of physical memory | depth 1 |
 | Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | depth 1 |
 | Qwen 3.6 / Ornith 8-bit | 12 GiB (96 slots) | depth 1 |
 | Qwen 3.6 / Ornith 4-bit | 10 GiB (160 slots) | depth 1 |
