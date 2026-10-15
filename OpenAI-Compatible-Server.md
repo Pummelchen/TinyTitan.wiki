@@ -232,7 +232,11 @@ does not think. See [TinyTitan Plugin](TinyTitan-Plugin).
 Follow-up turns reuse compatible prompt state, so a conversation does not
 re-prefill from the start. `--prompt-cache-mode` selects `off`,
 `single-prefix` or `multi-prefix` (the default), and `--prompt-cache-disk`
-keeps that state across a restart. A request that changes model, thinking level,
+keeps that state across a restart. The RAM that tier is restored from is sized
+by the machine — 256 MiB below 48 GiB, 2 GiB above — because prompt state costs
+about 0.74 MiB per prefix token, so a long tool-loop prefix would otherwise fall
+to the SSD tier on a Mac with plenty of RAM idle; `--prompt-cache-memory-mib`
+overrides it. A request that changes model, thinking level,
 context or template is a miss and pays full prefill.
 
 One model is resident at a time. `--lazy-load` binds the port before loading,

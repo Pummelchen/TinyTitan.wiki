@@ -182,12 +182,18 @@ ladder to the largest cache that fits, so the process stays under the number.
 The minimum is 4G — below that the weights plus the 8-slot minimum cache are
 already ~4.7 GB — and anything over **half** of physical memory is warned about,
 because the cache is wired and cannot be paged out. The launcher's question
-defaults to that half; note that an *unset* budget is clamped by the runtime on
-smaller machines: at or above the 24 GiB the family budgets were tuned on the
-tuned budget passes through, and below that it is cut to a third of physical
-memory (5.10 measured a half at 12 GiB / 64 slots on a 24 GiB Mac paging, at
-5.58 tok/s against 7.29 for the third's 40 slots — the clamp exists for the
-small machine, not the large one).
+defaults to that half; note that an *unset* budget is sized by the runtime to the
+machine rather than left at the tuned constant: at or above the 24 GiB the family
+budgets were tuned on it is the larger of the tuned budget and a third of
+physical memory, and below that it is cut to the smaller of the two (5.10
+measured a half at 12 GiB / 64 slots on a 24 GiB Mac paging, at 5.58 tok/s
+against 7.29 for the third's 40 slots — the cut exists for the small machine).
+A 48 GiB Mac therefore gets 16 GiB of expert cache where the tune alone would
+have given it 12, and a 64 GiB one 21.3. The growth is a third, never more, so it
+cannot reach the half the guard above warns about. See
+`docs/qwen38-decode-12gb-measurements.md` §5q: those larger rows are arithmetic
+pinned by test, not measurements — this project's install is 24 GiB, where the
+rule is a deliberate no-op.
 
 Per-family defaults, which a bare `--model` load uses:
 
@@ -252,7 +258,7 @@ TINYTITAN_PREFILL_ANE=off .build/release/TinyTitanCLI \
 | `--max-concurrent-sequences <n>` | `1` | Generations served at once, a power of two up to 256. Above 1 each keeps its own KV cache: memory rises, one GPU is shared, so it buys fairness rather than throughput, and the prompt cache is off |
 | `--prompt-cache-mode <mode>` | `multi-prefix` | `off`, `single-prefix` or `multi-prefix` prompt-state reuse |
 | `--prompt-cache-entries <1...64>` | `4` | Retained prefixes |
-| `--prompt-cache-memory-mib <0...4096>` | `256` | RAM snapshot budget |
+| `--prompt-cache-memory-mib <0...4096>` | `256`, or `2048` on a 48 GiB machine or larger | RAM snapshot budget: the tier a retained prefix is restored from. Prompt state measures ~0.74 MiB per prefix token, so 256 MiB holds about 350 tokens and a longer prefix is restored from the SSD tier instead; the larger default holds roughly 2,800. `tools/server_launcher.sh` no longer names this flag, so a launcher run gets the derived tier |
 | `--prompt-cache-disk <dir>` | off | Persist prompt state to SSD so it survives a restart |
 | `--prompt-cache-disk-mib <0...65536>` | `8192` | That cache's budget |
 | `--lazy-load` | off | Bind the port now, load the model on the first request |
