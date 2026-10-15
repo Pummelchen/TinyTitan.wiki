@@ -12,8 +12,12 @@ page is the queue, not the history. The table follows
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TT-048 | Re-verify a fresh KAT-Coder-V2.5-Dev install, both widths | Chore | Converter | M | Open | here | Run `tools/install_models.sh katcoder both` to completion, then walk `docs/adding-a-model.md` §4 (continuations, golden, receipt, catalog, measured row). The install-path bug is fixed in `025dacb` and the failure point is verified on the real checkpoint (2,075 per-expert tensors, both widths, fused `[256, …]` stacks); the rest of the ~69 GB fetch and both repacks remain. Evidence: issue #19. |
+| TT-049 | Re-measure the Benchmarks page's Qwen3.8-Flash-Next 4-bit decode row | Investigation | Benchmarks | M | Blocked | operator | The published 6.82 tok/s is the 2026-08-30 batch; the shipped 96-slot default has not been run through the wiki's own protocol since. Next action: close the apps holding the GPU and run `python3 benchmark/tinytitan_gate0_profile.py --quant 4bit --model-dir models/qwen3.8-flash-next_125B_A6B_4Bit --runs 5` at shipped defaults on mains power. Its preflight refuses above 15% device utilisation (this Mac measured 43–68% on 2026-10-15 from the desktop alone), and `--allow-busy-gpu` is not a substitute for a quiet machine — it publishes a contended number. Evidence: `docs/qwen38-decode-12gb-measurements.md` §5s. |
 
-One row is open. What closed last: a local caller is
+Two rows are open. What closed last: the two load-time RAM lines now report
+the slots *actually* allocated — an operator who overrode the derivation with
+`--expert-cache-slots` used to get a log line naming the rung that never ran
+(on `main`, not yet in a release). Before that, a local caller is
 no longer judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
 facade, `.wire` for HTTP), which is what `TT-046` was really about. The toolchain
 rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is supported** —
@@ -26,6 +30,8 @@ both bundles and `tools/dsh_local.sh` support exactly that release, enforced at
 load, and the autonomy preset mounts the harness's own ralph bundle where
 0.2.1's standard no longer ships the row. The 2026-10-06 source audit closed the
 same day with every finding fixed or measured and shipped as v5.19, the first
-release the installer's own checksum check accepts. TT-048 is the one open row
-and stays an operator decision: it needs a ~69 GB fetch plus both repacks, which
-no automated step here is permitted to run.
+release the installer's own checksum check accepts. Both open rows are operator
+decisions and neither can be closed by an automated step here: TT-048 needs a
+~69 GB fetch plus both repacks, which no gate or release is permitted to run, and
+TT-049 needs the machine quiet enough for the published protocol's own preflight
+to accept it.
