@@ -38,7 +38,17 @@ misses x1.83 and that gap x1.70-1.91 in both paired rounds with byte-identical
 output, so the default is worth **+12.2% decode** — the largest single knob in the
 campaign, and already at the top of this host's RAM ceiling (`docs/qwen38-decode-12gb-measurements.md`
 §5v, §5w; the offline timeline built to beat it is `benchmark/continuous_feeder_sim.py`,
-which refuses to publish any rate until its control arm reproduces a measured clock). Before that,
+which refuses to publish any rate until its control arm reproduces a measured clock). Two
+follow-ons from that section are measured. The wait the decode loop pays once per layer
+is already the cheapest primitive on this machine — `waitUntilCompleted()` at 101.6 µs p50
+beats both spin arms by 56% with a 3× tighter tail — so the ~0.44 ms/layer §5w left
+unattributed is host work, not wake latency, and the lever in that direction is *fewer,
+larger* command buffers (§5x). And the offline miss replay is now calibrated well enough to
+rank placement rules: it counts 89.28 placements/token inside the engine's own 92.26 and
+reproduces §5w's capacity response to 2.0%. Through it, the shipped LFU is already the best
+*victim order* at 4 608 slots — LRU, FIFO and random are all worse — and the remaining ~7%
+is in how the budget is divided across layers (per-layer working sets of 174–415 distinct
+experts against a uniform 96), which is a data-layout change, not a knob (§5y). Before that,
 the 32K context cap is measured **neutral** on v5.20. It was the one
 configuration the decode campaign ever found that beat
 the shipped default (+9% in `docs/qwen38-decode-12gb-measurements.md` §5o), and it
