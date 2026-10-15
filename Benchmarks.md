@@ -25,6 +25,20 @@ Top-K `20`, native 262K context, multi-prefix prompt cache, 8-bit KV, MTP off:
 | Ornith 1.5 35B-A3B | 8-bit | **11.89 tok/s** |
 | Qwen3.8-Flash-Next 125B-A6B | 4-bit | **6.82 tok/s** |
 
+**Batch note (2026-10-15).** These five rows come from the v4.7 engine, added on
+2026-08-30, and nothing has re-measured them since. Read them against the peak
+paragraph below and they contradict each other: four of the five medians above are
+*higher* than the peak quoted there for the same model and width, and a median at
+shipped defaults cannot exceed a peak taken across every setting. The 125B row is
+the clearest case, and the one with current evidence: its `6.82 tok/s` sits above
+the `5.5` this page reports as that model's peak and above the README's `5.46` — a
+row added six days *after* this table — and measurements on this machine today reach
+4.08–5.07 tok/s at the same 96-slot default (greedy 384-token CLI arms, in
+`docs/qwen38-decode-12gb-measurements.md` §5r in the repository). Because that
+protocol is not the one printed above this table, those figures have not been pasted
+into it. [TT-049](Project-Tracker) is open to re-measure the table on the current
+build with its own protocol.
+
 Peak decode per model, across the settings people actually use (from the README's
 matrix): a dense 2B reaches ~54 tok/s on the GPU and ~15 tok/s on the CPU; a 4B
 ~26/~8; a 9B ~15/~4; the 35B-A3B families 17–22 tok/s at 4-bit and 7–12 at
