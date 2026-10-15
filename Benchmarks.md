@@ -36,8 +36,13 @@ row added six days *after* this table — and measurements on this machine today
 4.08–5.07 tok/s at the same 96-slot default (greedy 384-token CLI arms, in
 `docs/qwen38-decode-12gb-measurements.md` §5r in the repository). Because that
 protocol is not the one printed above this table, those figures have not been pasted
-into it. [TT-049](Project-Tracker) is open to re-measure the table on the current
-build with its own protocol.
+into it. The table's own instrument has now been run on the current build — v5.20 at the
+shipped 96-slot default, five runs, median **5.713 tok/s** — but the desktop held the GPU
+at 50–65% for the whole batch, so it is recorded in
+`docs/qwen38-decode-12gb-measurements.md` §5t in the repository and is *not* pasted here
+either: a contended median is not a benchmark level, and all five of those runs produced
+byte-identical text while their rate rose 12% across the batch.
+[TT-049](Project-Tracker) stays open for the same command on a GPU under 15%.
 
 Peak decode per model, across the settings people actually use (from the README's
 matrix): a dense 2B reaches ~54 tok/s on the GPU and ~15 tok/s on the CPU; a 4B
