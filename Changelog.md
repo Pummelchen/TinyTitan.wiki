@@ -9,6 +9,31 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.20 — the 125B's tuned cache becomes the default
+
+**Released 2026-10-15.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.20).
+
+- **Qwen3.8-Flash-Next 125B decodes faster at no flags.** The expert-cache
+  ceiling is now floored at the 24 GiB the budgets were tuned on, so the model
+  gets its tuned 12 GiB — 96 expert slots instead of a clamped 64 — and the
+  default no longer reserves 0.94 GiB of attention-indexer buffers it only
+  needs at long context. Measured on a 24 GiB M3: 4.81 → 5.05 tok/s with no
+  flags, 5.16 at 96 slots and full context, and +0.38/+0.78 tok/s in paired
+  384-token runs. Greedy output is byte-identical and the stored golden
+  baseline compares identical.
+- **Expert reads are split, and the fixup overlaps the disk.** A streamed
+  expert's gate+up half now runs on the GPU while its down half is still being
+  read: +2.5 % decode, 11.5 % less per-layer wait, cache bytes unchanged.
+- **Bigger Macs get bigger caches.** 48 / 64 / 128 GiB machines now derive
+  128 / 160 / 256 expert slots and a 2 GiB prompt-cache tier instead of being
+  handed the 24 GiB tune; the launcher no longer pins the prompt tier, so the
+  derivation is reachable. Machines under 24 GiB keep the old clamp.
+- **The RAM log lines tell the truth about your flags.** `ram profile` and the
+  target warning report the slot count actually allocated when you pass
+  `--expert-cache-slots`, and name the override — not the install — when the
+  override is what misses your `--ram-budget`.
+
 ## 5.19 — the audit release
 
 **Released 2026-10-11.** The prebuilt binaries and their checksums are on the
