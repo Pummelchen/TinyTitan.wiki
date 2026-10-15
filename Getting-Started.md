@@ -80,7 +80,7 @@ the only supported toolchain.
 > converter guard keyed its duplicate-tensor check on the tensor name instead of
 > name + width, so a fresh conversion stopped at the first routed expert with
 > `duplicate source tensor model.language_model.layers.N.mlp.experts.0.down_proj.weight`.
-> It is fixed on `main` (`025dacb`) and ships in the next release, and the
+> It was fixed in `025dacb` and first shipped in **v5.17**, and the
 > conversion now builds both widths from the real checkpoint; a full `both`
 > install is being re-verified (tracker **TT-048**). Installs already under
 > `models/` are unaffected — the bug was in conversion, not in the runtime.

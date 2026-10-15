@@ -17,7 +17,7 @@ page is the queue, not the history. The table follows
 Two rows are open. What closed last: the two load-time RAM lines now report
 the slots *actually* allocated — an operator who overrode the derivation with
 `--expert-cache-slots` used to get a log line naming the rung that never ran
-(on `main`, not yet in a release). Before that, a local caller is
+(shipped in v5.20). Before that, a local caller is
 no longer judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
 facade, `.wire` for HTTP), which is what `TT-046` was really about. The toolchain
 rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is supported** —
