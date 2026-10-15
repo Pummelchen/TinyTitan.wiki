@@ -14,11 +14,17 @@ page is the queue, not the history. The table follows
 | TT-048 | Re-verify a fresh KAT-Coder-V2.5-Dev install, both widths | Chore | Converter | M | Open | here | Run `tools/install_models.sh katcoder both` to completion, then walk `docs/adding-a-model.md` §4 (continuations, golden, receipt, catalog, measured row). The install-path bug is fixed in `025dacb` and the failure point is verified on the real checkpoint (2,075 per-expert tensors, both widths, fused `[256, …]` stacks); the rest of the ~69 GB fetch and both repacks remain. Evidence: issue #19. |
 | TT-049 | Re-measure the Benchmarks page's Qwen3.8-Flash-Next 4-bit decode row | Investigation | Benchmarks | M | Blocked | operator | The published 6.82 tok/s is the 2026-08-30 batch. The wiki's own instrument ran on the current build on 2026-10-15 at the shipped 96-slot default and returned a 5.713 tok/s median over five runs — with `--allow-busy-gpu` overriding the 15% preflight while the desktop held the GPU at 50–65% throughout, so that figure is recorded in the repository (`docs/qwen38-decode-12gb-measurements.md` §5t) and deliberately not published. Next action: close the apps holding the GPU and run `python3 benchmark/tinytitan_gate0_profile.py --quant 4bit --model-dir models/qwen3.8-flash-next_125B_A6B_4Bit --runs 5` at shipped defaults on mains power *without* the override, which refuses above 15% device utilisation (this Mac has measured 43–70% from its desktop alone). A contended median is not a benchmark level. Evidence: §5s, §5t. |
 
-Two rows are open. What closed last: the two load-time RAM lines now report
-the slots *actually* allocated — an operator who overrode the derivation with
-`--expert-cache-slots` used to get a log line naming the rung that never ran
-(shipped in v5.20). Before that, a local caller is
-no longer judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
+Two rows are open. What closed last: the 32K context cap is measured **neutral**
+on v5.20. It was the one configuration the decode campaign ever found that beat
+the shipped default (+9% in `docs/qwen38-decode-12gb-measurements.md` §5o), and it
+won by freeing the headroom `45f55bb` now frees by default, so seven interleaved
+cold runs at the derived 96 slots put the paired median at −0.10%, inside the
+1.6% identical-arm band, with byte-identical output text (§5u). `--max-context` is
+therefore a capacity ceiling again, not a speed knob. Before that, the two
+load-time RAM lines began reporting the slots *actually* allocated — an operator
+who overrode the derivation with `--expert-cache-slots` used to get a log line
+naming the rung that never ran (shipped in v5.20); and before that, a local caller
+stopped being judged by the OpenAI wire's caps (`RequestRules`, `.local` from the
 facade, `.wire` for HTTP), which is what `TT-046` was really about. The toolchain
 rule is not a task: **Xcode 27 / Swift 6.4, and nothing else, is supported** —
 stated in `AGENTS.md` and carried by the README, the wiki and the release

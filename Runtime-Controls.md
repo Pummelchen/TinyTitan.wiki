@@ -65,7 +65,14 @@ value rather than sampling as if it were zero.
 
 Native RoPE supports up to 262,144 tokens. YaRN extends that to 524,288 or
 1,048,576; enabling it without `--max-context` selects 1M. The KV cache starts
-at 8,192 tokens and grows on demand.
+at 8,192 tokens and grows on demand, and since v5.20 so do the routed-expert
+index buffers — which is why lowering `--max-context` is **not** a speed choice:
+measured on Qwen3.8-Flash-Next 4-bit at the shipped cache tier, a 32,768 cap moved
+decode by −0.10%, inside the run-to-run band, with byte-identical output
+(`docs/qwen38-decode-12gb-measurements.md` §5u in the repository). Pick the value
+for the prompts you actually send — a request larger than the window is refused,
+not truncated — and treat a cap as protection against a long prompt paging the
+machine, which is the one effect the flag still has.
 
 | Context | 16-bit KV | 8-bit KV | 4-bit KV |
 | ---: | ---: | ---: | ---: |
