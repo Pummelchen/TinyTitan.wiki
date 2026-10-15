@@ -195,6 +195,31 @@ cannot reach the half the guard above warns about. See
 pinned by test, not measurements — this project's install is 24 GiB, where the
 rule is a deliberate no-op.
 
+At every start the engine writes what it actually allocated to stderr. Without a
+process target — a CLI run, or a launcher run that passed no budget — the line is
+a cache figure:
+
+```
+TinyTitan ram profile cache=11.88G slots=96 resident_floor=3.72G estimate=15.60G (cache budget, not a process target)
+```
+
+With a process target it is the target, and a second line when the footprint
+still stands above it:
+
+```
+TinyTitan ram target=12.00G cache=11.88G slots=96 derived_slots=64 resident_floor=3.72G estimate=15.60G
+TinyTitan ram warning: 12.00G is below this install's 15.60G footprint (3.72G resident + the 96-slot cache named by --expert-cache-slots); the target alone allows 64 slots, so the gap is the override, not the install.
+```
+
+`slots=` is always the count in effect. `derived_slots=` appears **only** when
+`--expert-cache-slots` replaced the derivation, so seeing it is how you know an
+override is what the log is describing — and the warning then names that
+override as the cause, because lowering it is the fix within your reach. When
+the derivation set the count instead, the warning says the cache is already at
+its smallest rung — there is no lower step for the target to reach. Both lines
+are clock-independent, so they are the record of which rung ran; the server's own
+banner repeats the same applied count.
+
 Per-family defaults, which a bare `--model` load uses:
 
 | Family | Resident expert RAM | Prefetch |
