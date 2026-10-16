@@ -46,9 +46,17 @@ unattributed is host work, not wake latency, and the lever in that direction is 
 larger* command buffers (§5x). And the offline miss replay is now calibrated well enough to
 rank placement rules: it counts 89.28 placements/token inside the engine's own 92.26 and
 reproduces §5w's capacity response to 2.0%. Through it, the shipped LFU is already the best
-*victim order* at 4 608 slots — LRU, FIFO and random are all worse — and the remaining ~7%
-is in how the budget is divided across layers (per-layer working sets of 174–415 distinct
-experts against a uniform 96), which is a data-layout change, not a knob (§5y). Before that,
+*victim order* at 4 608 slots — LRU, FIFO and random are all worse — so §5y pointed at how the
+budget is divided across layers. §5z tested that and closed it. A heat-proportional split does
+transfer: learned on one session and spent on another, six out of six transfers beat the uniform
+split and four beat an oracle that read the future of the trace they were scored on, because
+*which layer is busy* correlates +0.957 to +0.976 across sessions even where not one route row
+agrees. It is still rejected, on the plan's own bar — at 480 expert requests per token a percent
+of placements buys a fifth of a point of hit rate, so every static partition of these slots is
+capped near +1 point and the bar was +7. §5y's other reason for not building it, that a
+non-uniform split is a data-layout change, was wrong: each layer already owns its slot table, so
+the change is one expression. The headroom at this budget is temporal, not spatial — Belady on
+the same 4 608 slots reaches +8.4 points — which is the feeder question, not the budget one (§5z). Before that,
 the 32K context cap is measured **neutral** on v5.20. It was the one
 configuration the decode campaign ever found that beat
 the shipped default (+9% in `docs/qwen38-decode-12gb-measurements.md` §5o), and it
