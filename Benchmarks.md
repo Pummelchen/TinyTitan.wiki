@@ -49,8 +49,9 @@ launched server — and it refuses to start while the GPU is above 15% busy. Thi
 Mac has never been measured below 43% with its desktop running, and
 `docs/qwen38-decode-12gb-measurements.md` §5bd found the reason: that reader's
 floor *is* the desktop's own compositing, so one sample against an absolute bar is
-not a statement about the host (§5s, §5t, §5bd). A clean gate0 row here needs a
-different Mac, not a quieter evening on this one.
+not a statement about the host (§5s, §5t, §5bd). A clean row from that instrument
+needs a preflight that measures TinyTitan's own occupancy, not a quieter evening on
+this Mac.
 
 One batch was taken with the preflight overridden: five runs, median **5.713
 tok/s**, GPU at 50–65% throughout. It is deliberately *not* published as a level,
