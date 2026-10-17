@@ -8,8 +8,10 @@ length, generated tokens, quantization and cache state. Treat everything here as
 the [Benchmarking Guide](Benchmarking-Guide), because numbers do not transfer
 between Macs.
 
-Every figure below was measured on a base 8-core **M3 MacBook Pro with 24 GB**,
-at shipped defaults, with one discarded warm-up and fresh processes per run.
+Every figure in the first table was measured on a base 8-core **M3 MacBook Pro
+with 24 GB**, at shipped defaults, with one discarded warm-up and fresh processes
+per run. The 125B section below states its own protocol, because it has no
+discarded warm-up.
 The engine keeps changing, so a number here is a starting point, not a promise.
 
 ## Decode at shipped defaults
@@ -23,26 +25,89 @@ Top-K `20`, native 262K context, multi-prefix prompt cache, 8-bit KV, MTP off:
 | Ornith 1.5 35B-A3B | 4-bit | **22.65 tok/s** |
 | Qwen 3.6 35B-A3B | 8-bit | **12.72 tok/s** |
 | Ornith 1.5 35B-A3B | 8-bit | **11.89 tok/s** |
-| Qwen3.8-Flash-Next 125B-A6B | 4-bit | **6.82 tok/s** |
 
-**Batch note (2026-10-15).** These five rows come from the v4.7 engine, added on
-2026-08-30, and nothing has re-measured them since. Read them against the peak
-paragraph below and they contradict each other: four of the five medians above are
-*higher* than the peak quoted there for the same model and width, and a median at
-shipped defaults cannot exceed a peak taken across every setting. The 125B row is
-the clearest case, and the one with current evidence: its `6.82 tok/s` sits above
-the `5.5` this page reports as that model's peak and above the README's `5.46` — a
-row added six days *after* this table — and measurements on this machine today reach
-4.08–5.07 tok/s at the same 96-slot default (greedy 384-token CLI arms, in
-`docs/qwen38-decode-12gb-measurements.md` §5r in the repository). Because that
-protocol is not the one printed above this table, those figures have not been pasted
-into it. The table's own instrument has now been run on the current build — v5.20 at the
-shipped 96-slot default, five runs, median **5.713 tok/s** — but the desktop held the GPU
-at 50–65% for the whole batch, so it is recorded in
-`docs/qwen38-decode-12gb-measurements.md` §5t in the repository and is *not* pasted here
-either: a contended median is not a benchmark level, and all five of those runs produced
+**Batch note (2026-10-15, still true).** These four rows come from the v4.7
+engine, added on 2026-08-30, and nothing has re-measured them since. Read against
+the peak paragraph below they contradict it: all four medians are *higher* than
+the peak quoted there for the same model and width — 23.28 and 22.65 against
+"17–22" at 4-bit, 12.72 against "7–12" at 8-bit — and a median at shipped defaults
+cannot exceed a peak taken across every setting. Re-running them needs a 35B
+install this machine does not have, and no measurement may fetch one to make a
+table look current, so they stand labelled by their engine.
+
+The Qwen3.8-Flash-Next row that used to sit here — **`6.82 tok/s`**, the same
+2026-08-30 batch — is **withdrawn**: it sits above the `5.5` this page quotes as
+that model's peak, and a median at shipped defaults cannot exceed a peak. Nothing
+measured since reproduces it, and this machine has that model installed, so it has
+now been re-measured. The next section carries the real numbers.
+
+## Qwen3.8-Flash-Next 125B-A6B, 4-bit on the current build
+
+**Why these figures are not in the table above.** That table's own instrument is
+`benchmark/tinytitan_gate0_profile.py` — 512 sampled tokens through a freshly
+launched server — and it refuses to start while the GPU is above 15% busy. This
+Mac has never been measured below 43% with its desktop running, and
+`docs/qwen38-decode-12gb-measurements.md` §5bd found the reason: that reader's
+floor *is* the desktop's own compositing, so one sample against an absolute bar is
+not a statement about the host (§5s, §5t, §5bd). A clean gate0 row here needs a
+different Mac, not a quieter evening on this one.
+
+One batch was taken with the preflight overridden: five runs, median **5.713
+tok/s**, GPU at 50–65% throughout. It is deliberately *not* published as a level,
+because a contended median is not a benchmark number — all five runs produced
 byte-identical text while their rate rose 12% across the batch.
-[TT-049](Project-Tracker) stays open for the same command on a GPU under 15%.
+
+What does run here, and what the numbers below come from, is the CLI at greedy
+decoding, one fresh process per run — the decode campaign's own control arms,
+recorded in `docs/qwen38-decode-12gb-measurements.md` §5bn (2026-10-17) and §5r
+(2026-10-15):
+
+```
+TINYTITAN_RUNNER_STATS=1 .build/release/TinyTitanCLI \
+  --model models/qwen3.8-flash-next_125B_A6B_4Bit \
+  --prompt "Write a detailed essay about the history of computing." \
+  --max-new 384 --temperature 0
+```
+
+Greedy 384 tokens, not sampled 512; `TinyTitanCLI` takes neither `--ram` nor
+`--expert-cache-slots`, so the shipped derivation applies and every run logs
+`ram profile cache=11.88G slots=96 resident_floor=3.72G estimate=15.60G`. M3
+MacBook Pro 24 GB, macOS 27.0.1, Swift 6.4, release build, mains power, one
+process at a time, every run in a batch byte-identical in its output text.
+
+| batch | runs of the shipped default | median | mean | range | sd (n−1) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-10-17, `main` at `b6da2d7` (v5.20 + 76) | 15 controls | **5.40 tok/s** | 5.34 | 4.85–5.57 | 4.1% |
+| 2026-10-17, same binary, later in the day | 12 controls | 4.13 tok/s | 4.28 | 3.81–4.98 | 10.2% |
+| 2026-10-15, `main` at `0242f65` (v5.19 + 38) | 5 runs | 4.63 tok/s | 4.64 | 4.08–5.07 | 9.1% |
+
+None of these is a tagged release: they are `main` builds named by commit, because
+that is what the measurements were taken on and a number must name its own build.
+
+The first batch ran 16 controls and one is withdrawn: its counters say it did its
+neighbours' work — same 31,293 evictions, same 22,986 reloads, same output text —
+while its wall clock tripled in exactly the operations that only wait. That is
+this host descheduling the thread, not a knob. Two of its three paired brackets
+contain that arm, and each would have reported an effect of 41% or 45% — an
+order above anything the campaign ever measured on a real lever.
+
+**Read the three lines as one band, not as three levels.** They are one
+configuration, and the 31% between the two 2026-10-17 medians is the machine, not
+the engine. Two measured facts govern how to quote them. **The first run after a
+model load decodes systematically slower** — a batch of three identical arms rose
+4.075 → 4.406 → 4.632 (+13.7%) purely by position, and nothing in this protocol
+discards a warm-up. And **qwen38 clocks are not comparable across batches**: the
+same configuration measures a third apart between parts of the same day, so only
+paired, interleaved arms inside one batch carry a magnitude. The 15-arm batch is
+the widest clean sample and by far the tightest; the sparser batches are what this
+Mac gives when it is not being held quiet for a campaign.
+
+So the figure for this model on this machine at shipped defaults is **roughly
+4–5.5 tok/s, and about 5.4 in a good batch** — which is consistent with the `5.5`
+peak quoted in the paragraph below and is not consistent with the withdrawn
+`6.82`. What that row implied, a token in under 150 ms, is not what this Mac does
+at this size: a token costs 180–245 ms, and the tier is set by how much of the
+expert cache fits, which is why the same model at 8-bit is quoted at 2.1.
 
 Peak decode per model, across the settings people actually use (from the README's
 matrix): a dense 2B reaches ~54 tok/s on the GPU and ~15 tok/s on the CPU; a 4B

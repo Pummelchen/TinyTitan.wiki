@@ -12,9 +12,18 @@ page is the queue, not the history. The table follows
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TT-048 | Re-verify a fresh KAT-Coder-V2.5-Dev install, both widths | Chore | Converter | M | Open | here | Run `tools/install_models.sh katcoder both` to completion, then walk `docs/adding-a-model.md` §4 (continuations, golden, receipt, catalog, measured row). The install-path bug is fixed in `025dacb` and the failure point is verified on the real checkpoint (2,075 per-expert tensors, both widths, fused `[256, …]` stacks); the rest of the ~69 GB fetch and both repacks remain. Evidence: issue #19. |
-| TT-049 | Re-measure the Benchmarks page's Qwen3.8-Flash-Next 4-bit decode row | Investigation | Benchmarks | M | Blocked | operator | The published 6.82 tok/s is the 2026-08-30 batch. The wiki's own instrument ran on the current build on 2026-10-15 at the shipped 96-slot default and returned a 5.713 tok/s median over five runs — with `--allow-busy-gpu` overriding the 15% preflight while the desktop held the GPU at 50–65% throughout, so that figure is recorded in the repository (`docs/qwen38-decode-12gb-measurements.md` §5t) and deliberately not published. Next action: close the apps holding the GPU and run `python3 benchmark/tinytitan_gate0_profile.py --quant 4bit --model-dir models/qwen3.8-flash-next_125B_A6B_4Bit --runs 5` at shipped defaults on mains power *without* the override, which refuses above 15% device utilisation (this Mac has measured 43–70% from its desktop alone). A contended median is not a benchmark level. Note on the instrument itself: the same `ioreg` AGX reader used to check it measured 61% with the machine idle and 69.6% mean through a decode run (`docs/qwen38-decode-12gb-measurements.md` §5v), so this Mac may simply be unable to satisfy that preflight however many apps are closed — a clean level here needs a different host, or an occupancy gauge that reads low at idle. Evidence: §5s, §5t, §5v, §5w. |
 
-Two rows are open. What closed last: the **continuous weight feeder** — the idea
+One row is open. What closed most recently is **TT-049**, the stale
+Qwen3.8-Flash-Next decode row on the [Benchmarks](Benchmarks) page: its
+`6.82 tok/s` (v4.7, 2026-08-30) is withdrawn and the page now carries the current
+build's measured levels — median **5.40 tok/s** over 15 identical control runs at
+the shipped 96-slot default, greedy 384-token CLI, byte-identical output — as its
+own labelled protocol, decided by the operator on 2026-10-17. The table's own
+gate0 instrument still cannot certify a row on this Mac (its 15% GPU preflight has
+never read below 43% here); the evidence is
+`docs/qwen38-decode-12gb-measurements.md` §5r, §5s, §5t, §5bd and §5bn in the
+source repository.
+What closed before that: the **continuous weight feeder** — the idea
 that the SSD should read steadily through a session instead of bursting per
 request. The operator's description of the machine turned out to be right and the
 first attempt to price it was wrong. §5v read 112 one-second drive samples, found
@@ -79,8 +88,6 @@ both bundles and `tools/dsh_local.sh` support exactly that release, enforced at
 load, and the autonomy preset mounts the harness's own ralph bundle where
 0.2.1's standard no longer ships the row. The 2026-10-06 source audit closed the
 same day with every finding fixed or measured and shipped as v5.19, the first
-release the installer's own checksum check accepts. Both open rows are operator
-decisions and neither can be closed by an automated step here: TT-048 needs a
-~69 GB fetch plus both repacks, which no gate or release is permitted to run, and
-TT-049 needs the machine quiet enough for the published protocol's own preflight
-to accept it.
+release the installer's own checksum check accepts. The one open row is an
+operator decision and cannot be closed by an automated step here: TT-048 needs a
+~69 GB fetch plus both repacks, which no gate or release is permitted to run.
