@@ -86,7 +86,14 @@ need to be, so the XCFramework was never a fix for a promise this project makes.
 The plugin bundles' DeepSeek Harness pin moved to `0.2.1-alpha.2` on 2026-10-11:
 both bundles and `tools/dsh_local.sh` support exactly that release, enforced at
 load, and the autonomy preset mounts the harness's own ralph bundle where
-0.2.1's standard no longer ships the row. The 2026-10-06 source audit closed the
+0.2.1's standard no longer ships the row. It moved again on 2026-10-17, to
+`0.2.1-rc.2`, after that release was installed systemwide and the exact-version
+gate did what it is for — it denied the plugin rather than letting it write into
+a harness home it was not written against. The bump is four pin sites and one
+pre-release tag: both `SUPPORTED_DSH_VERSION` constants, three `peerDependencies`
+rows, the launcher default and both READMEs, with the refused-release list
+updated first so the old release is provably refused, and rc.2's own shipped
+`standard` composition verified to parse through the preset builder. The 2026-10-06 source audit closed the
 same day with every finding fixed or measured and shipped as v5.19, the first
 release the installer's own checksum check accepts. The one open row is an
 operator decision and cannot be closed by an automated step here: TT-048 needs a

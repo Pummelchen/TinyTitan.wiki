@@ -94,10 +94,13 @@ things to know after the move to DSH 0.2.0:
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.2.1-alpha.2`** — not
+This bundle supports **exactly one DeepSeek Harness release: `0.2.1-rc.2`** — not
 older, not newer, and not a build from `main`. It is also the release
-`tools/dsh_local.sh` installs; until 2026-10-11 it was `0.2.0-rc.2`, and
-`tools/dsh_local.sh ensure` moves an existing install to the pinned release.
+`tools/dsh_local.sh` installs; until 2026-10-11 it was `0.2.0-rc.2`, then
+`0.2.1-alpha.2` until 2026-10-17, and `tools/dsh_local.sh ensure` moves an
+existing install to the pinned release. It is a **pre-release**, reached through
+npm's `next` tag — `latest` is still `0.2.0-rc.2` — which costs nothing here
+because the pin is exact, but it is why the pin is exact.
 
 On any other release it **refuses to run**: one line on stderr naming both versions,
 and nothing else — no route, no preset, no watcher, and no writes into your harness
@@ -219,8 +222,9 @@ generated `tinytitan` preset:
   best technical solution, state it as an assumption, and keep going; "done"
   means the tests and gates pass and the evidence is shown; the workspace, not
   the conversation, is the authority;
-- `ralph` reaches the composition one of two ways, because 0.2.1-alpha.2's
-  standard no longer ships the row: a composition that still carries a
+- `ralph` reaches the composition one of two ways, because the standard has
+  shipped no ralph row since 0.2.1-alpha.2 — `0.2.1-rc.2` included, read from the
+  `standard.patch.yml` it ships: a composition that still carries a
   `tool-ralph` row (a 0.2.0 profile, or one that installed the experimental
   bundle itself) has it enabled in place with `maxRounds: autonomyRounds`; one
   that carries none gets the bundle's own declaration appended — an isolated
