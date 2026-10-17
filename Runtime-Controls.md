@@ -259,6 +259,7 @@ guarantee, so leaving it on is the supported setting.
 | `--cpu` | server | off | Serve a dense install on the CPU from an affine snapshot |
 | `--no-cpu-resident` | server | off | With `--cpu`, let the page cache hold residency instead of faulting it in at startup |
 | `TINYTITAN_DECODE_EXPERT_EXECUTION` | env | `hit-fixup` | How cached expert work overlaps miss reads: `hit-fixup`, `barrier`, `gpu-residency` |
+| `TINYTITAN_GPU_KEEPWARM_US` | env | off | Period in 100–20000 microseconds at which a second GPU queue issues a micro-dispatch for the duration of a generation, to hold the clocks up. Measured, not adopted — see below |
 | `TINYTITAN_EXPERT_IO_BACKEND` | env | `pread` | `pread` is production; `metal` is experimental |
 | `TINYTITAN_SAMPLER_PATH` | env | `tiled` | `tiled` is production; `generic` is the deterministic comparison path |
 | `TINYTITAN_MTP_VERIFY` | env | `pair` | MTP verify schedule: `pair` or `tile` |
@@ -277,6 +278,16 @@ token chunk never reach it.
 TINYTITAN_PREFILL_ANE=off .build/release/TinyTitanCLI \
   --model models/qwen3.5_4B_4Bit --prompt "hello" --max-new 8
 ```
+
+`TINYTITAN_GPU_KEEPWARM_US` is a measurement lever rather than a tuning control.
+It exists to ask whether GPU clock state costs tokens, and twenty paired arms on
+Qwen3.8-Flash-Next 4-bit at the shipped 96-slot tier answered that it does not:
+**+0.48 %**, inside the same machine's own run-to-run drift, with the generation
+output byte-identical. Two things to know before trying it. The value is the
+*asked* period, not the achieved one — macOS quantises the spinner's sleep to
+roughly 2 ms, so `200` runs at about 2 ms. And the spin touches no model tensor,
+so it cannot change an answer, only a clock. Nothing is adopted from it, and
+unset — the default — creates no queue at all.
 
 ## Server runtime
 
