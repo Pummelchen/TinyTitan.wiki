@@ -63,9 +63,13 @@ value rather than sampling as if it were zero.
 | `--rope-scaling` | CLI + server | `none` | `none` for native RoPE, `yarn` for extended context |
 | `--kv-bits` | CLI + server | `8` | KV-cache storage precision: `16`, `8` or `4` |
 
-Native RoPE supports up to 262,144 tokens. YaRN extends that to 524,288 or
-1,048,576; enabling it without `--max-context` selects 1M. The KV cache starts
-at 8,192 tokens and grows on demand, and since v5.20 so do the routed-expert
+Native RoPE supports up to 262,144 tokens. YaRN extends that to 524,288,
+1,048,576 or 2,097,152; enabling it without `--max-context` selects 1M. The 2M
+rung is the LongRoPE-scale 8x over the native window — a position range, not a
+quality guarantee — and it costs 12 KB of KV per token at 8-bit (24.6 GB for this
+family) before the model, so it is a choice for hosts that can hold it. The KV
+cache starts at 8,192 tokens and grows on demand, and since v5.20 so do the
+routed-expert
 index buffers — which is why lowering `--max-context` is **not** a speed choice:
 measured on Qwen3.8-Flash-Next 4-bit at the shipped cache tier, a 32,768 cap moved
 decode by −0.10%, inside the run-to-run band, with byte-identical output

@@ -98,3 +98,11 @@ same day with every finding fixed or measured and shipped as v5.19, the first
 release the installer's own checksum check accepts. The one open row is an
 operator decision and cannot be closed by an automated step here: TT-048 needs a
 ~69 GB fetch plus both repacks, which no gate or release is permitted to run.
+
+After that, the context ceiling moved: the engine accepts
+`--rope-scaling yarn --max-context 2097152` — the LongRoPE 8× over the native
+262,144 — while 262,144 stays the native default and 1,048,576 the YaRN default.
+It is a position range, not a quality guarantee: the per-dimension `λ` search
+from arXiv 2402.13753 is still unimplemented, and at 2M this family costs 12 KB of
+KV per token (24.6 GB at 8-bit) before the model, so the rung is for hosts that
+can hold it.

@@ -89,12 +89,16 @@ a new architecture needs kernels and a numerical parity pass.
 It stores and reads more expert data per generated token. Its value is higher
 weight fidelity, not throughput.
 
-## How do I enable 512K or 1M context?
+## How do I enable 512K, 1M or 2M context?
 
 Enable YaRN with `--rope-scaling yarn`. It selects 1M by default; add
-`--max-context 524288` for 512K. Native RoPE remains capped at 262,144 tokens.
+`--max-context 524288` for 512K or `--max-context 2097152` for 2M. Native RoPE
+remains capped at 262,144 tokens, which is also the default window.
 The KV cache defaults to 8-bit and is independent of the installed model's
-weight precision. At 1M, use `--kv-bits 4` on a memory-constrained Mac. YaRN
+weight precision. At 1M, use `--kv-bits 4` on a memory-constrained Mac. At 2M
+even 4-bit does not fit a 24 GB machine: this family costs 12 KB of KV per token
+at 8-bit, so 2M is 24.6 GB before the model. The rung exists for hosts that can
+hold it, and the loader refuses rather than silently clamping. YaRN
 cannot currently be combined with MTP. See [Runtime Controls](Runtime-Controls)
 for commands and memory estimates.
 
