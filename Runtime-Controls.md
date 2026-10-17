@@ -258,7 +258,7 @@ guarantee, so leaving it on is the supported setting.
 | `TINYTITAN_PREFILL_ANE` | env | `on` | Run full-attention prefill blocks on the Neural Engine from an exported sidecar; falls back to the GPU when a model has none |
 | `--cpu` | server | off | Serve a dense install on the CPU from an affine snapshot |
 | `--no-cpu-resident` | server | off | With `--cpu`, let the page cache hold residency instead of faulting it in at startup |
-| `TINYTITAN_DECODE_EXPERT_EXECUTION` | env | `hit-fixup` | How cached expert work overlaps miss reads: `hit-fixup`, `barrier`, `gpu-residency` |
+| `TINYTITAN_DECODE_EXPERT_EXECUTION` | env | `hit-fixup` | How cached expert work overlaps miss reads: `hit-fixup`, `barrier`, `gpu-residency`. The last is measured, not adopted — see below |
 | `TINYTITAN_GPU_KEEPWARM_US` | env | off | Period in 100–20000 microseconds at which a second GPU queue issues a micro-dispatch for the duration of a generation, to hold the clocks up. Measured, not adopted — see below |
 | `TINYTITAN_EXPERT_IO_BACKEND` | env | `pread` | `pread` is production; `metal` is experimental |
 | `TINYTITAN_SAMPLER_PATH` | env | `tiled` | `tiled` is production; `generic` is the deterministic comparison path |
@@ -288,6 +288,27 @@ output byte-identical. Two things to know before trying it. The value is the
 roughly 2 ms, so `200` runs at about 2 ms. And the spin touches no model tensor,
 so it cannot change an answer, only a clock. Nothing is adopted from it, and
 unset — the default — creates no queue at all.
+
+`TINYTITAN_DECODE_EXPERT_EXECUTION=gpu-residency` asks the GPU which experts are
+already resident and has the host check that answer against its own. It is not a
+faster mode. The engine executes the partition it would have executed anyway, so
+the bytes it streams, the miss fixups it issues and the prefetches it adopts are
+the same ones; the only work it adds is one small dispatch per layer per token and
+a readback, and it allocates nothing a default run has not already allocated.
+Repeated paired runs on Qwen3.8-Flash-Next 4-bit could not tell its clock apart
+from the default's in either direction. The one thing to know before using it is
+that its check is fail-closed, and only this mode can reach it: if the device's
+answer ever contradicts the host's, that generation throws rather than continuing.
+
+Both controls were then run together, because a combination is the natural next
+question and neither had ever run beside the other. It buys nothing: stacked on
+keep-warm, residency measured **−3.0 %** on average within the same round, its best
+positive round reaching +1.8 % against control spreads of 3.2–11.4 %, and its own
+per-token counters came out no better — in the batch that read them round by round,
+the stacked arm spent more host wait and more compute time per token than keep-warm
+alone in three rounds of three. They are one mechanism: each only keeps the GPU
+queue busy. Nothing here changed an answer either — every generation, with one knob
+or both, was byte-identical to the default.
 
 ## Server runtime
 
