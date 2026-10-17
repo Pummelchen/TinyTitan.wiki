@@ -302,7 +302,7 @@ answer ever contradicts the host's, that generation throws rather than continuin
 
 Both controls were then run together, because a combination is the natural next
 question and neither had ever run beside the other. It buys nothing: stacked on
-keep-warm, residency measured **−3.0 %** on average within the same round, its best
+keep-warm, residency measured **−3.3 %** on average within the same round, its best
 positive round reaching +1.8 % against control spreads of 3.2–11.4 %, and its own
 per-token counters came out no better — in the batch that read them round by round,
 the stacked arm spent more host wait and more compute time per token than keep-warm
