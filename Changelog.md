@@ -9,6 +9,33 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.21 — the prefill gather stops queueing
+
+**Released 2026-10-18.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.21).
+
+- **Prefill stops waiting on the n-gram table, one read at a time.** Each token
+  needs 16 rows of 320 B and the prefill issued them serially — 6,592 reads for a
+  412-token prompt, on the critical path before layer 0. The rows are still
+  resolved in token order and are now fetched on eight workers: **660 ms → ~110
+  ms**, 2.3% of prefill, scaling with prompt length. `gather_ms` also covers the
+  prefill path now, so the cost is visible instead of inferred.
+- **A 2M context rung.** `--rope-scaling yarn --max-context 2097152` is accepted
+  (the 8x over native that LongRoPE reports without fine-tuning); 262144 stays
+  the native default and 1048576 the YaRN default. At 12 KB/token of KV, 2M needs
+  24.6 GB at 8-bit, and the loader's memory guard is what refuses on a host that
+  cannot hold it.
+- **Three decode levers, inert unless set.** `TINYTITAN_GPU_KEEPWARM_US`,
+  `TINYTITAN_EXPERT_IO_TIMELINE=per-layer` and `TINYTITAN_EXPERT_USE_CAP` arrive
+  off by default; no shipping default moved, and the 96-slot cache policy is
+  byte-for-byte 5.20's when they are unset.
+- **An install survives a bad network day.** The shard URL resolve retries
+  instead of ending a 19 GB session on one failed HEAD, `install_models` finds
+  its converters from any directory, and `prepare_agentworld` streams shards with
+  twenty fetchers (+47%).
+- **The DSH bundles move to harness 0.2.1-rc.2**, with the previous release
+  becoming a refusal rather than a permission in both plugin suites.
+
 ## 5.20 — the 125B's tuned cache becomes the default
 
 **Released 2026-10-15.** The prebuilt binaries and their checksums are on the
