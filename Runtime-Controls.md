@@ -360,6 +360,16 @@ an identical prompt does not hit, because the stored KV ends with the assistant
 turn, so the useful shape is a growing transcript with a new question at the
 end.
 
+**The expert reader's page-cache opt-in, measured 2026-10-19** (Ornith
+35B-A3B, `TINYTITAN_BOUNDED_IO=0`): **+4.47% median decode over six paired
+rounds, 6/6 positive** at 8-bit, where a token moves twice the expert bytes; it
+is **−2.1% at 4-bit** (1/6), and positive there only under concurrency (+1.7%).
+The reason it is not the default is the RAM rule: the reader's own comment prices
+the shipped bounded path at "15-30% of decode throughput", and the opt-in buys
+that back by letting the unified buffer cache hold expert pages -- a footprint
+the declared budget no longer covers. Enable it when the machine has headroom and
+the install is 8-bit.
+
 ## Practical presets
 
 - **Launcher, general use:** 8-bit install, `full` mode, standard answers,
