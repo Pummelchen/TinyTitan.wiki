@@ -327,7 +327,7 @@ or both, was byte-identical to the default.
 | `--prompt-cache-mode <mode>` | `multi-prefix` | `off`, `single-prefix` or `multi-prefix` prompt-state reuse |
 | `--prompt-cache-entries <1...64>` | `4` | Retained prefixes |
 | `--prompt-cache-memory-mib <0...4096>` | `256`, or `2048` on a 48 GiB machine or larger | RAM snapshot budget: the tier a retained prefix is restored from. Prompt state measures ~0.74 MiB per prefix token, so 256 MiB holds about 350 tokens and a longer prefix is restored from the SSD tier instead; the larger default holds roughly 2,800. `tools/server_launcher.sh` no longer names this flag, so a launcher run gets the derived tier |
-| `--prompt-cache-disk <dir>` | off | Persist prompt state to SSD so it survives a restart |
+| `--prompt-cache-disk <dir>` | off on the server; `.cache/prompt-cache` under the checkout when started through `tools/server_launcher.sh`, which also gives it 2048 MiB unless told otherwise | Persist prompt state to SSD so it survives a restart. `--no-prompt-cache-disk` keeps the launcher RAM-only |
 | `--prompt-cache-disk-mib <0...65536>` | `8192` | That cache's budget |
 | `--lazy-load` | off | Bind the port now, load the model on the first request |
 | `--idle-unload-seconds <0...86400>` | `0` | Release the weights after that long idle; implies `--lazy-load` |
