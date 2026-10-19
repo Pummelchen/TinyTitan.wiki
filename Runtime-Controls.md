@@ -345,6 +345,21 @@ used:
   --prompt-cache-disk "$HOME/Library/Caches/TinyTitan/prompt-cache"
 ```
 
+**What the disk tier is worth, measured 2026-10-19** (Ornith 35B-A3B, a
+1,656-token prompt): the first turn prefills in 32.25 s at 4-bit and 56.31 s at
+8-bit. The follow-up turn on the same server costs 1.33 s / 2.55 s. And the same
+conversation resumed **after a server restart** costs **2.48 s at 4-bit and
+4.07 s at 8-bit** -- 13x and 13.8x less time to first token than recomputing it.
+That is the case this tier exists for: a session that stops and starts again with
+the same prefix.
+
+Two things to know before enabling it. The cache stores state derived from the
+prompt, so it **writes conversation-derived data to that directory** -- that is
+why it is off by default. And it serves *continuations*, not replays: resending
+an identical prompt does not hit, because the stored KV ends with the assistant
+turn, so the useful shape is a growing transcript with a new question at the
+end.
+
 ## Practical presets
 
 - **Launcher, general use:** 8-bit install, `full` mode, standard answers,
