@@ -151,7 +151,7 @@ the field with `true`; installing the plugin never does it for you.
 | `compactionHeadroomTokens` | unset (the harness's `65536`) | the compaction trigger's headroom. The engine compacts at `min(window × ratio, window − maxTokens − headroom)`; the stock 65,536 holds the trigger near 62% of a 262,144 window, and on a window below roughly `cap + 65,536` it leaves no pressure budget and compaction never runs. Set `0` to let the ratio govern, or the cap's quarter as a guard |
 | `selfContained` | `false` | use the built-in generator even where `tools/dsh_route.sh` exists |
 | `autoGoal` | `false` | arm a goal from every direct human prompt, so the session keeps working until the model completes it — the `/goal <prompt>` behaviour without typing `/goal` |
-| `autoGoalRounds` | `12` | the round cap an auto-created goal gets. Much smaller than the goal service's own `256`, which `/goal` keeps for work you deliberately mark as long-running |
+| `autoGoalRounds` | `99999` | the round cap an auto-created goal gets. Effectively unbounded, so an unattended run is not stopped by a small budget; set a lower number to bound prompts you did not mark as long-running |
 | `autonomy` | `false` | the preset half of "work it until it is done": append the autonomy policy to the preset's `persona` (never ask what you can decide; choose the best technical solution; keep going until solved, tested and verified with the evidence shown) and mount the fresh-agent `ralph` loop |
 | `autonomyRounds` | `64` | the `maxRounds` the enabled `ralph` row carries; the harness enforces its own ceiling on a call override |
 | `autonomySuppressQuestions` | `false` | also remove the `ask_user_question` tool, so the model cannot ask. Off by default: plan mode's own instructions use that tool |
@@ -183,7 +183,7 @@ under way; subagent sessions are ignored.
 - id: dsh-tinytitan
   config:
     autoGoal: true
-    autoGoalRounds: 12 # default; `/goal` keeps the harness's 256
+    autoGoalRounds: 24 # lower than the effectively unbounded 99999 default
 ```
 
 Two things to know before switching it on:
@@ -248,8 +248,9 @@ generated `tinytitan` preset:
 Two limits worth stating: ralph's rounds are **child** sessions, not successor
 root sessions you can steer (the recap across rounds is the bounded report plus
 the workspace, not your conversation), and nothing here is unbounded — ralph
-stops at `maxRounds`, a goal stops at `autoGoalRounds`, a `max-tokens` turn still
-disarms a goal, and provider errors, quota and disk are real ceilings.
+stops at `maxRounds`, a goal stops at `autoGoalRounds` (99999 unless you lower
+it), a `max-tokens` turn still disarms a goal, and provider errors, quota and
+disk are real ceilings.
 
 ## Handoff: continue past the context wall
 
