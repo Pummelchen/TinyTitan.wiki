@@ -9,6 +9,33 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 5.30 — prefill, 31 % faster
+
+**Released 2026-10-20.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v5.30).
+
+- **Time to first token drops by a third on an agent-shaped prompt.** Prefill on
+  a 2.2K-token prompt falls from **~48.5 s to ~33.4 s** with the two paths below,
+  paired A/B against the previous default. Decode is unchanged.
+- **Prefill attention reads each K/V row once per eight queries.** The scalar
+  kernel launched one threadgroup per (query, head) and re-read every visible
+  row for each; the new kernel puts eight queries in a threadgroup with one
+  simdgroup each and a `simd_sum` reduction. Full-attention GPU **17.7 s → 7.8 s**,
+  prefill **43.4 s → 33.4 s**. The kernel also improves the 8-bit install
+  (10.61 s → 9.71 s prefill on a short prompt). `TINYTITAN_PREFILL_ATTN_Q8=0`
+  restores the old path; it is held off ringed contexts, where constant 76 makes
+  it wrong.
+- **The shared expert stops dispatching once per token.** It called the decode
+  GEMV 2,505 times a layer; it now runs one batched matmul per layer with the
+  existing activation. Shared-expert GPU **8.9 s → 4.6 s**, prefill **−13.3 %**.
+- **The routed tiles keep two tiles in flight.** One-tile lookahead → two:
+  **51.65 s → 49.95 s** over four order-rotated rounds.
+- **2-bit and 3-bit expert tiers were built, measured and rejected.** Both
+  shrink an install (22 % and 11 %) and both eventually produce NaN logits on
+  this model: 2-bit at eight tiered layers, 3-bit at forty, because hidden states
+  sit near the fp16 ceiling. The tooling and the full record ship in
+  `docs/residency-and-bottleneck-verdict-2026-10-20.md`.
+
 ## 5.21 — the prefill gather stops queueing
 
 **Released 2026-10-18.** The prebuilt binaries and their checksums are on the
