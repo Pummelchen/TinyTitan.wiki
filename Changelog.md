@@ -9,6 +9,31 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 6.0 — checkpoints, calibration, and a machine-size cache policy
+
+**Released 2026-10-22.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.0).
+
+- **An edited last turn no longer re-prefills the conversation.** Interior
+  checkpoints restore the prefix before the edit: Ornith 4-bit **1,119.3 s →
+  3.07 s** (365×) and Qwen3.8-Flash-Next 4-bit **44.38 s → 2.76 s** (16.1×),
+  with byte-identical text. Qwen3.8’s QSA/PLE state travels beside the snapshot,
+  and the same payload makes the turn cache restore after a restart (**2.30×**
+  prefill). The first request pays for the extra snapshot work; one edit
+  recovers it.
+- **Qwen3.8-Flash-Next 4-bit drops to a 2,048-token prefill chunk.** Decode is
+  5–16 % faster at the same prefill; the 8-bit row keeps 4,096, and
+  `--prefill-chunk 4096` remains available.
+- **`tinytitan calibrate` measures a machine and keeps only knobs that clear a
+  3 % floor.** Profiles are validated against machine, context and model;
+  explicit flags win. The first Qwen3.8 run kept no knobs.
+- **Page cache follows RAM.** Experts stay bounded unless RAM is at least twice
+  the install size; the rule fails closed and `TINYTITAN_BOUNDED_IO` still
+  overrides it. Nothing changes on a 24 GB host.
+- **Qwen3.8 serves one sequence at a time** until its QSA/PLE state is
+  slot-keyed; concurrent width 2 produced different text. MTP and the fused
+  decode loop remain off after measurement.
+
 ## 5.30 — prefill, 31 % faster
 
 **Released 2026-10-20.** The prebuilt binaries and their checksums are on the
