@@ -9,6 +9,30 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 6.1 — hardening, shared prefixes, and the first Kapitsa adoptions
+
+**Released 2026-10-24.** The prebuilt binaries and their checksums are on the
+[release page](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.1).
+
+- **A second audit fixed 40 concrete defects**: cancellation forwarding, stalled
+  request bodies, PLE prefill bounds, checkpoint validation/quarantine/eviction,
+  one disk budget for the two prompt stores, calibration provenance, rANS/LZFSE
+  publishing, and port validation before model load.
+- **New sessions reuse the system prefix.** The system-end checkpoint is shared
+  across sessions keyed by the rendered prefix, so only the user suffix is
+  prefilled; the output is byte-identical to a full prefill, and a mismatch falls
+  back safely.
+- **`tinytitan doctor`** reports the machine, capabilities, installed models and
+  fit, cache policy and calibration status, in text or JSON.
+- **Quality-gated benchmark tooling**: a logit noise floor and a workload-aware
+  `bench compare`; a performance change that lowers quality is rejected.
+- **Tensor-op prefill now covers QKV and FFN** on M4/M5/M6, behind the
+  capability switch; on M3 the scalar path is unchanged and golden-identical.
+  The M4+ win is unverified on this host.
+- **Tree speculation rejected** on the cost model, and the **2-bit low-memory
+  profile reverted** because its speed came with degraded text.
+- **DSH 0.2.1-rc.3 plugins**, and the private bundled harness is removed.
+
 ## 6.0 — checkpoints, calibration, and a machine-size cache policy
 
 **Released 2026-10-22.** The prebuilt binaries and their checksums are on the
