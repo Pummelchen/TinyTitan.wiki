@@ -3,10 +3,9 @@
 # TinyTitan Plugin (`dsh-tinytitan`)
 
 `plugins/dsh-tinytitan` is the DeepSeek Harness bundle that points the harness at a
-local TinyTitan server, and keeps it pointed there. It is the one the installer sets
-up: `tools/dsh_local.sh` installs a pinned harness under `~/.tinytitan` and adds this
-bundle, and `tools/server_launcher.sh --web` starts a TinyTitan server and opens the
-harness in the browser.
+local TinyTitan server, and keeps it pointed there. It is installed into a DSH
+profile (see [Install](#install)); `tools/server_launcher.sh --web` starts a
+TinyTitan server and opens the harness in the browser.
 
 It is deliberately thin. The harness's own `llm-pi-ai` adapter serves the models, so
 this package adds **configuration**, not a protocol implementation — it never
@@ -38,39 +37,29 @@ plugin with its own context, which a bundle cannot wrap, so the route's own
 
 ## Install
 
-The supported path is the installer — one command, and nothing from npm on either
-side:
+The bundle supports **DSH 0.2.1-rc.3** exactly. Install that harness first if it is
+not already present:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Pummelchen/TinyTitan/main/tools/install_tinytitan.sh)"
+npm install -g @deepseek-ai/dsh@0.2.1-rc.3
+dsh --version
 ```
 
-It offers the browser chat window once a model is installed, downloads this
-project's source archive for the release tag — the bundle lives in
-`plugins/dsh-tinytitan` there — and `tools/dsh_local.sh ensure` adds it to a
-private, pinned harness. **The bundle is deliberately not published to npm**: the
-archive is the delivery, so neither this project nor the user needs a registry
-account, and the catalogue entry points at the repository.
-
-From a checkout, or to re-install the bundle after editing it:
+The bundle is deliberately **not published to npm**: a TinyTitan release archive is
+the delivery. From a checkout, or the `plugins/` directory of a release archive:
 
 ```bash
 dsh plugin --profile web add file:/path/to/TinyTitan/plugins/dsh-tinytitan
 ```
 
-Restart DSH and the plugin reports what it did. Or let `tools/dsh_local.sh` do it:
-it sets the bundle up inside its own `DSH_HOME`, isolated from any
-harness you already run — a harness of your own is never read, written or stopped.
+The LAN manager is a second, optional bundle:
 
-That isolation covers the caches too, which is the part that is easy to miss: our
-`dsh` lives in a private npm prefix, pnpm's store **and** pnpm's own home
-(`~/Library/pnpm`) are redirected, and npm keeps its cache, logs and user config
-inside `~/.tinytitan/dsh` rather than `~/.npm`. The harness launches with a private
-`XDG_CACHE_HOME` and `XDG_STATE_HOME` as well. `HOME`, `XDG_CONFIG_HOME` and
-`XDG_DATA_HOME` stay the user's on purpose — the agent runs inside their
-repositories, so it has to *read* their git identity and their `gh`/registry
-credentials. Everything it installs lands under that one root; your `~/.npm`,
-`~/Library/pnpm`, `~/.cache` and `~/.local/state` gain nothing.
+```bash
+dsh plugin --profile web add file:/path/to/TinyTitan/plugins/dsh-lan-manager
+```
+
+Restart DSH and the plugin reports what it did. It writes into that profile's own
+`DSH_HOME`; it does not read or write another harness installation.
 
 > [!IMPORTANT]
 > A `file:` install is a **copy, not a link.** After editing the plugin, re-install
@@ -94,12 +83,9 @@ things to know after the move to DSH 0.2.0:
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.2.1-rc.2`** — not
-older, not newer, and not a build from `main`. It is also the release
-`tools/dsh_local.sh` installs; until 2026-10-11 it was `0.2.0-rc.2`, then
-`0.2.1-alpha.2` until 2026-10-17, and `tools/dsh_local.sh ensure` moves an
-existing install to the pinned release. It is a **pre-release**, reached through
-npm's `next` tag — `latest` is still `0.2.0-rc.2` — which costs nothing here
+This bundle supports **exactly one DeepSeek Harness release: `0.2.1-rc.3`** — not
+older, not newer, and not a build from `main`. It is a **pre-release**, reached
+through npm's `next` tag (`latest` is `0.2.1-rc.2`), which costs nothing here
 because the pin is exact, but it is why the pin is exact.
 
 On any other release it **refuses to run**: one line on stderr naming both versions,
@@ -223,7 +209,7 @@ generated `tinytitan` preset:
   means the tests and gates pass and the evidence is shown; the workspace, not
   the conversation, is the authority;
 - `ralph` reaches the composition one of two ways, because the standard has
-  shipped no ralph row since 0.2.1-alpha.2 — `0.2.1-rc.2` included, read from the
+  shipped no ralph row since 0.2.1-alpha.2 — `0.2.1-rc.3` included, read from the
   `standard.patch.yml` it ships: a composition that still carries a
   `tool-ralph` row (a 0.2.0 profile, or one that installed the experimental
   bundle itself) has it enabled in place with `maxRounds: autonomyRounds`; one
