@@ -9,8 +9,17 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
+## 6.2 — bf16 dense blocks, Ornith 1.5 122B, and one DSH plugin
 
+[Release v6.2](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.2)
+
+- **Attention, GDN and the shared expert can hold bf16 weights.** The runtime
+  picks its kernels from each tensor's dtype, the repacker names promoted tensors
+  in the manifest instead of widening a slot, and the bf16 prefill path issues one
+  multirow GEMV per chunk instead of one per token.
+- **Ornith 1.5 122B is supported at 4-bit and 8-bit**: hidden 3072 over 48 layers,
+  256 experts top-8, one width per conversion, held to the 12 GB process target
+  with 48/24 expert slots and its own golden baselines.
 - **Ornith 1.5 35B-A3B (bf16 dense)** joins the catalogue as
   `ornith15-bf16dense`: attention, GDN and the shared expert run at the
   checkpoint's own bf16 while the routed experts stay 4-bit. It is ~22 GB
@@ -23,8 +32,8 @@ complete source changes and assets.
   version gate still refuses any other harness.
 - **The LAN manager was removed.** `dsh-lan-manager` and the `ttlanmanager`
   dashboard it drove are no longer part of the project; `dsh-tinytitan` is the
-  only DeepSeek Harness plugin here. The release-notes entries below still
-  describe the versions that shipped it.
+  only DeepSeek Harness plugin here. This is a breaking change for that API. The
+  release-notes entries below still describe the versions that shipped it.
 
 ## 6.1 — hardening, shared prefixes, and the first Kapitsa adoptions
 
