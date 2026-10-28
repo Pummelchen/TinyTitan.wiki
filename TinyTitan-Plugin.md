@@ -37,11 +37,11 @@ plugin with its own context, which a bundle cannot wrap, so the route's own
 
 ## Install
 
-The bundle supports **DSH 0.2.1-rc.3** exactly. Install that harness first if it is
+The bundle supports **DSH 0.2.2-alpha.2** exactly. Install that harness first if it is
 not already present:
 
 ```bash
-npm install -g @deepseek-ai/dsh@0.2.1-rc.3
+npm install -g @deepseek-ai/dsh@0.2.2-alpha.2
 dsh --version
 ```
 
@@ -50,12 +50,6 @@ the delivery. From a checkout, or the `plugins/` directory of a release archive:
 
 ```bash
 dsh plugin --profile web add file:/path/to/TinyTitan/plugins/dsh-tinytitan
-```
-
-The LAN manager is a second, optional bundle:
-
-```bash
-dsh plugin --profile web add file:/path/to/TinyTitan/plugins/dsh-lan-manager
 ```
 
 Restart DSH and the plugin reports what it did. It writes into that profile's own
@@ -83,10 +77,10 @@ things to know after the move to DSH 0.2.0:
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.2.1-rc.3`** — not
+This bundle supports **exactly one DeepSeek Harness release: `0.2.2-alpha.2`** — not
 older, not newer, and not a build from `main`. It is a **pre-release**, reached
-through npm's `next` tag (`latest` is `0.2.1-rc.2`), which costs nothing here
-because the pin is exact, but it is why the pin is exact.
+through npm's `alpha` tag (`latest` is `0.2.1-rc.2`, `next` is `0.2.1-rc.4`), which
+costs nothing here because the pin is exact, but it is why the pin is exact.
 
 On any other release it **refuses to run**: one line on stderr naming both versions,
 and nothing else — no route, no preset, no watcher, and no writes into your harness
@@ -313,4 +307,3 @@ and the plugin's own README.
 ## See also
 
 - [Local Server and Launchers](OpenAI-Compatible-Server) — the server this points at
-- [LAN Manager](LAN-Manager) — the other DeepSeek Harness plugin here

@@ -65,7 +65,7 @@ Then, in this order:
 | Understand the runtime | [System Design](System-Design) |
 | Solve common problems | [FAQ](FAQ) |
 | Know what performance to expect | [Benchmarks](Benchmarks) · [Benchmarking Guide](Benchmarking-Guide) |
-| Run several Macs from one place (DeepSeek Harness) | [LAN Manager](LAN-Manager) · [TinyTitan Plugin](TinyTitan-Plugin) |
+| Run DeepSeek Harness with local models | [TinyTitan Plugin](TinyTitan-Plugin) |
 | See what changed in each release | [Changelog](Changelog) |
 | Look at open work | [Project Tracker](Project-Tracker) |
 

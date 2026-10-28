@@ -2,9 +2,8 @@
 
 # Library and engine
 
-TinyTitan ships **two products on one branch**. They are deliberately separate,
-and they are separate the same way the two DeepSeek Harness bundles are separate
-under `plugins/`: one repository, one release tag, one CI, and products with
+TinyTitan ships **two products on one branch**. They are deliberately separate:
+one repository, one release tag, one CI, and products with
 different surfaces. `docs/plan-embedded-library.md` is the design record;
 `docs/repository-layout.md` maps the targets.
 

@@ -17,6 +17,14 @@ complete source changes and assets.
   installed, about 7% slower to decode than the 4-bit row, and has no
   quantization error in the always-on blocks. One width only — there is no
   8-bit sibling — and it is a separate ~70 GB conversion from the same source.
+- **The DSH plugin moves to DeepSeek Harness `0.2.2-alpha.2`.** `dsh-tinytitan`
+  now requires Node 24.9+ and is verified against that release: the route
+  refresh, the `tinytitan` preset and quiet compaction still work, and the
+  version gate still refuses any other harness.
+- **The LAN manager was removed.** `dsh-lan-manager` and the `ttlanmanager`
+  dashboard it drove are no longer part of the project; `dsh-tinytitan` is the
+  only DeepSeek Harness plugin here. The release-notes entries below still
+  describe the versions that shipped it.
 
 ## 6.1 — hardening, shared prefixes, and the first Kapitsa adoptions
 

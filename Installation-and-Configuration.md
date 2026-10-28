@@ -259,11 +259,6 @@ that case — nothing else about the run changes.
   It keeps its own home, npm prefix, pnpm store and port, and never reads or
   writes a DeepSeek Harness you run yourself. See [TinyTitan
   Plugin](TinyTitan-Plugin).
-- **`ttlanmanager`** — the LAN control plane for several Macs running DeepSeek
-  Harness: `top`, `list`, `prompt`, `prompt-all`, `workspace create`,
-  `session archive`, `workspace delete`, plus `--peer HOST[:PORT]`, `--key`,
-  `--json`, `--timeout` and `--once/--width/--height/--from` for rendering an
-  inventory without a fleet. See [LAN Manager](LAN-Manager).
 - **`TinyTitanRepack`** — the installer/converter behind the catalogue:
   `--model <key> --output <dir>` (with `--resume`, `--overwrite`),
   `--input-snapshot <dir> --model-id <id>`, `--discard-partial --output <dir>`,

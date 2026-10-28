@@ -130,10 +130,9 @@ The engine and its tools share one runtime and one model format:
 - `TinyTitanServer`: one-model loopback OpenAI-compatible API
 - `TinyTitanBench`: kernel and runtime measurements
 
-Two more build from this repository but **not** from the engine: `tinytitan-memory`
+One more builds from this repository but **not** from the engine: `tinytitan-memory`
 (with the `ContinuityDemo` harness beside it) is the persistent agent memory, which
-keeps its own store, and `ttlanmanager` drives a DeepSeek Harness fleet over the
-network. Neither loads a model or reads a `.ssdai` install.
+keeps its own store. It does not load a model or read a `.ssdai` install.
 
 Read [Features](Features) for product capabilities and
 [Runtime Controls](Runtime-Controls) for supported settings.
