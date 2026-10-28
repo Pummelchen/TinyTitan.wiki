@@ -9,6 +9,15 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **Ornith 1.5 35B-A3B (bf16 dense)** joins the catalogue as
+  `ornith15-bf16dense`: attention, GDN and the shared expert run at the
+  checkpoint's own bf16 while the routed experts stay 4-bit. It is ~22 GB
+  installed, about 7% slower to decode than the 4-bit row, and has no
+  quantization error in the always-on blocks. One width only — there is no
+  8-bit sibling — and it is a separate ~70 GB conversion from the same source.
+
 ## 6.1 — hardening, shared prefixes, and the first Kapitsa adoptions
 
 **Released 2026-10-24.** The prebuilt binaries and their checksums are on the

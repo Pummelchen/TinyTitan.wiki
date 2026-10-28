@@ -77,6 +77,7 @@ downloads.
 | Model | Keys | Notes |
 | --- | --- | --- |
 | Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit`, `ornith15-mtp` | The default install is `ornith15-8bit` |
+| Ornith 1.5 35B-A3B (bf16 dense) | `ornith15-bf16dense` | One width only: attention, GDN and the shared expert at the checkpoint's own bf16, routed experts 4-bit. ~22 GB installed; about 7% slower to decode than the 4-bit row, with no quantization error in the always-on blocks |
 | Qwen 3.6 35B-A3B | `qwen36`, `qwen36-8bit`, `qwen36-mtp` | |
 | Qwen3.8-Flash-Next 125B-A6B | `qwen38flash`, `qwen38flash-8bit`, `qwen38flash-mtp` | One ~360 GB fetch per width |
 | Qwen-AgentWorld 35B-A3B | `agentworld`, `agentworld-8bit` | Tuned for agentic tool use |
@@ -88,6 +89,11 @@ checkpoints convert their 4-bit and 8-bit builds in a single pass from one
 ~70 GB fetch, so asking for one width at a time fetches the checkpoint twice.
 Installing a single width still converts both and keeps the other snapshot, so
 adding the second width later reuses it.
+
+The bf16-dense Ornith build is the exception: its dense blocks are copied
+through at the checkpoint's own precision, so it is a **third conversion**, not
+a width. `tools/install_models.sh ornith15-bf16dense` fetches and converts the
+source again (~70 GB) even when the 4-bit row is already installed.
 
 **Where it goes.** Models install to `$TINYTITAN_MODELS_DIR` — the installer
 sets `~/.tinytitan/models`, a checkout uses `<repo>/models` — one directory per

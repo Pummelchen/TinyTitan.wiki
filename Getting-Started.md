@@ -174,6 +174,12 @@ for one width at a time fetches that checkpoint twice. Installing a single
 width still converts both and keeps the other snapshot, so adding the second
 width later reuses it instead of downloading again.
 
+The bf16-dense Ornith build is the exception: `tools/install_models.sh
+ornith15-bf16dense` keeps attention, GDN and the shared expert at the
+checkpoint's own bf16 while the routed experts stay 4-bit. It is a third
+conversion of the source (~70 GB), ~22 GB installed, and has no 8-bit sibling —
+install it by that name.
+
 A download and its conversion each report a percentage while they run — one
 line, rewritten in place on a terminal, and one line per 10% in a log or a
 pipe (`TINYTITAN_NO_PROGRESS=1` turns it off):
