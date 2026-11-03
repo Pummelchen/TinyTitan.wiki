@@ -9,6 +9,14 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **The DSH plugin moves to `0.2.2-alpha.3`.** `dsh-tinytitan` now pins the
+  harness's Cordis/Include pair to the versions that release resolves, and the
+  route and quiet-compaction bundle is verified against a real `0.2.2-alpha.3`
+  boot. No API change was needed; the version gate still refuses any other
+  harness.
+
 ## 6.2 — bf16 dense blocks, Ornith 1.5 122B, and one DSH plugin
 
 [Release v6.2](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.2)
