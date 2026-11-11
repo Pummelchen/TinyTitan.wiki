@@ -80,6 +80,14 @@ somebody else's quantization error. The quantizer is in this repository
 source, because its k-quants would have to be dequantized and re-quantized —
 lossy twice.
 
+One GGUF is the exception, and it is not converted at all: the Unsloth
+`Qwen3.8-Flash-Next-UD-IQ3_XXS` checkpoint runs **in place** on an experimental
+as-is decoder that reads its block formats directly. Point the CLI at the
+directory of `.gguf` shards (`--model models/qwen3.8-flash-next-unsloth-iq3xxs`).
+Its output is checked against llama.cpp on the same file (same top-1 and top-5),
+but it is CLI-only and well below the engine's speed for now — see
+[Project Tracker](Project-Tracker) TT-057 to TT-059.
+
 The real cost of adding a model is the architecture, not the file format. A
 model that fits a family TinyTitan already implements is largely a conversion job;
 a new architecture needs kernels and a numerical parity pass.

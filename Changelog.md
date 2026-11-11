@@ -11,6 +11,14 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **The Unsloth Qwen3.8-Flash-Next GGUF runs in place and now agrees with
+  llama.cpp** (experimental, CLI only). A directory of `.gguf` shards passed to
+  `--model` runs on the as-is decoder with no conversion. Checked stage by stage
+  against llama.cpp on the same file, five defects were fixed (GDN value-head
+  order and per-layer state, the FFN sum, and the PLE n-gram window); the result
+  now has the same top-1 and top-5 tokens as llama.cpp. Decode is still slow
+  (well under 1 tok/s on a 24 GB M3); speed, server support and long-prompt
+  sparse attention are tracked as TT-057 to TT-059.
 - **The DSH plugin moves to `0.2.2-alpha.3`.** `dsh-tinytitan` now pins the
   harness's Cordis/Include pair to the versions that release resolves, and the
   route and quiet-compaction bundle is verified against a real `0.2.2-alpha.3`
