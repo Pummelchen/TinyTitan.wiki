@@ -85,8 +85,10 @@ One GGUF is the exception, and it is not converted at all: the Unsloth
 as-is decoder that reads its block formats directly. Point the CLI at the
 directory of `.gguf` shards (`--model models/qwen3.8-flash-next-unsloth-iq3xxs`).
 Its output is checked against llama.cpp on the same file (same top-1 and top-5),
-but it is CLI-only and well below the engine's speed for now — see
-[Project Tracker](Project-Tracker) TT-057 to TT-059.
+but it is CLI-only and below the engine's speed for now. `--ram-budget 10G`
+caps the process: the routed experts are streamed from SSD into a RAM cache
+sized from what the budget leaves. See [Project Tracker](Project-Tracker)
+TT-056 to TT-059.
 
 The real cost of adding a model is the architecture, not the file format. A
 model that fits a family TinyTitan already implements is largely a conversion job;

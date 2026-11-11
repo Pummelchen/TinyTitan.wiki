@@ -16,9 +16,12 @@ complete source changes and assets.
   `--model` runs on the as-is decoder with no conversion. Checked stage by stage
   against llama.cpp on the same file, five defects were fixed (GDN value-head
   order and per-layer state, the FFN sum, and the PLE n-gram window); the result
-  now has the same top-1 and top-5 tokens as llama.cpp. Decode is still slow
-  (well under 1 tok/s on a 24 GB M3); speed, server support and long-prompt
-  sparse attention are tracked as TT-057 to TT-059.
+  now has the same top-1 and top-5 tokens as llama.cpp. It is getting faster:
+  experts are read concurrently and cached in RAM (`--ram-budget` sizes the
+  cache), the routed experts run batched, and prompts are prefilled layer by
+  layer, about 3x faster than token by token, with bit-identical results.
+  Speed, the ANE prefill, server support and long-prompt sparse attention are
+  tracked as TT-056 to TT-059.
 - **The DSH plugin moves to `0.2.2-alpha.3`.** `dsh-tinytitan` now pins the
   harness's Cordis/Include pair to the versions that release resolves, and the
   route and quiet-compaction bundle is verified against a real `0.2.2-alpha.3`
