@@ -11,6 +11,15 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **The as-is Unsloth GGUF path is a finished feature with no speed gain over
+  the converted model.** Measured on a 24 GB M3, 200 tokens, greedy, identical
+  text at both budgets: **4.58 / 4.61 tok/s at `--ram-budget 10G`** and
+  **4.82 / 4.81 tok/s at `12G`**, against 4.29-4.81 tok/s for the converted
+  model at 12 GB. Both are bound by the same two things: expert reads from
+  the SSD (75-90 ms a token) and GPU weight bandwidth (kernels at 70-85% of a
+  measured 88 GB/s read ceiling). Two-token MTP decode and further kernel
+  tuning were priced and rejected (+10-15% and ~4% ceilings). Use it when
+  you want to run the published GGUF without the conversion install.
 - **The Unsloth Qwen3.8-Flash-Next GGUF runs in place and now agrees with
   llama.cpp** (experimental, CLI only). A directory of `.gguf` shards passed to
   `--model` runs on the as-is decoder with no conversion. Checked stage by stage

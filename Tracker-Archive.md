@@ -5,6 +5,20 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-057 closed Won't Do (2026-11-12): the as-is GGUF decode stays at engine speed
+
+The target (6, later 10 tok/s at `--ram-budget 10G`) is not reachable on a
+24 GB M3 under the quality rule (identical greedy text, llama.cpp top-5). The
+path itself ships as an experimental feature. Final measurements, alternating
+runs, 200 tokens: **4.58 / 4.61 tok/s at 10 GB, 4.82 / 4.81 tok/s at 12 GB**;
+the converted model's 12 GB record is 4.29-4.81. A token is ~107 ms waiting on
+the GPU's attention half and ~90 ms waiting on expert reads, serialised by the
+layer dependency. Rejected levers with numbers: two-token MTP (expert union
+1.585x vs 1.574 tokens a pass), wider read-ahead (saturates the drive), one
+encoder per command buffer (no measurable boundary cost, 4.5 us a dispatch
+either way), Q6_K two-row GEMV (within noise). Evidence:
+`docs/plan-gguf-decode-10toks.md` in the source repository.
+
 ## TT-049 and the closed campaign notes
 
 One row is open. What closed most recently is **TT-049**, the stale
