@@ -208,6 +208,28 @@ base_url = "http://127.0.0.1:8083/v1"
 wire_api = "responses"
 ```
 
+### OpenCode, hand-written
+
+The repository ships a ready provider file,
+[`plugins/opencode-tinytitan/opencode.json`](https://github.com/Pummelchen/TinyTitan/blob/main/plugins/opencode-tinytitan/opencode.json):
+provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, models keyed
+by their `/v1/models` ids with Qwen3.8-Flash-Next 4-bit as the default, tools
+on, a 262,144-token (256K) context and one variant per thinking level the model
+renders — `off`, `low`, `medium`, `xhigh` for Qwen3.8, `off`, `on` for the
+on/off families. Each variant sends `reasoning_effort`. Copy it into
+`~/.config/opencode/` (or merge its `provider` block), then:
+
+```bash
+.build/release/TinyTitanServer --models-dir models \
+  --model models/qwen3.8-flash-next_125B_A6B_4Bit --max-context 262144
+opencode -m tinytitan/qwen3.8-flash-next-mtp_4-Bit
+```
+
+`--max-context 262144` is the default and is spelled out only to match the
+config; `--models-dir` lets OpenCode switch between installs. OpenCode cannot
+list a custom provider's models from `/v1/models`, so add an install you have by
+copying an entry and keying it by the id the server lists.
+
 ### DeepSeek Harness
 
 DeepSeek Harness reaches the server through its own `llm-pi-ai` provider route.
