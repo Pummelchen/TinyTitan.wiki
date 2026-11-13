@@ -79,7 +79,7 @@ downloads.
 | Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit`, `ornith15-mtp` | The default install is `ornith15-8bit` |
 | Ornith 1.5 35B-A3B (bf16 dense) | `ornith15-bf16dense` | One width only: attention, GDN and the shared expert at the checkpoint's own bf16, routed experts 4-bit. ~22 GB installed; about 7% slower to decode than the 4-bit row, with no quantization error in the always-on blocks |
 | Qwen 3.6 35B-A3B | `qwen36`, `qwen36-8bit`, `qwen36-mtp` | |
-| Qwen3.8-Flash-Next 125B-A6B | `qwen38flash`, `qwen38flash-8bit`, `qwen38flash-mtp` | One ~360 GB fetch per width |
+| Qwen3.8-Flash-Next 125B-A6B | `qwen38flash`, `qwen38flash-8bit` | One ~360 GB fetch per width. The 4-bit build routes its experts at 4-bit and keeps every resident tensor (attention, shared expert, embedding, head) at 8-bit, the n-gram table fp16 — a quality-forward recipe; 8-bit is uniform. The MTP draft head is no longer an install type |
 | Qwen-AgentWorld 35B-A3B | `agentworld`, `agentworld-8bit` | Tuned for agentic tool use |
 | KAT-Coder-V2.5-Dev 35B-A3B | `katcoder`, `katcoder-8bit` | Kwaipilot's Qwen 3.6 fine-tune for coding |
 | Qwen 3.5 2B / 4B / 9B | `qwen35-2b`, `qwen35-4b`, `qwen35-9b` (+ `-8bit`) | Dense; the only models the CPU engine runs |

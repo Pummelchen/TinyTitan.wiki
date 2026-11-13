@@ -9,7 +9,7 @@ models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
 
 | Area | What TinyTitan provides |
 | --- | --- |
-| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit and 8-bit Qwen3.8-Flash-Next 125B-A6B and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
+| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit and 8-bit Qwen3.8-Flash-Next 125B-A6B (the 4-bit build keeps its routed experts at 4-bit and its resident tensors at 8-bit) and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
 | Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency |
 | GGUF as-is (experimental) | Runs the Unsloth Qwen3.8-Flash-Next UD-IQ3_XXS GGUF shards in place, no conversion, CLI only; same top-1/top-5 tokens as llama.cpp. Decode matches the converted model (4.6 tok/s at `--ram-budget 10G`, 4.8 at `12G` on a 24 GB M3) — a convenience path, not a faster one |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads; the resident expert cache is sized per family from the model's own expert stride and clamped to **a third of physical memory**, so a smaller Mac is not handed a budget tuned on a larger one |

@@ -11,6 +11,14 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **Qwen3.8-Flash-Next ships two install types with fixed quant recipes.** The
+  "4-bit" build routes its experts at 4-bit and keeps every resident tensor at
+  8-bit (the n-gram table stays fp16) — about 164 GB installed, quality-forward
+  and the only Qwen3.8 install the project carries. The "8-bit" build is
+  uniform. The MTP draft head is no longer an install type, and the installer's
+  OpenCode provider file lists every model the installer supports, keyed by the
+  ids the server's `/v1/models` reports.
+
 - **The as-is Unsloth GGUF path is a finished feature with no speed gain over
   the converted model.** Measured on a 24 GB M3, 200 tokens, greedy, identical
   text at both budgets: **4.58 / 4.61 tok/s at `--ram-budget 10G`** and
