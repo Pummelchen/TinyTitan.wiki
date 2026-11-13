@@ -5,6 +5,24 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-065 closed Done (2026-11-13): the 4/8/16 hybrid is the canonical `_4Bit` install
+
+The two superseded Qwen3.8 installs were deleted (the gutted 4-bit install,
+whose experts and n-gram table had been moved out, and the BF16Rest conversion
+source — about 72 GB freed; the hardlinked n-gram table survives under the
+hybrid's link), and the 4E-8R-16N hybrid was renamed to the canonical
+`qwen3.8-flash-next_125B_A6B_4Bit`. The receipt was re-issued in place by
+`--verify-install` (57 files, 175.8 GB, exit 0 — the receipt is path-bound, so
+a rename always needs this), and the manifest's modelID is
+`qwen3.8-flash-next-8bitrest`, matching a fresh installer hybrid. The install
+directory keeps the canonical `_4Bit` spelling and the recipe lives in the
+manifest, so the installer row, the golden target, the release gate and
+`tinytitan_install_dirname` (now uniform) are back on `_4Bit`. `start.sh` and
+`link_qwen38_shared.sh` were retired: their only job was the one-time move
+into the hybrid folder, and a rerun of `--move` against the renamed install
+would have gutted it. The golden `--check qwen38-4` passes against the renamed
+install. Evidence: commit `5ff93048` in the source repository.
+
 ## TT-064 closed Done (2026-11-13): the installer ships qwen3.8 as two hardcoded recipe types
 
 `tools/install_models.sh` now offers exactly two Qwen3.8-Flash-Next types: the
