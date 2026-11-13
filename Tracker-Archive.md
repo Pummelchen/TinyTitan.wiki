@@ -5,6 +5,22 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-066 closed Done (2026-11-13): the OpenCode provider file lists every installer model
+
+`plugins/opencode-tinytitan/opencode.json` — the checked-in source of truth
+`server_launcher.sh` merges into `~/.config/opencode/` — now carries all
+nineteen models `install_models.sh` supports, keyed by the ids
+`ServerModelIdentity.apiModelID` derives from each installer `--model-id`
+(`<modelID>` without `-4bit`/`-8bit`, plus `_<bits>-Bit`). The default is
+`tinytitan/qwen3.8-flash-next-8bitrest_4-Bit`, the 4/8/16 hybrid; the stale
+`qwen3.8-flash-next-mtp_4-Bit` default (the retired 4/4/16 build) is replaced.
+OpenCode cannot read a custom provider's `/v1/models`, so the list is static by
+design: a model whose install is missing shows in the picker and serves 404
+`model_not_found` until it is installed. Verified on the machine: the merge
+wrote the block into the local `opencode.jsonc` (backup made, one stale
+leftover entry removed) and `opencode models` lists exactly the nineteen
+tinytitan ids. Evidence: commit `aa0a8f63` in the source repository.
+
 ## TT-065 closed Done (2026-11-13): the 4/8/16 hybrid is the canonical `_4Bit` install
 
 The two superseded Qwen3.8 installs were deleted (the gutted 4-bit install,
