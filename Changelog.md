@@ -9,6 +9,30 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 6.3 — the as-is GGUF path, the Qwen3.8 4/8/16 install, opt-in drafting
+
+[Release v6.3](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.3)
+
+- **The as-is GGUF path ships** (experimental, CLI only): a directory of
+  Unsloth Qwen3.8-Flash-Next-UD-IQ3_XXS `.gguf` shards passed to `--model`
+  runs in place with no conversion, same top-1/top-5 tokens as llama.cpp, at
+  the converted model's speed (4.6-4.8 tok/s at 10-12 GB on a 24 GB M3).
+- **Qwen3.8-Flash-Next ships two install types with fixed recipes**: the 4-bit
+  build is the 4/8/16 hybrid (routed experts 4-bit, every resident tensor
+  8-bit, n-gram fp16, about 164 GB); the 8-bit build is uniform. The MTP draft
+  head is no longer an install type.
+- **OpenCode shows every installer model**: the checked-in provider file lists
+  all nineteen models the installer supports, keyed by the server's
+  `/v1/models` ids; a missing install serves a 404 until installed.
+- **Warm expert start** (`TINYTITAN_WARM_EXPERTS=<n>`, off by default) preloads
+  the expert slot cache from the routing profile; **bf16-rest installs** run.
+- **Wide verify** (`TINYTITAN_WIDE_VERIFY=1`, experimental): multi-row
+  speculative drafting in the decode loop; identity not fully closed, text can
+  change — off by default for that reason.
+- The Qwen 4.0 Flash family is ported as a code path (no checkpoint published
+  yet); the 2026-10-06 audit records were removed with their docs-gate
+  machinery, and 38 unreferenced files were swept from the tree.
+
 ## Unreleased
 
 - **Qwen3.8-Flash-Next ships two install types with fixed quant recipes.** The
