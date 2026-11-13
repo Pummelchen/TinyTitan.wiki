@@ -5,6 +5,37 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-063 closed Done (2026-11-13): the 4E-8R-16N hybrid install is built and verified
+
+`models/qwen3.8-flash-next_125B_A6B_4E-8R-16N` — routed experts 4-bit, every
+other quantised resident tensor 8-bit, n-gram table fp16 — was built locally
+from the two installs already on disk, no download: experts and n-gram table
+moved from the 4-bit install, the rest requantised bf16 -> 8-bit from the
+BF16Rest install (`tools/requantize_qwen38_rest.py`, decode self-check, 786
+quantised tensors, 688 changed width). `--verify-install` passed and wrote the
+receipt; the smoke run (64 greedy tokens, `--ram-budget 12G`) generated
+coherent text at 3.09 tok/s cold, expert hit rate 63.6%. Consequences: the
+4-bit install is dismantled (empty `packed_experts/`), so the qwen38-4 golden
+target's final baseline is the 2026-11-13 re-capture (`5488ee02`); the RAM
+matrix over `--ram-budget` budgets is still to run (`tools/ram-matrix.sh`,
+~30 min). Evidence: `docs/qwen38-flash-next-port.md` in the source repository.
+
+## TT-062 closed Won't Do (2026-11-12): GLM-5.3-Flash is not ported
+
+(Renumbered from the draft's TT-061, which the wide-verify task took before
+this entry could be pushed.) `zai-org/GLM-5.3-Flash` (320B, 18B active) was
+planned through the normal converter path with 4-bit routed experts and an
+8-bit remainder, and closed before any code or download. It is a runtime port,
+not a wiring job: KDA linear attention, MLA attention without positional
+encoding, the DSA indexer and mHC have no kernel in the engine. The install
+would be about 181 GB, and the decode projection on the 24 GB M3, calibrated
+on the Qwen3.8-Flash-Next measurements, is **1.0-1.6 tok/s at uniform 4-bit
+and 0.8-1.2 tok/s with the 8-bit remainder** — a calculation, not a
+measurement. Each expert is about 14 MB, so a token reads 2.4-3.1 GB from an
+SSD that tops out at 3.9 GB/s. Evidence, the unstarted plan and what would
+reopen it: `docs/glm53-flash-port.md` in the source repository (commit
+`1d5b1da`).
+
 ## TT-057 closed Won't Do (2026-11-12): the as-is GGUF decode stays at engine speed
 
 The target (6, later 10 tok/s at `--ram-budget 10G`) is not reachable on a
