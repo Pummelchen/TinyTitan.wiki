@@ -5,6 +5,25 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-069 closed Done (2026-11-13): the audit records are deleted, with their gate
+
+The retention the 2026-10-06 archive note asked for ended: with the owner's
+approval, `AUDIT/` (brief, ledger.json, ledger.md, baseline, environment,
+scope tiers, tool coverage), `audit_2310.md` and `docs/audit-ledger.json` are
+removed. The docs gate's ledger machinery went with them —
+`ledger_commit_evidence` FAILS when no ledger is tracked, so the gate could
+not survive the deletion unchanged: the ledger checks are excised from
+`tools/docs-facts.py` (the tag-citation and derived-count checks stay, and
+CI's `fetch-depth: 0` is still needed for the tag resolution), and
+`benchmark/test_docs_facts_ledger.py` with its CI step is deleted with its
+subject. The first excision cut also removed five keeper functions sitting
+inside the range; the gate caught it as a NameError rather than a silent pass,
+and they were reinserted from HEAD. `sources/.../RepackAudit.swift` stays —
+the verify-install trail is engine code, not an audit report. Gates green:
+docs 133 documents / 108/113 suites, ruff 241 scripts; 87 tests across the
+docs-facts, lint-scan-guard and release suites, OK. Evidence: commit
+`92566b7a` in the source repository.
+
 ## TT-068 closed Done (2026-11-13): the dead-file cleanup sweep
 
 38 tracked files removed by a reference scan, not by hand: a file went only if

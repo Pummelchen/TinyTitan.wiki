@@ -32,6 +32,8 @@ Last verified: 2026-11-11 by running `gh api 'repos/Pummelchen/TinyTitan/issues?
   [Benchmarks](Benchmarks) page was withdrawn and replaced with the current
   build's measured levels. Evidence: `docs/qwen38-decode-12gb-measurements.md`
   §5r, §5s, §5t, §5bd and §5bn in the source repository.
-- The 2026-10-06 source audit closed with every finding fixed or measured; its
-  ledger is `docs/audit-2026-10-06/ledger.json` (210 rows, all done). It is
-  retained until its deletion is approved.
+- The 2026-10-06 source audit closed with every finding fixed or measured
+  (210 rows, all done). Its records — the ledger and the AUDIT/ working set —
+  were deleted from the source repository on 2026-11-13 with the owner's
+  approval (TT-069); the audit lives on in git history and in this tracker's
+  archive rows.
