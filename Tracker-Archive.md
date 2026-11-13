@@ -5,6 +5,16 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-067 closed Won't Do (2026-11-13): the Qwen3.8 RAM matrix
+
+The planned `--ram-budget 8-18G` decode sweep for the 4/8/16 hybrid install
+(`tools/ram-matrix.sh`, ~30 min) was dropped on the owner's decision — no
+time for it, and the sweep would have cost the same session time again for
+numbers with no decision waiting on them. Not measured: the only decode
+number the install carries is the smoke run's 3.09 tok/s at `--ram-budget
+12G` (64 tokens, cold). The tool stays in the tree and runs when a budget
+decision actually needs it.
+
 ## TT-066 closed Done (2026-11-13): the OpenCode provider file lists every installer model
 
 `plugins/opencode-tinytitan/opencode.json` — the checked-in source of truth
@@ -75,8 +85,7 @@ receipt; the smoke run (64 greedy tokens, `--ram-budget 12G`) generated
 coherent text at 3.09 tok/s cold, expert hit rate 63.6%. Consequences: the
 4-bit install is dismantled (empty `packed_experts/`), so the qwen38-4 golden
 target's final baseline is the 2026-11-13 re-capture (`5488ee02`); the RAM
-matrix over `--ram-budget` budgets is still to run (`tools/ram-matrix.sh`,
-~30 min). Evidence: `docs/qwen38-flash-next-port.md` in the source repository.
+matrix was later dropped (TT-067). Evidence: `docs/qwen38-flash-next-port.md` in the source repository.
 
 ## TT-062 closed Won't Do (2026-11-12): GLM-5.3-Flash is not ported
 
