@@ -5,6 +5,23 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-068 closed Done (2026-11-13): the dead-file cleanup sweep
+
+38 tracked files removed by a reference scan, not by hand: a file went only if
+nothing in CI, the lint gates, the installer, the release path, tests, sources,
+plugins or live docs names it — a CI-registered suite naming its subject keeps
+that subject alive, so all 55 coupled benchmark scripts and their 114 suites
+stay. Gone: 12 free analysis scripts, 12 cache/MTP A/B result JSONs, 9
+ANE-prefill and 10 internal-speeds measurement records (READMEs and the still-
+referenced records stay), 2 dead Swift benches, `quality_rubric.md`, and the
+two dead tools `compare_qwen35_precision.py` and `prepare_qwen35_2b.py`
+(`prepare_qwen35.py --size 2b` handles the 2B natively). Kept on purpose:
+`benchmark/golden` (release baselines) and `AUDIT/` + `audit_2310.md` (live
+`docs-facts` gate inputs — the ledger gate glob-discovers every tracked
+`*ledger.json`). Gates green after the sweep; the docs gate's counts adapted
+on their own (140 documents, 242 python scripts, 270 ledger references
+resolved). Evidence: commit `a3185a07` in the source repository.
+
 ## TT-067 closed Won't Do (2026-11-13): the Qwen3.8 RAM matrix
 
 The planned `--ram-budget 8-18G` decode sweep for the 4/8/16 hybrid install
