@@ -5,6 +5,30 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-064 closed Done (2026-11-13): the installer ships qwen3.8 as two hardcoded recipe types
+
+`tools/install_models.sh` now offers exactly two Qwen3.8-Flash-Next types: the
+4-bit selection is the **4E-8R-16N hybrid** (routed experts 4-bit, every
+resident tensor 8-bit, the n-gram table fp16), installed under a directory
+named for the recipe and produced with `prepare_qwen38.py --bits 4
+--rest-8bit`; the 8-bit selection is uniform 8-bit over the same fp16 table.
+The `qwen38flash-mtp` row and its converter plumbing are removed, and the
+no-Python fallback no longer suggests `TinyTitanRepack --model qwen38flash`
+(the RockTalk streaming build is 4/4/16, a recipe the installer no longer
+produces). `tinytitan_install_dirname` is the single source of the install
+directory spelling for the launcher catalog, the server launcher's install
+lookups and the release golden gate; `release.sh` dropped the qwen38 MTP
+NON_GOLDEN entry. The qwen38-4 golden target points at the hybrid and its
+baseline is re-captured from the real install (a new recipe, the sanctioned
+re-capture); `--check` passes. The hybrid install itself was verified three
+ways the same day: structural (786 resident tensors all exactly 8-bit
+derived from their own payload bytes, 293 bf16 carried through, zero 4-bit
+residents, experts and n-gram hash-identical to the originals), content
+(written 8-bit bytes decode within 0.49 median / 0.88 max quantisation steps
+of the bf16 source; all bf16 passthroughs byte-identical), and integrity
+(`--verify-install` re-hashed 57 files / 175.8 GB, exit 0). Evidence:
+commit `a8463106` in the source repository.
+
 ## TT-063 closed Done (2026-11-13): the 4E-8R-16N hybrid install is built and verified
 
 `models/qwen3.8-flash-next_125B_A6B_4E-8R-16N` — routed experts 4-bit, every
