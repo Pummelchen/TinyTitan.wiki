@@ -5,6 +5,22 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-070 closed Won't Do (2026-11-14): re-publish the v5.18 tools archive (harvested from the removed audit ledger as AUD-139)
+
+The 2026 pre-production audit's one blocked row, harvested here before its
+ledger was deleted so the finding survives it. Symptom: `v5.18` published no
+`tinytitan-5.18-tools.tar.gz` (confirmed against the release assets on
+2026-10-06), so `tools/install_tinytitan.sh` — which downloads and checksums
+the tools archive of the release it installs — refused the newest release for
+anyone installing from that tag. The remedy the audit proposed (an owner
+re-publish of the v5.18 asset) was never needed: the installer always targets
+`releases/latest` (`latest_tag`, `install_tinytitan.sh` line 400), and v6.3
+(2026-11-14) ships `tinytitan-6.3-tools.tar.gz`, verified against its
+published `.sha256` at publish time. The v5.18 asset stays missing
+deliberately — re-publishing a superseded release's archive rewrites release
+history for no user who can still reach it. Closed Won't Do with that reason
+recorded rather than silently dropped.
+
 ## TT-069 closed Done (2026-11-13): the audit records are deleted, with their gate
 
 The retention the 2026-10-06 archive note asked for ended: with the owner's
