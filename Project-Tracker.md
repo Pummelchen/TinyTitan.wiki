@@ -41,7 +41,7 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 | TT-086 | 7.0 phase 8 — K2 gets its own runner or leaves the shipped matrix | K2-Horizon-MoVA is install-only (TT-053): no graph can serve it, and "install-only is not a shipped engine path" (spec §8). Next: either build the K2 runner/target or drop it from the shipped matrix — a recorded decision, not drift. | The catalogue advertises a model the server cannot serve; 7.0 must not inherit that state. | Open | P3 | here | 2026-11-14 | 2026-11-14 | [spec §8](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plan-tinytitan-7-engine.md) |
 | TT-087 | 7.0 phase 9 — delete the 6.x machinery | The family enum switches, the `ModelProfile` table and the Python tools survive until every shipped pair is a variant (spec §11 phase 9). Next: `rg` finds no model names in `TinyTitanCore`, no family switch, no `ModelProfile`; the Python converters and installer shells retire; `catalog --check` is the only model list. | The definition of done (spec §14) is the deletion; until then 6.x and 7.0 both carry every change. | Open | P2 | here | 2026-11-14 | 2026-11-14 | [spec §14](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plan-tinytitan-7-engine.md) |
 
-Last verified: 2026-11-14 by running `gh api 'repos/Pummelchen/TinyTitan/issues?state=open'` → 1 open (#32, the 7.0 engine plan; #33, the Dependabot update, was merged the same day) and `grep -c '^| TT-' Project-Tracker.md` = 13.
+Last verified: 2026-11-14 by running `gh api 'repos/Pummelchen/TinyTitan/issues?state=open'` → 0 open (#32, the 7.0 engine plan, closed the same day with the work now tracked as TT-072…TT-087 here) and `grep -c '^| TT-' Project-Tracker.md` = 29.
 
 ## Archive
 
