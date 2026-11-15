@@ -9,6 +9,31 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.0 — one engine per model: the EngineVariant redesign, shipping Ornith 1.5 35B-A3B 4-bit
+
+[Release v7.0](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.0)
+
+- **The 7.0 architecture lands**: one engine path per (model, quantization)
+  as an `EngineVariant` target under `sources/Engines/`, a generic
+  `TinyTitanCore` with no model knowledge, and two new lint gates
+  (`core-purity`, `variant-isolation`) that enforce the boundary.
+- **One registry, checked**: `registry/registry.json` is the single
+  inventory of supported pairs (9 models, 19 pairs), and
+  `tinytitan catalog --check` refuses a missing target, an orphan variant,
+  or a shipped-but-unqualified variant.
+- **The shipped variant is Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`):
+  the GPU engine with SSD expert streaming, parity-verified against 6.x —
+  identical greedy tokens on the same install (`OrnithParityTests`). About
+  19.5 GiB installed; server-side decode measured ~7.66 tok/s on a 24 GB M3
+  during the 7.0 work (a host measurement, not a re-run benchmark table).
+- **Dense Qwen 3.5 ports landed as the foundation for future releases**:
+  the 4B/9B variants at 4 and 8 bits produce greedy output identical to the
+  6.x engine (`DenseParityTests`, all four passed); they are not the 7.0
+  shipped focus.
+- The 6.x runtime, CLI, server and installer keep working unchanged; the
+  repacker's manifest `family` rawValue bug is fixed, and the full serial
+  suite is green (2,371 tests).
+
 ## 6.3 — the as-is GGUF path, the Qwen3.8 4/8/16 install, opt-in drafting
 
 [Release v6.3](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.3)
