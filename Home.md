@@ -18,6 +18,17 @@ OpenAI-compatible server.
 > 2B/4B/9B on either engine. Ornith 1.5 8-bit is the default install. Vision is
 > not included for any model; native MTP drafts are optional and experimental.
 
+> [!NOTE]
+> **New in 7.0 — one engine per model.** The engine is being rebuilt as one
+> `EngineVariant` target per (model, quantization) under `sources/Engines/`,
+> over a generic `TinyTitanCore` that carries no model knowledge, with a single
+> registry (`registry/registry.json`) checked by `tinytitan catalog --check`.
+> The 7.0 release ships one variant — **Ornith 1.5 35B-A3B 4-bit**
+> (`Ornith35B4Bit`), parity-verified against 6.x — and the dense Qwen 3.5
+> 4B/9B variant ports landed beside it as the base for future releases. The
+> 6.x runtime, CLI, server and installer keep working unchanged. See the
+> [Changelog](Changelog).
+
 ## Start here
 
 **Nothing installed yet?** [Getting Started](Getting-Started) checks the Mac,

@@ -14,6 +14,21 @@ per run. The 125B section below states its own protocol, because it has no
 discarded warm-up.
 The engine keeps changing, so a number here is a starting point, not a promise.
 
+## 7.0: the Ornith 1.5 35B-A3B 4-bit variant
+
+No benchmark table was re-run for the 7.0 cut. The shipped `Ornith35B4Bit`
+variant is parity-verified against 6.x by token identity (`OrnithParityTests`),
+not by a speed claim. Two documented figures, both on a 24 GB M3:
+
+- **~7.66 tok/s decode** — the server-side host measurement taken during the
+  7.0 variant work (`docs/release-notes-v7.0.md`).
+- **11.55 tok/s decode** — the qualification record's production benchmark
+  (`registry/registry.json`, commit `87d1dad5`; 12/12 answers verified).
+
+They are host measurements on one machine, not a re-certified table; the older
+rows below stand labelled by their engine. Measure your own Mac with the
+[Benchmarking Guide](Benchmarking-Guide).
+
 ## Decode at shipped defaults
 
 512 tokens of continuous plain English, temperature `0.6`, Top-P `0.95`,

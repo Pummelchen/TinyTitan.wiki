@@ -95,6 +95,15 @@ through at the checkpoint's own precision, so it is a **third conversion**, not
 a width. `tools/install_models.sh ornith15-bf16dense` fetches and converts the
 source again (~70 GB) even when the 4-bit row is already installed.
 
+> [!NOTE]
+> **7.0 ships one variant.** The first qualified `EngineVariant` is Ornith 1.5
+> 35B-A3B 4-bit (`Ornith35B4Bit`), parity-verified against 6.x; the dense
+> Qwen 3.5 4B/9B variant ports landed for future releases. The catalogue above
+> is unchanged — the 6.x installer and server keep serving every listed model
+> — and `tinytitan catalog --check` now validates the single registry
+> (`registry/registry.json`) behind the variant targets. See
+> [Features](Features) and the [Changelog](Changelog).
+
 **Where it goes.** Models install to `$TINYTITAN_MODELS_DIR` — the installer
 sets `~/.tinytitan/models`, a checkout uses `<repo>/models` — one directory per
 model with its `verified-install.json` receipt beside it. A download and its

@@ -23,6 +23,13 @@ qualification cell in the current matrix, and the fastest correct
 configuration used standard responses with Thinking off. Choose 4-bit when
 its lower storage use and higher raw decode speed matter more than that result.
 
+> [!NOTE]
+> **7.0's shipped variant is Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`),
+> parity-verified against 6.x; the dense Qwen 3.5 4B/9B variant ports landed
+> for future releases. The install guidance on this page is unchanged — the
+> 6.x installer and server keep working as before. See the
+> [Changelog](Changelog).
+
 > [!TIP]
 > **Prefer one command?** `tools/install_tinytitan.sh` does steps 1–3 for you: it
 > checks the Mac, downloads the published `arm64` executables and verifies their
@@ -78,7 +85,7 @@ the only supported toolchain.
 | Model | Installed size | Status |
 | --- | ---: | --- |
 | Ornith 1.5 8-bit | about 36.9 GB | Default, text-only |
-| Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode |
+| Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode; the 7.0 shipped variant |
 | Qwen 3.6 4-bit | about 19.5 GB | Supported |
 | Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
 | Qwen-AgentWorld 4-bit | about 20 GB | Supported: tuned for agentic tool use |
