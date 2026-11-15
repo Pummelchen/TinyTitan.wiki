@@ -24,15 +24,16 @@ complete source changes and assets.
 - **The shipped variant is Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`):
   the GPU engine with SSD expert streaming, parity-verified against 6.x —
   identical greedy tokens on the same install (`OrnithParityTests`). About
-  19.5 GiB installed; server-side decode measured ~7.66 tok/s on a 24 GB M3
-  during the 7.0 work (a host measurement, not a re-run benchmark table).
+  19.5 GiB installed; the qualification benchmark measured **11.55 tok/s**
+  average decode (12.57 warm, 12/12 answers verified) on a 24 GB M3 — an
+  earlier server-side measurement during the work was ~7.66 tok/s.
 - **Dense Qwen 3.5 ports landed as the foundation for future releases**:
   the 4B/9B variants at 4 and 8 bits produce greedy output identical to the
   6.x engine (`DenseParityTests`, all four passed); they are not the 7.0
   shipped focus.
 - The 6.x runtime, CLI, server and installer keep working unchanged; the
   repacker's manifest `family` rawValue bug is fixed, and the full serial
-  suite is green (2,371 tests).
+  suite is green (2,372 tests).
 
 ## 6.3 — the as-is GGUF path, the Qwen3.8 4/8/16 install, opt-in drafting
 
