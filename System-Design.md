@@ -5,6 +5,36 @@
 TinyTitan runs a model larger than the desired resident working set by separating
 always-needed tensors from routed mixture-of-experts weights.
 
+## 7.0 engine architecture
+
+From 7.0 the engine is organised as **one `EngineVariant` per (model,
+quantization) pair**, each a SwiftPM target under `sources/Engines/`. A variant
+conforms to the `EngineVariant` protocol and owns its whole engine path —
+geometry, quantization, kernels and runner — so adding a model is adding a
+target, not editing a shared family switch.
+
+- **`TinyTitanCore`** is the generic library the variants share: the contract
+  types (`EngineVariant`, `VariantID`, `QuantSpec`, `GeometryContract`,
+  `PerformanceProfile`, `SamplingProfile`, `Qualification`), the install-reading
+  stack (`SSDAIManifestReader`, `BoundedMetadataRead`, `ResidentIndex`) and the
+  Metal context. It carries **no model knowledge** — the `core-purity` lint gate
+  refuses model names, `ModelFamily`, `ModelProfile` or `ModelCatalog` inside it.
+- **Variant isolation** is enforced by the `variant-isolation` gate: a variant
+  imports only `TinyTitanCore`, `TinyTitanFormat`, the C kernels, `Tokenizers`
+  and system frameworks — never another variant and never the 6.x runtime. Both
+  gates fail on an empty scan, so a check that read nothing cannot report a pass.
+- **One registry, checked.** `registry/registry.json` is the single inventory of
+  (model, quantization) pairs; `tinytitan catalog --check` refuses an entry with
+  no target, an orphan variant target, or a shipped-but-unqualified variant. A
+  variant is *shipped* only when it carries a `Qualification` record (golden
+  SHA-256 plus measured decode), not merely when it compiles.
+
+The 7.0 release ships one variant — `Ornith35B4Bit` (Ornith 1.5 35B-A3B 4-bit,
+GPU engine with SSD expert streaming), parity-verified against the 6.x runtime.
+The dense Qwen 3.5 ports and the 6.x runtime remain in the tree as the
+foundation future variants build on; the 6.x family switch retires only once
+every shipped pair is a variant.
+
 ## Data flow
 
 ```text

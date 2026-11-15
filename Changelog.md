@@ -59,42 +59,6 @@ complete source changes and assets.
   yet); the 2026-10-06 audit records were removed with their docs-gate
   machinery, and 38 unreferenced files were swept from the tree.
 
-## Unreleased
-
-- **Qwen3.8-Flash-Next ships two install types with fixed quant recipes.** The
-  "4-bit" build routes its experts at 4-bit and keeps every resident tensor at
-  8-bit (the n-gram table stays fp16) — about 164 GB installed, quality-forward
-  and the only Qwen3.8 install the project carries. The "8-bit" build is
-  uniform. The MTP draft head is no longer an install type, and the installer's
-  OpenCode provider file lists every model the installer supports, keyed by the
-  ids the server's `/v1/models` reports.
-
-- **The as-is Unsloth GGUF path is a finished feature with no speed gain over
-  the converted model.** Measured on a 24 GB M3, 200 tokens, greedy, identical
-  text at both budgets: **4.58 / 4.61 tok/s at `--ram-budget 10G`** and
-  **4.82 / 4.81 tok/s at `12G`**, against 4.29-4.81 tok/s for the converted
-  model at 12 GB. Both are bound by the same two things: expert reads from
-  the SSD (75-90 ms a token) and GPU weight bandwidth (kernels at 70-85% of a
-  measured 88 GB/s read ceiling). Two-token MTP decode and further kernel
-  tuning were priced and rejected (+10-15% and ~4% ceilings). Use it when
-  you want to run the published GGUF without the conversion install.
-- **The Unsloth Qwen3.8-Flash-Next GGUF runs in place and now agrees with
-  llama.cpp** (experimental, CLI only). A directory of `.gguf` shards passed to
-  `--model` runs on the as-is decoder with no conversion. Checked stage by stage
-  against llama.cpp on the same file, five defects were fixed (GDN value-head
-  order and per-layer state, the FFN sum, and the PLE n-gram window); the result
-  now has the same top-1 and top-5 tokens as llama.cpp. It is getting faster:
-  experts are read concurrently and cached in RAM (`--ram-budget` sizes the
-  cache), the routed experts run batched, and prompts are prefilled layer by
-  layer, about 3x faster than token by token, with bit-identical results.
-  Speed, the ANE prefill, server support and long-prompt sparse attention are
-  tracked as TT-056 to TT-059.
-- **The DSH plugin moves to `0.2.2-alpha.3`.** `dsh-tinytitan` now pins the
-  harness's Cordis/Include pair to the versions that release resolves, and the
-  route and quiet-compaction bundle is verified against a real `0.2.2-alpha.3`
-  boot. No API change was needed; the version gate still refuses any other
-  harness.
-
 ## 6.2 — bf16 dense blocks, Ornith 1.5 122B, and one DSH plugin
 
 [Release v6.2](https://github.com/Pummelchen/TinyTitan/releases/tag/v6.2)
