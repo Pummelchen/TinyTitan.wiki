@@ -11,6 +11,8 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **Catalog cleanup:** removed `ornith15-bf16dense`, `ornith15-mtp` and `qwen36-mtp` from the installer and startup scripts. The shared catalog now drives identical model keys and display names across both (including width suffixes and legacy aliases), with 139/139 installer/launcher tests green.
+
 - **Post-7.0 Ornith 4-bit performance investigation** (measured, no shipped change):
   a clean production run of v7.0 measured **19.65 tok/s** decode (12/12 verified,
   24 GB M3). Paired parity-checked A/B found the engine near-optimal — decode is
