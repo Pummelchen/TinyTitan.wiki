@@ -29,6 +29,28 @@ They are host measurements on one machine, not a re-certified table; the older
 rows below stand labelled by their engine. Measure your own Mac with the
 [Benchmarking Guide](Benchmarking-Guide).
 
+### Post-7.0 performance investigation (2026-11-16)
+
+A clean production-profile run of the published v7.0 binary (12 short prompts,
+cache-warm, **12/12 answers verified**, no profiling traces) measured **19.65 tok/s**
+footer decode on the 24 GB M3 — a quiet-machine host measurement, not a ceiling
+(the 11.55 qualification record was taken on a busier host). A paired,
+interleaved, parity-checked investigation (`benchmark/minor_wins_ab.py`,
+`docs/perf-ornith-post7.md`) then found the engine **near-optimal**:
+
+- Decode is **GPU-compute bound**, not SSD-bound — expert I/O is ~99.5–100% hidden
+  by prefetch (loads 2–8 ms), and the Metal GEMV kernels already use bf16 +
+  simdgroup. GPU occupancy is ~47.8%.
+- The I/O knobs are **measured-optimal**: page-cache-off −15%, readahead-advice-off
+  −21%, immediate-submission −27%, combined −19% vs base (0/3 rounds positive).
+- Prefill chunk **2048 vs 4096 is a wash** (clean median −0.7%); 4096 stays. (A
+  first run under heavy swap showed a spurious +31% — re-running with free memory
+  inverted it; paired runs must respect the memory precondition.)
+
+The only remaining headroom is the GPU-occupancy / per-layer CPU barrier, which
+needs a deep restructure of the critical decode loop — scoped as future work, not
+a shipped change. No parameter change was accepted (all slower or neutral).
+
 ## Decode at shipped defaults
 
 512 tokens of continuous plain English, temperature `0.6`, Top-P `0.95`,

@@ -9,6 +9,17 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **Post-7.0 Ornith 4-bit performance investigation** (measured, no shipped change):
+  a clean production run of v7.0 measured **19.65 tok/s** decode (12/12 verified,
+  24 GB M3). Paired parity-checked A/B found the engine near-optimal — decode is
+  GPU-compute bound with expert I/O ~100% hidden; the I/O knobs (page cache,
+  readahead advice, immediate submission) and prefill chunk 2048 are all
+  measured slower-or-neutral vs the shipped defaults. The only remaining headroom
+  (GPU occupancy ~47.8%) needs a deep decode-loop restructure, scoped as future
+  work. See `docs/perf-ornith-post7.md`.
+
 ## 7.0 — one engine per model: the EngineVariant redesign, shipping Ornith 1.5 35B-A3B 4-bit
 
 [Release v7.0](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.0)
