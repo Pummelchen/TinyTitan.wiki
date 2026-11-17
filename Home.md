@@ -25,9 +25,10 @@ OpenAI-compatible server.
 > registry (`registry/registry.json`) checked by `tinytitan catalog --check`.
 > The 7.0 release ships one variant — **Ornith 1.5 35B-A3B 4-bit**
 > (`Ornith35B4Bit`), parity-verified against 6.x — and the dense Qwen 3.5
-> 4B/9B variant ports landed beside it as the base for future releases. The
-> 6.x runtime, CLI, server and installer keep working unchanged. See the
-> [Changelog](Changelog).
+> trio (2B/4B/9B at 4- and 8-bit) also runs on its own dedicated variant
+> paths. The server's engines are injectable and selectable per model now;
+> every listed model is still served through the proven 6.x engine while the
+> routing flips to the variant engines land. See the [Changelog](Changelog).
 
 ## Start here
 

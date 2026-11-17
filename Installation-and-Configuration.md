@@ -76,13 +76,13 @@ downloads.
 
 | Model | Keys | Notes |
 | --- | --- | --- |
-| Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit`, `ornith15-mtp` | The default install is `ornith15-8bit` |
-| Ornith 1.5 35B-A3B (bf16 dense) | `ornith15-bf16dense` | One width only: attention, GDN and the shared expert at the checkpoint's own bf16, routed experts 4-bit. ~22 GB installed; about 7% slower to decode than the 4-bit row, with no quantization error in the always-on blocks |
-| Qwen 3.6 35B-A3B | `qwen36`, `qwen36-8bit`, `qwen36-mtp` | |
+| Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit` | The default install is `ornith15-8bit` |
+| Ornith 1.5 122B | `ornith122`, `ornith122-8bit` | One fetch per width (the solo converter drops its snapshot once the install exists) — 66.0 GB at 4-bit, 123.0 GB at 8-bit |
+| Qwen 3.6 35B-A3B | `qwen36`, `qwen36-8bit` | |
 | Qwen3.8-Flash-Next 125B-A6B | `qwen38flash`, `qwen38flash-8bit` | One ~360 GB fetch per width. The 4-bit build routes its experts at 4-bit and keeps every resident tensor (attention, shared expert, embedding, head) at 8-bit, the n-gram table fp16 — a quality-forward recipe; 8-bit is uniform. The MTP draft head is no longer an install type |
 | Qwen-AgentWorld 35B-A3B | `agentworld`, `agentworld-8bit` | Tuned for agentic tool use |
 | KAT-Coder-V2.5-Dev 35B-A3B | `katcoder`, `katcoder-8bit` | Kwaipilot's Qwen 3.6 fine-tune for coding |
-| Qwen 3.5 2B / 4B / 9B | `qwen35-2b`, `qwen35-4b`, `qwen35-9b` (+ `-8bit`) | Dense; the only models the CPU engine runs |
+| Qwen 3.5 2B / 4B / 9B | `qwen35-2b`, `qwen35-4b`, `qwen35-9b` (+ `-8bit`) | Dense; the only models the CPU engine runs, and the models with dedicated 7.0 variant paths |
 
 **Use `both` when you want two widths of the same model.** The Qwen3.5-MoE
 checkpoints convert their 4-bit and 8-bit builds in a single pass from one
@@ -90,19 +90,15 @@ checkpoints convert their 4-bit and 8-bit builds in a single pass from one
 Installing a single width still converts both and keeps the other snapshot, so
 adding the second width later reuses it.
 
-The bf16-dense Ornith build is the exception: its dense blocks are copied
-through at the checkpoint's own precision, so it is a **third conversion**, not
-a width. `tools/install_models.sh ornith15-bf16dense` fetches and converts the
-source again (~70 GB) even when the 4-bit row is already installed.
-
 > [!NOTE]
-> **7.0 ships one variant.** The first qualified `EngineVariant` is Ornith 1.5
+> **7.0 ships one qualified variant.** The first `EngineVariant` is Ornith 1.5
 > 35B-A3B 4-bit (`Ornith35B4Bit`), parity-verified against 6.x; the dense
-> Qwen 3.5 4B/9B variant ports landed for future releases. The catalogue above
-> is unchanged — the 6.x installer and server keep serving every listed model
-> — and `tinytitan catalog --check` now validates the single registry
-> (`registry/registry.json`) behind the variant targets. See
-> [Features](Features) and the [Changelog](Changelog).
+> Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) also runs on its own dedicated
+> variant paths. The catalogue above is unchanged — the 6.x installer and
+> server keep serving every listed model, and the server's engines are
+> injectable and selectable per model — and `tinytitan catalog --check`
+> validates the single registry (`registry/registry.json`) behind the variant
+> targets. See [Features](Features) and the [Changelog](Changelog).
 
 **Where it goes.** Models install to `$TINYTITAN_MODELS_DIR` — the installer
 sets `~/.tinytitan/models`, a checkout uses `<repo>/models` — one directory per

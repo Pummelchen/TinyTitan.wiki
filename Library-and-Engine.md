@@ -22,7 +22,7 @@ loading, prompt rendering and sampling.
 library:
 
 ```swift
-.package(url: "https://github.com/Pummelchen/TinyTitan", from: "5.15.0")
+.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.0.0")
 ```
 
 ```swift
@@ -94,9 +94,10 @@ Two things that are easy to get wrong, and that the archive handles:
 
 - **The static archive is merged.** `libTinyTitanLib.a` contains the library and
   every dependency it needs, so it is the one file you link.
-- **The Metal shaders travel as sources**, in `TinyTitan_TinyTitan.bundle`, and
-  are compiled when the library loads. Keep the bundles next to your executable,
-  or the runtime cannot find its kernels.
+- **The Metal shaders travel as sources**, in the resource bundle — named
+  `TinyTitan_TinyTitanCore.bundle` since 7.0 moved the shaders into
+  `TinyTitanCore` — and are compiled when the library loads. Keep the bundles
+  next to your executable, or the runtime cannot find its kernels.
 
 Building the package as a SwiftPM dependency remains the supported route and
 needs none of those flags; this archive is for a consumer that cannot or will
@@ -157,6 +158,6 @@ possible.
 ## Versioning
 
 Both products ship from **one tag**, and the library's version is that tag —
-there is no second version to keep in step. Until the release that introduces it
-says so, `main` is the reference for the facade and the plan is the record of
-what is settled.
+there is no second version to keep in step. **v7.0** is the released reference
+for the facade; `main` carries the next work, and the plan
+(`docs/plan-embedded-library.md`) is the record of what is settled.

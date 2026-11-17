@@ -11,6 +11,11 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **Engine-agnostic server groundwork:** the server's engines are injectable
+  and selectable per model through shared Core contracts — the proven 6.x
+  engine and the shipped 7.0 variants (`Ornith35B4Bit`, the dense Qwen 3.5
+  trio) can both be built as server engines; every model is still served
+  through 6.x while the routing flips land (Project Tracker TT-097).
 - **Batched dense CPU prefill:** for prompts of 16+ tokens, each projection is dequantized once and multiplied with Accelerate SGEMM; smaller prompts and decode keep the per-token GEMV. Measured 1.7-2.9x at M=16 and 5.7-6.2x at M=64 on the projection/FFN microbenchmark, with 4/4 + 5/5 parity suites green. Full-model golden/timing is not checked (no dense installs).
 - **Catalog cleanup:** removed `ornith15-bf16dense`, `ornith15-mtp` and `qwen36-mtp` from the installer and startup scripts. The shared catalog now drives identical model keys and display names across both (including width suffixes and legacy aliases), with 139/139 installer/launcher tests green.
 

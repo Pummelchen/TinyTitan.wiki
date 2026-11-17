@@ -30,10 +30,11 @@ target, not editing a shared family switch.
   SHA-256 plus measured decode), not merely when it compiles.
 
 The 7.0 release ships one variant — `Ornith35B4Bit` (Ornith 1.5 35B-A3B 4-bit,
-GPU engine with SSD expert streaming), parity-verified against the 6.x runtime.
-The dense Qwen 3.5 ports and the 6.x runtime remain in the tree as the
-foundation future variants build on; the 6.x family switch retires only once
-every shipped pair is a variant.
+GPU engine with SSD expert streaming), parity-verified against the 6.x runtime —
+and the dense Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) runs on its own dedicated
+variant CPU paths, selectable per model in the server. The 6.x runtime still
+serves every listed model and retires only once every shipped pair is a
+variant.
 
 ## Data flow
 

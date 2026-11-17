@@ -99,10 +99,9 @@ qwen35-9b-8bit       8-bit    installed  convert_qwen35
 
 `STATE` is `installed` or `-`, and depends on this Mac. The first column is what
 `tools/install_models.sh <key>` accepts. The **launcher** takes the base family
-keys — `ornith`, `qwen36`, `agentworld`, `katcoder`, `qwen38`, `qwen35-2b`,
-`qwen35-4b`, `qwen35-9b` — plus `ornith15-bf16dense`, the one-width mixed build,
-with `--bits 4|8` choosing the width, so a key like `qwen38flash-8bit` installs
-but is not a launcher key.
+keys — `ornith`, `ornith122`, `qwen36`, `agentworld`, `katcoder`, `qwen38`,
+`qwen35-2b`, `qwen35-4b`, `qwen35-9b` — with `--bits 4|8` choosing the width, so
+a key like `qwen38flash-8bit` installs but is not a launcher key.
 
 ## Install a model
 
