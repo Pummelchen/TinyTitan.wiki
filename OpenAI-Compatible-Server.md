@@ -39,10 +39,18 @@ mode a request naming another install waits for in-flight generations, unloads
 the resident model and loads the named one; a single-model server refuses any
 name but its own.
 
+The server runs the shipped 7.0 variant engines for Ornith 1.5 35B-A3B 4-bit
+and every dense Qwen 3.5 size/width on both CPU and GPU. Other supported installs
+retain their qualified 6.x path. Selection needs no engine-specific client code:
+the launcher takes `--engine cpu|gpu`, while catalogue requests name
+`<model-id>@cpu` or `<model-id>@gpu`.
+
 **On the CPU**, for a dense Qwen 3.5 install:
 
 ```bash
 .build/release/TinyTitanServer --model models/qwen3.5_4B_4Bit --cpu --port 8083
+# Equivalent launcher selection:
+tools/server_launcher.sh --client server --model qwen35-4b --bits 4 --engine cpu
 ```
 
 Server flags are listed with their defaults under [Runtime Controls](Runtime-
