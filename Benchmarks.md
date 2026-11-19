@@ -160,7 +160,8 @@ to be processed.
 ## Prefill on the Neural Engine
 
 `TINYTITAN_PREFILL_ANE=on` (the default) runs full-attention prefill blocks on
-the Neural Engine. On a 6,103-token prompt, greedy:
+the Neural Engine. On a 6,103-token prompt with an **Ornith 1.5 35B-A3B 4-bit**
+install, greedy:
 
 | Path | Prefill | Decode after prefill |
 | --- | ---: | ---: |
@@ -171,6 +172,14 @@ That is **2.31× on a 6,103-token prompt** with decode unchanged. The per-model
 matrix at a shorter ~4,300-token prompt reports **1.13–1.68×**, because a prompt
 just over one 4,096-token chunk is what the ANE path is built for. Short prompts
 never reach it and are unaffected.
+
+Qwen3.8-Flash-Next is the exception, and the ANE does **not** pay there: both
+widths were measured at ~4,333 tokens and lose to the GPU (197.5 → 273.5 s,
+**0.72×** at 4-bit; 428.3 → 491.8 s, **0.87×** at 8-bit). Its GPU path already
+attends to the QSA indexer's ~2,051 selected keys while the ANE graph is dense
+over the full 4,096-token chunk, and its per-variant Core ML load measured
+6.9–13.6 s. Ornith 35B is currently served on the GPU as well, because its
+sidecar fails the identical-greedy quality gate (tracker TT-099).
 
 Steady state, on an 11,948-token prompt with three ANE chunks: prefill 622.5 s →
 **187.7 s**, and steady-state decode 7.21 → **7.26 tok/s**. The ANE path costs
