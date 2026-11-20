@@ -9,6 +9,13 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **Dense YaRN context:** the dense GPU path now passes `--rope-scaling` through,
+  so the small dense Qwen models can use the extended window. The rungs are
+  512K, 1M, 2M, 4M, 8M and 16M (1M default); 1M stays opt-in because YaRN
+  changes short-prompt output, and the dense CPU engine still has no YaRN.
+
 ## 7.2 — Ornith decode restored; dense Qwen 3.5 qualified and shipped
 
 [Release v7.2](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.2)

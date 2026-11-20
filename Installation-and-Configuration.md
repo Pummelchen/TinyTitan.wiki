@@ -185,7 +185,7 @@ tools/server_launcher.sh --dry-run --model qwen38 --bits 4     # print, start no
 | `--answers` | `default`, `concise` | `default` | Concise adds the shorter-answer system prompt |
 | `--thinking` | `off`, `on`, or a level the model lists | `off` | Reasoning mode |
 | `--ram` | whole GB ≥ 4 | half of physical memory (the question's default) | Target for the whole server process (GPU models). The interactive question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or that half; an unattended run passes nothing and the install profile applies |
-| `--context` | number, `native`, `max` | `native` (262144) | Prompt plus response capacity; `--yarn` enables 524288/1048576/2097152 |
+| `--context` | number, `native`, `max` | `native` (262144) | Prompt plus response capacity; `--yarn` enables 524288/1048576/2097152/4194304/8388608/16777216 |
 | `--kv` | `4`, `8`, `16` | `8` | KV-cache storage precision |
 | `--yarn` | flag | off | Enable YaRN context scaling |
 | `--port` | 1–65535 | `8080` | Server port (`TINYTITAN_PORT` overrides) |
