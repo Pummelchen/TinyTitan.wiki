@@ -70,7 +70,9 @@ tools/build_m3.sh
 
 It refuses a non-M3 host, builds from a clean scratch by default, and its output
 must not be handed to another Mac or published: it may use instructions an M1/M2
-does not have. It is not a performance claim either — a 3-pair 32-token decode of
+does not have. The shipped release is the opposite by construction: both release
+builders assert that neither `Package.swift` nor their own build commands carry a
+`-target-cpu`/`-mcpu` flag, so the published artifacts stay generic arm64. It is not a performance claim either — a 3-pair 32-token decode of
 the 4B measured 22.44–22.50 tok/s portable against 22.45–22.54 tok/s native, no
 difference outside the noise. The engineering note is
 [`docs/m3-native-build.md`](https://github.com/Pummelchen/TinyTitan/blob/main/docs/m3-native-build.md).
