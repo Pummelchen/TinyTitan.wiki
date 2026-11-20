@@ -11,10 +11,11 @@ complete source changes and assets.
 
 ## Unreleased
 
-- **Dense YaRN context:** the dense GPU path now passes `--rope-scaling` through,
-  so the small dense Qwen models can use the extended window. The rungs are
-  512K, 1M, 2M, 4M, 8M and 16M (1M default); 1M stays opt-in because YaRN
-  changes short-prompt output, and the dense CPU engine still has no YaRN.
+- **Dense Qwen 3.5 gets a thresholded 1M default:** the dense GPU path now
+  defaults to a 1M cap with a fixed 1M extension profile. Positions below the
+  native 262K use native frequencies, so short answers are unchanged; the cap
+  (`--max-context 4M/8M/16M`) only changes capacity. Rungs run 512K–16M; the
+  dense CPU engine still has no YaRN and stays at 262K.
 
 ## 7.2 — Ornith decode restored; dense Qwen 3.5 qualified and shipped
 

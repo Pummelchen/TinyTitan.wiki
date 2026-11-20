@@ -65,9 +65,12 @@ value rather than sampling as if it were zero.
 
 Native RoPE supports up to 262,144 tokens. YaRN extends that to 524,288,
 1,048,576, 2,097,152, 4,194,304, 8,388,608 or 16,777,216; enabling it without
-`--max-context` selects 1M. The dense Qwen 3.5 GPU path honors the flag; the
-dense CPU engine does not implement YaRN. The larger rungs are for hosts whose
-KV budget can carry them — quality above 2M is unmeasured. The 2M
+`--max-context` selects 1M. The dense Qwen 3.5 GPU path defaults to a 1M cap and a fixed 1M extension
+profile; its threshold keeps positions below 262,144 native, so short answers do
+not change. The cap is capacity only (`4M/8M/16M` choose a larger KV budget, not
+a different rope function). The dense CPU engine does not implement YaRN and
+stays at 262K. The larger rungs are for hosts whose KV budget can carry them —
+quality above 2M is unmeasured. The 2M
 rung is the LongRoPE-scale 8x over the native window — a position range, not a
 quality guarantee — and it costs 12 KB of KV per token at 8-bit (24.6 GB for this
 family) before the model, so it is a choice for hosts that can hold it. The KV
@@ -88,9 +91,9 @@ machine, which is the one effect the flag still has.
 
 `--kv-bits` changes only the live attention cache; the installed weights keep
 their own 4-bit or 8-bit format. Use 4-bit KV when 1M has to fit on a 24 GB Mac.
-YaRN rescales frequencies at every position, so it can change short-prompt output
-too; that is why 1M is the standard opt-in rung rather than the no-flag default.
-It cannot be combined with
+The dense GPU threshold keeps short-prompt output native even at the 1M default;
+a global YaRN run without the threshold would not. The CPU path is still native
+only. YaRN cannot be combined with
 MTP.
 
 ```bash
