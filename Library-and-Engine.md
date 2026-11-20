@@ -51,13 +51,26 @@ manifest and returns the 7.0 GPU variant where one ships — Ornith 1.5 35B-A3B
 4-bit, and the dense Qwen 3.5 2B/4B/9B — and the 6.x engine for everything
 else. The CLI and the server use the same table for this GPU path.
 
-**The dense CPU engine is a separate path today.** `variantCPUEngine` builds a
-`CPUEngineFactory` over `CPUEngineRunner` for the server's `CPUModelBackend`,
-not an `EngineFactory` for the library `Engine`, so a program using the library
-(and the CLI) can run GPU engines only. The supported CPU route is the server:
-`tools/server_launcher.sh --engine cpu`, or `<model-id>@cpu` as a request's
-model. Moving the CPU generation path behind the library facade is tracked as
-TT-102. The facade target itself still imports no engine module.
+**The dense CPU engine is part of the product too.** `CPUEngine` in the
+`TinyTitanCPUEngine` target (also in the `TinyTitanLib` product) publishes the
+same `Session` over the `CPUModelBackend` the server serves.
+`EngineFactories.routingCPUFactory(directoryURL:)` picks the per-width dense
+variant, and the CLI selects it with `--engine cpu`; `--engine gpu` (or no flag)
+keeps the GPU routing. The server keeps its own `--engine cpu` /
+`<model-id>@cpu` route. The facade targets still import no engine module from
+`TinyTitanLib`; the CPU engine is a sibling in the product, not a dependency of
+the facade.
+
+```swift
+import TinyTitanCPUEngine
+
+let cpu = try await CPUEngine(snapshotDirectory: installURL)
+let session = await cpu.session()
+```
+
+The public surface is deliberately the same `ChatMessage`, `GenerationOptions`,
+`GenerationEvent` and `GenerationSummary`, so a program can pick the engine
+without learning a second API.
 
 That is the whole shape: an `Engine` holds one install and the resident weights,
 a `Session` holds one conversation, and `respond` streams tokens through a

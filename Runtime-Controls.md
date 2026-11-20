@@ -261,6 +261,7 @@ guarantee, so leaving it on is the supported setting.
 | --- | --- | --- | --- |
 | `TINYTITAN_PREFILL_ANE` | env | `on` | Run full-attention prefill blocks on the Neural Engine from an exported sidecar; falls back to the GPU when a model has none |
 | `--cpu` | server | off | Serve a dense install on the CPU from an affine snapshot |
+| `--engine <cpu\|gpu>` | CLI | automatic | Dense Qwen 3.5 only: `cpu` runs the per-width `CPUEngine`, `gpu` the 7.0 GPU variant; other families refuse `cpu` by name |
 | `--no-cpu-resident` | server | off | With `--cpu`, let the page cache hold residency instead of faulting it in at startup |
 | `TINYTITAN_DECODE_EXPERT_EXECUTION` | env | `hit-fixup` | How cached expert work overlaps miss reads: `hit-fixup`, `barrier`, `gpu-residency`. The last is measured, not adopted — see below |
 | `TINYTITAN_GPU_KEEPWARM_US` | env | off | Period in 100–20000 microseconds at which a second GPU queue issues a micro-dispatch for the duration of a generation, to hold the clocks up. Measured, not adopted — see below |
@@ -270,6 +271,8 @@ guarantee, so leaving it on is the supported setting.
 
 Only the dense Qwen 3.5 installs run on either engine: both implement the
 `qwen3_5_dense` family. The MoE families stream routed experts and are GPU-only.
+The CLI reaches the same dense CPU backend through the library's `CPUEngine`
+(`--engine cpu`); the server's `--cpu` flag is its own serving path.
 ANE prefill output is not byte-identical to the GPU path, because the ANE
 reduces attention in fp16 in a different order; prompts shorter than one 4,096
 token chunk never reach it.
