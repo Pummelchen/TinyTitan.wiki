@@ -27,9 +27,12 @@ library:
 
 ```swift
 import TinyTitanLib
+import TinyTitanVariants
 
 let device = MTLCreateSystemDefaultDevice()!
-let engine = try await Engine(directory: installURL, device: device)
+let engine = try await Engine(
+    directory: installURL, device: device,
+    factory: EngineFactories.routingFactory(directoryURL: installURL))
 let session = await engine.session()
 
 let summary = try await session.respond(
@@ -40,6 +43,16 @@ let summary = try await session.respond(
 }
 print(summary.stopReason, summary.completionTokens)
 ```
+
+**The factory surface is part of the product.** `TinyTitanVariants` is the 7.0
+engine-factory target that the `TinyTitanLib` product carries beside the
+facade. `EngineFactories.routingFactory(directoryURL:)` reads the install's
+manifest and returns the 7.0 variant where one ships — Ornith 1.5 35B-A3B 4-bit
+on the GPU, the dense Qwen 3.5 2B/4B/9B on the GPU or their per-width CPU
+variants — and the 6.x engine for everything else. The CLI and the server use
+the same table; a caller that wants the dense CPU engine directly can build it
+with `EngineFactories.variantCPUEngine(hiddenSize:weightBits:)`. The facade
+target itself still imports no engine module.
 
 That is the whole shape: an `Engine` holds one install and the resident weights,
 a `Session` holds one conversation, and `respond` streams tokens through a
@@ -122,7 +135,7 @@ the server binds `127.0.0.1` only.
 The facade is new and deliberately small. These are known and recorded in
 `docs/plan-embedded-library.md` rather than hidden:
 
-- **The device you pass is the device it runs on.** `Engine(directory:device:)`
+- **The device you pass is the device it runs on.** `Engine(directory:device:factory:)`
   builds the Metal context, its queues and its pipelines on that device — so a
   machine with more than one GPU, or a caller holding a device of its own, is not
   quietly redirected to the system default.
