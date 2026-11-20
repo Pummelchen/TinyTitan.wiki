@@ -9,7 +9,9 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
+## 7.1 — The CPU engine reaches the library and the CLI
+
+[Release v7.1](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.1)
 
 - **The CPU engine reaches the library and the CLI:** `CPUModelBackend` moved to
   `TinyTitanCPUEngine`, `Session` runs over any backend, and the new public
@@ -31,6 +33,14 @@ complete source changes and assets.
 - **Gate and script audit for the four-target product:** `stdout-clean` walks
   the whole product closure, `library-facade` allowlists `CPUEngine`, the CPU
   verifier exercises `--engine cpu`, and the stale library module count is gone.
+- **Dense installs repaired:** the 2B 4-bit/8-bit installs were rebuilt after
+  the zeroed-payload defect (and the converter now probes content), and the 4B
+  8-bit install was rebuilt from 99.98% zero blocks; parity and the dense
+  goldens pass.
+- **Startup aliases fixed:** `--model <id>@cpu` / `@gpu` resolves to the base
+  catalog entry instead of failing as an unknown model id.
+- **Shipped builds stay generic arm64:** both release builders refuse a
+  `-target-cpu`/`-mcpu` flag, so the local M3 build cannot leak into a release.
 - **Engine-agnostic server and shipped variant routing:** the server's engines
   are injectable and selectable per model through shared Core contracts. Ornith
   1.5 35B-A3B 4-bit and all six dense Qwen 3.5 installs now run on their shipped
