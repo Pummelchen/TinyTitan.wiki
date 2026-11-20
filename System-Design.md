@@ -30,11 +30,13 @@ the deliberate exception, one shared `DenseGPU` engine for all six pairs.
   variant is *shipped* only when it carries a `Qualification` record (golden
   SHA-256 plus measured decode), not merely when it compiles.
 
-The 7.0 release ships one qualified variant — `Ornith35B4Bit` (Ornith 1.5
+The 7.0 release shipped one qualified variant — `Ornith35B4Bit` (Ornith 1.5
 35B-A3B 4-bit, GPU engine with SSD expert streaming), parity-verified against
-the 6.x runtime. The dense Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) runs on 7.0
-engines too: the shared `DenseGPU` target on the GPU, and six per-width CPU
-variants behind the public `CPUEngine` facade on the CPU. The server, the CLI
+the 6.x runtime. The registry now also ships the dense Qwen 3.5 trio (2B/4B/9B
+at 4- and 8-bit) with records dated 2026-11-20: the shared `DenseGPU` target on
+the GPU and six per-width CPU variants behind the public `CPUEngine` facade on
+the CPU. The 7.1 artifacts predate those dense records; the next release is the
+first to carry them. The server, the CLI
 (`--engine cpu|gpu`) and the library product all reach them. The 6.x runtime
 still serves the families without a variant and retires only once every shipped
 pair is a variant.

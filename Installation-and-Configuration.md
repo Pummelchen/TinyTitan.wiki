@@ -113,13 +113,13 @@ Installing a single width still converts both and keeps the other snapshot, so
 adding the second width later reuses it.
 
 > [!NOTE]
-> **7.0 ships one qualified variant.** The first `EngineVariant` is Ornith 1.5
-> 35B-A3B 4-bit (`Ornith35B4Bit`), parity-verified against 6.x; the dense
-> Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) also runs on 7.0 engines — the GPU
-> `DenseGPU` engine or a per-width `CPUEngine` — from the server, the CLI
-> (`--engine cpu|gpu`) and the library. The catalogue above is unchanged; the
-> remaining families stay on their 6.x path, and `tinytitan catalog --check`
-> validates the single registry (`registry/registry.json`) behind the variant
+> **The registry ships Ornith and the dense family.** `Ornith35B4Bit` is
+> parity-verified against 6.x; the dense Qwen 3.5 trio (2B/4B/9B at 4- and
+> 8-bit) is qualified on both engines — the GPU `DenseGPU` and a per-width
+> `CPUEngine` — with records dated 2026-11-20. The 7.1 artifacts predate the
+> dense records; the next release is the first to carry them. The catalogue
+> above is unchanged; the remaining families stay on their 6.x path, and
+> `tinytitan catalog --check` validates the single registry behind the variant
 > targets. See [Features](Features) and the [Changelog](Changelog).
 
 **Where it goes.** Models install to `$TINYTITAN_MODELS_DIR` — the installer

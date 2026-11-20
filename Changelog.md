@@ -9,6 +9,14 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **Dense Qwen 3.5 is qualified and registry-shipped:** twelve records (2B/4B/9B
+  at 4 and 8 bits, CPU and GPU) carry the golden body SHA-256, a two-run
+  64-token decode mean, hardware and date; six CPU goldens were captured with
+  `tools/golden-baseline.sh --engine cpu`, and the release gate now checks both
+  the GPU and CPU dense baselines. The 7.1 artifacts predate this.
+
 ## 7.1 — The CPU engine reaches the library and the CLI
 
 [Release v7.1](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.1)
