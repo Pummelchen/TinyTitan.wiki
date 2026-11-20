@@ -9,7 +9,9 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
+## 7.2 — Ornith decode restored; dense Qwen 3.5 qualified and shipped
+
+[Release v7.2](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.2)
 
 - **Ornith 4-bit honors the cache budget again:** the 7.0 variant had been
   loading a fixed 32-slot expert cache and ignored `--ram-budget` /
@@ -18,11 +20,16 @@ complete source changes and assets.
   (`EngineFactory.buildModelWithSlots`); the corrected 192-token sweep is
   16.4 tok/s at 8G, 19.0 at 10G, 20.1 at 12G and 21.0–21.4 at 14G–max. The
   `ornith-4` golden is unchanged.
+- **Stable log-softmax adopted:** `StableLogSoftmax` uses the
+  arXiv:2610.31642 margin form and pins its `[9,-9,-9]` case; the CPU NLL
+  scorer delegates to it. No logprobs API exists yet.
+- **Dead declarations removed:** the three unreferenced deprecated helpers in
+  the 6.x runtime and the Ornith/DenseGPU copies are gone (TT-050).
 - **Dense Qwen 3.5 is qualified and registry-shipped:** twelve records (2B/4B/9B
   at 4 and 8 bits, CPU and GPU) carry the golden body SHA-256, a two-run
   64-token decode mean, hardware and date; six CPU goldens were captured with
   `tools/golden-baseline.sh --engine cpu`, and the release gate now checks both
-  the GPU and CPU dense baselines. The 7.1 artifacts predate this.
+  the GPU and CPU dense baselines. This release ships it.
 
 ## 7.1 — The CPU engine reaches the library and the CLI
 
