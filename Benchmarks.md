@@ -72,25 +72,26 @@ The CPU rows are the per-width `CPUEngine` variants; the GPU rows are the shared
 quiet-host interleaved rerun is still pending, and the README table remains the
 authority for quoted numbers.
 
-### Ornith 4-bit decode vs RAM budget (2026-11-20)
+### Ornith 4-bit decode vs RAM budget (2026-11-20, corrected)
 
-Shipped Ornith 1.5 35B-A3B 4-bit install, 192-token greedy generations through
-the CLI, three interleaved runs per cell on a 24 GB M3. `max` means no
-`--ram-budget` flag. Decode tok/s is the CLI footer's own value; every run
-stopped at 192 tokens.
+Shipped Ornith 1.5 35B-A3B 4-bit install, 192-token greedy generations, three
+interleaved runs per cell on a 24 GB M3. `max` means no `--ram-budget` flag.
+The first version of this table measured a 32-slot variant that ignored the
+budget; after the fix that passes the resolved slot count, the six cells are
+distinct again.
 
 | RAM budget | Mean tok/s | Range |
 | --- | ---: | ---: |
-| 8G | **7.25** | 6.91–7.55 |
-| 10G | **7.20** | 6.76–7.52 |
-| 12G | **7.30** | 6.81–7.63 |
-| 14G | **7.59** | 7.38–7.89 |
-| 16G | **7.53** | 7.37–7.67 |
-| max (no flag) | **7.58** | 7.44–7.71 |
+| 8G | **16.41** | 15.08–17.31 |
+| 10G | **19.02** | 17.39–20.20 |
+| 12G | **20.10** | 18.78–20.81 |
+| 14G | **21.33** | 21.07–21.52 |
+| 16G | **20.96** | 20.62–21.60 |
+| max (no flag) | **21.35** | 20.81–21.64 |
 
-14G and above cluster ~0.3 tok/s (4–5%) above 8–12G, but the ranges overlap;
-`max` is not faster than 14–16G. Treat it as a host sample, not a ceiling. The
-full method and all per-run values are in
+This now matches the 6.x profile (10 GiB / 128–160 slots, README 21.7 tok/s
+after warm-up): the old ~7 tok/s was the 7.0 variant's 32-slot default, not a
+kernel difference. The full explanation and per-run values are in
 [`docs/ornith-ram-budget-decode-2026-11-20.md`](https://github.com/Pummelchen/TinyTitan/blob/main/docs/ornith-ram-budget-decode-2026-11-20.md).
 
 ## Decode at shipped defaults

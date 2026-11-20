@@ -11,6 +11,13 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **Ornith 4-bit honors the cache budget again:** the 7.0 variant had been
+  loading a fixed 32-slot expert cache and ignored `--ram-budget` /
+  `--expert-cache-slots`, so it decoded at ~7 tok/s against 6.x's ~21. The
+  resolved slot count now reaches the variant's model load
+  (`EngineFactory.buildModelWithSlots`); the corrected 192-token sweep is
+  16.4 tok/s at 8G, 19.0 at 10G, 20.1 at 12G and 21.0–21.4 at 14G–max. The
+  `ornith-4` golden is unchanged.
 - **Dense Qwen 3.5 is qualified and registry-shipped:** twelve records (2B/4B/9B
   at 4 and 8 bits, CPU and GPU) carry the golden body SHA-256, a two-run
   64-token decode mean, hardware and date; six CPU goldens were captured with
