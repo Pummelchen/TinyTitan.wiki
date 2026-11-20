@@ -35,8 +35,7 @@ The 7.0 release shipped one qualified variant — `Ornith35B4Bit` (Ornith 1.5
 the 6.x runtime. The registry now also ships the dense Qwen 3.5 trio (2B/4B/9B
 at 4- and 8-bit) with records dated 2026-11-20: the shared `DenseGPU` target on
 the GPU and six per-width CPU variants behind the public `CPUEngine` facade on
-the CPU. The 7.1 artifacts predate those dense records; the next release is the
-first to carry them. The server, the CLI
+the CPU. 7.2 is the first release to carry those dense records. The server, the CLI
 (`--engine cpu|gpu`) and the library product all reach them. The 6.x runtime
 still serves the families without a variant and retires only once every shipped
 pair is a variant.

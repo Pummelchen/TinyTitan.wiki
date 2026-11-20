@@ -27,8 +27,7 @@ OpenAI-compatible server.
 > dense Qwen 3.5 2B/4B/9B at 4- and 8-bit on both engines — the shared
 > `DenseGPU` on the GPU and one per-width `CPUEngine` variant on the CPU,
 > reached by the server, the CLI (`--engine cpu|gpu`) and the library. The dense
-> records were qualified on 2026-11-20; the 7.1 artifacts predate them, so the
-> next release is the first to carry that claim. Every other listed model still
+> records were qualified on 2026-11-20; 7.2 is the first release to carry them. Every other listed model still
 > runs on the proven 6.x path. See the [Changelog](Changelog).
 
 ## Start here
