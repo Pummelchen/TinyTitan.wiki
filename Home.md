@@ -19,16 +19,16 @@ OpenAI-compatible server.
 > not included for any model; native MTP drafts are optional and experimental.
 
 > [!NOTE]
-> **New in 7.0 — one engine per model.** The engine is being rebuilt as one
+> **New in 7.0 — one engine per model.** The engine is organised as one
 > `EngineVariant` target per (model, quantization) under `sources/Engines/`,
 > over a generic `TinyTitanCore` that carries no model knowledge, with a single
 > registry (`registry/registry.json`) checked by `tinytitan catalog --check`.
-> The 7.0 release ships one variant — **Ornith 1.5 35B-A3B 4-bit**
-> (`Ornith35B4Bit`), parity-verified against 6.x — and the dense Qwen 3.5
-> trio (2B/4B/9B at 4- and 8-bit) also runs on its own dedicated variant
-> paths. The server's engines are injectable and selectable per model now;
-> every listed model is still served through the proven 6.x engine while the
-> routing flips to the variant engines land. See the [Changelog](Changelog).
+> The release ships one qualified variant — **Ornith 1.5 35B-A3B 4-bit**
+> (`Ornith35B4Bit`) — and the dense Qwen 3.5 2B/4B/9B at 4- and 8-bit run on
+> their 7.0 engines too: the shared `DenseGPU` engine on the GPU and one
+> per-width `CPUEngine` variant on the CPU, reached by the server, the CLI
+> (`--engine cpu|gpu`) and the library. Every other listed model still runs on
+> the proven 6.x path. See the [Changelog](Changelog).
 
 ## Start here
 
@@ -53,7 +53,8 @@ see.
 
 *Last verified: 2026-09-28 by running these three commands on macOS 27.0 /
 Swift 6.4 / arm64. A `--client codex|zed|…` launch additionally rewrites that
-client's own provider config, so it was not run here.*
+client's own provider config, so it was not run here. The 7.0 routing description
+below is current as of 2026-11-20.*
 
 Then, in this order:
 

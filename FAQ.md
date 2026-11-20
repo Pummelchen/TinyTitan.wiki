@@ -4,6 +4,8 @@
 
 *Last verified: 2026-10-01 — the renamed flag re-run: `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` (Verified 7 files; the legacy `GTURBO` manifest is accepted, and the runtime loaded the same install). Everything else below: 2026-09-28 — the model-process check (`pgrep -fl 'TinyTitanServer|TinyTitanCLI|…'`) and the moved-model receipt recipe, run as `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` ("Verified 7 files"). The other answers that need a specific model install were not re-run in this pass.*
 
+*Current as of 2026-11-20: the CPU/GPU answer was exercised live with `TinyTitanCLI --engine cpu` on the 4B; the receipt recipes above were not re-run.*
+
 ## Which model should I install?
 
 Start with Ornith 1.5 8-bit using standard responses and Thinking off. It is
@@ -12,6 +14,14 @@ because it passed every 8-bit cell in the current coding/tooling qualification;
 its fastest correct cell also beat the passing 4-bit cell. Choose Ornith 4-bit
 when about 19.5 GB storage and faster raw decode matter more than that result.
 Qwen 3.6 remains available explicitly.
+
+## Can I choose the CPU or the GPU?
+
+Only for the dense Qwen 3.5 2B/4B/9B installs — both engines implement that
+family. The server serves the CPU engine with `--cpu` or the `<id>@cpu` request
+alias; the CLI takes `--engine cpu|gpu`; the library exposes `CPUEngine` beside
+`Engine`. The MoE families stream routed experts and are GPU-only. A model
+without a 7.0 variant keeps its 6.x engine, so `--engine cpu` refuses it by name.
 
 ## Can I still use 6-bit?
 

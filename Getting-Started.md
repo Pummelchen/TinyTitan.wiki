@@ -18,6 +18,8 @@ loop on [Home](Home), `tools/install_tinytitan.sh --help`,
 `TinyTitanServer --help`, `tools/dsh_route.sh` (print form), `memory_pressure -Q`,
 the `pgrep` process check, and the server workflow in [Cookbook](Cookbook).*
 
+*Current as of 2026-11-20: the 7.0 GPU/CPU routing and the library `CPUEngine` were exercised live; the fresh-clone checks above remain the 2026-11-14 pass.*
+
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct
 configuration used standard responses with Thinking off. Choose 4-bit when
@@ -25,9 +27,10 @@ its lower storage use and higher raw decode speed matter more than that result.
 
 > [!NOTE]
 > **7.0's shipped variant is Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`),
-> parity-verified against 6.x; the dense Qwen 3.5 4B/9B variant ports landed
-> for future releases. The install guidance on this page is unchanged — the
-> 6.x installer and server keep working as before. See the
+> parity-verified against 6.x. The dense Qwen 3.5 2B/4B/9B at 4 and 8 bits also
+> run on 7.0 engines — `DenseGPU`, or a per-width `CPUEngine` with
+> `--engine cpu` — from the server, CLI and library. The install guidance on
+> this page is unchanged; other families keep their 6.x path. See the
 > [Changelog](Changelog).
 
 > [!TIP]

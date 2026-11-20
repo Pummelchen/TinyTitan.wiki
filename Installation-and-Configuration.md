@@ -113,10 +113,10 @@ adding the second width later reuses it.
 > [!NOTE]
 > **7.0 ships one qualified variant.** The first `EngineVariant` is Ornith 1.5
 > 35B-A3B 4-bit (`Ornith35B4Bit`), parity-verified against 6.x; the dense
-> Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) also runs on its own dedicated
-> variant paths. The catalogue above is unchanged — the 6.x installer and
-> server keep serving every listed model, and the server's engines are
-> injectable and selectable per model — and `tinytitan catalog --check`
+> Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) also runs on 7.0 engines — the GPU
+> `DenseGPU` engine or a per-width `CPUEngine` — from the server, the CLI
+> (`--engine cpu|gpu`) and the library. The catalogue above is unchanged; the
+> remaining families stay on their 6.x path, and `tinytitan catalog --check`
 > validates the single registry (`registry/registry.json`) behind the variant
 > targets. See [Features](Features) and the [Changelog](Changelog).
 

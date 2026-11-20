@@ -11,6 +11,26 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **The CPU engine reaches the library and the CLI:** `CPUModelBackend` moved to
+  `TinyTitanCPUEngine`, `Session` runs over any backend, and the new public
+  `CPUEngine` gives embedders the same facade as `Engine`. `TinyTitanCLI
+  --engine cpu|gpu` selects it; the CPU backend now reports prefill/decode
+  seconds. Dense 2B/4B/9B installs work on both engines from all three surfaces
+  (TT-102).
+- **The 7.0 factory surface ships in the library product:**
+  `TinyTitanVariants` is part of the `TinyTitanLib` product, so the CLI and an
+  embedder can construct a variant engine with `routingFactory` instead of
+  reaching into the server (TT-101).
+- **A local Apple M3 build:** `tools/build_m3.sh` builds every product with
+  `-target-cpu apple-m3` / `-mcpu=apple-m3` into `.build/m3`, verifies the flags
+  and arch, and is never wired into the release. A 3-pair 4B decode measured no
+  difference outside noise; the shipped artifacts stay portable.
+- **The DSH plugin pins harness 0.2.2-rc.5:** version, peers and support gate
+  moved together; the rc.5 removal of `parentAgent` is handled through the
+  session's `parentSession`/`delegationDepth`.
+- **Gate and script audit for the four-target product:** `stdout-clean` walks
+  the whole product closure, `library-facade` allowlists `CPUEngine`, the CPU
+  verifier exercises `--engine cpu`, and the stale library module count is gone.
 - **Engine-agnostic server and shipped variant routing:** the server's engines
   are injectable and selectable per model through shared Core contracts. Ornith
   1.5 35B-A3B 4-bit and all six dense Qwen 3.5 installs now run on their shipped
@@ -49,10 +69,10 @@ complete source changes and assets.
   19.5 GiB installed; the qualification benchmark measured **11.55 tok/s**
   average decode (12.57 warm, 12/12 answers verified) on a 24 GB M3 — an
   earlier server-side measurement during the work was ~7.66 tok/s.
-- **Dense Qwen 3.5 ports landed as the foundation for future releases**:
+- **Dense Qwen 3.5 ports landed** (now served at runtime; dense qualification and shipping are TT-081):
   the 4B/9B variants at 4 and 8 bits produce greedy output identical to the
-  6.x engine (`DenseParityTests`, all four passed); they are not the 7.0
-  shipped focus.
+  6.x engine (`DenseParityTests`, all four passed); the release still ships only
+  Ornith 4-bit.
 - The 6.x runtime, CLI, server and installer keep working unchanged; the
   repacker's manifest `family` rawValue bug is fixed, and the full serial
   suite is green (2,372 tests).

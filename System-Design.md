@@ -7,11 +7,12 @@ always-needed tensors from routed mixture-of-experts weights.
 
 ## 7.0 engine architecture
 
-From 7.0 the engine is organised as **one `EngineVariant` per (model,
-quantization) pair**, each a SwiftPM target under `sources/Engines/`. A variant
-conforms to the `EngineVariant` protocol and owns its whole engine path —
+From 7.0 the engine is organised around **`EngineVariant` targets**, each a
+SwiftPM target under `sources/Engines/` that owns its whole engine path —
 geometry, quantization, kernels and runner — so adding a model is adding a
-target, not editing a shared family switch.
+target, not editing a shared family switch. Ornith and the six dense CPU
+installs have one target per (model, quantization) pair; the dense GPU path is
+the deliberate exception, one shared `DenseGPU` engine for all six pairs.
 
 - **`TinyTitanCore`** is the generic library the variants share: the contract
   types (`EngineVariant`, `VariantID`, `QuantSpec`, `GeometryContract`,
@@ -29,12 +30,14 @@ target, not editing a shared family switch.
   variant is *shipped* only when it carries a `Qualification` record (golden
   SHA-256 plus measured decode), not merely when it compiles.
 
-The 7.0 release ships one variant — `Ornith35B4Bit` (Ornith 1.5 35B-A3B 4-bit,
-GPU engine with SSD expert streaming), parity-verified against the 6.x runtime —
-and the dense Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) runs on its own dedicated
-variant CPU paths, selectable per model in the server. The 6.x runtime still
-serves every listed model and retires only once every shipped pair is a
-variant.
+The 7.0 release ships one qualified variant — `Ornith35B4Bit` (Ornith 1.5
+35B-A3B 4-bit, GPU engine with SSD expert streaming), parity-verified against
+the 6.x runtime. The dense Qwen 3.5 trio (2B/4B/9B at 4- and 8-bit) runs on 7.0
+engines too: the shared `DenseGPU` target on the GPU, and six per-width CPU
+variants behind the public `CPUEngine` facade on the CPU. The server, the CLI
+(`--engine cpu|gpu`) and the library product all reach them. The 6.x runtime
+still serves the families without a variant and retires only once every shipped
+pair is a variant.
 
 ## Data flow
 

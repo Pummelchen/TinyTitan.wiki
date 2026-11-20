@@ -51,6 +51,27 @@ The only remaining headroom is the GPU-occupancy / per-layer CPU barrier, which
 needs a deep restructure of the critical decode loop — scoped as future work, not
 a shipped change. No parameter change was accepted (all slower or neutral).
 
+## Dense Qwen 3.5 on both 7.0 engines (2026-11-20)
+
+A same-session sample of the six dense installs on both 7.0 engines, prompt
+"Write a short paragraph about the sea." (20 tokens), greedy, `max_tokens=96`,
+one warm-up. **The host was busy throughout** (load average 5.79 at the end;
+Chrome and WindowServer were the top CPU users), so the absolute figures are
+depressed; the GPU/CPU ratios are the stable part. Treat this as a starting
+point, not a published rate.
+
+| Model | 4-bit GPU | 4-bit CPU | 8-bit GPU | 8-bit CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen 3.5 2B | **40.4** | **15.3** | **27.5** | **14.5** |
+| Qwen 3.5 4B | **18.6** | **4.8** | **9.9** | **5.4** |
+| Qwen 3.5 9B | **10.0** | **3.2** | **6.1** | **2.7** |
+
+GPU/CPU ratio: 2B 2.6× / 1.9×, 4B 3.8× / 1.8×, 9B 3.1× / 2.2× (4-bit / 8-bit).
+The CPU rows are the per-width `CPUEngine` variants; the GPU rows are the shared
+`DenseGPU` engine. The ordering is stable; the absolute figures are not. A
+quiet-host interleaved rerun is still pending, and the README table remains the
+authority for quoted numbers.
+
 ## Decode at shipped defaults
 
 512 tokens of continuous plain English, temperature `0.6`, Top-P `0.95`,

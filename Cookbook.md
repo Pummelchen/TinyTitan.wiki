@@ -367,8 +367,15 @@ curl --silent http://127.0.0.1:8080/v1/chat/completions \
        "messages": [{"role": "user", "content": "hi"}]}'
 ```
 
-Only the dense models have this choice — the MoE families stream experts and are
-GPU-only.
+The CLI reaches the same engine directly, without a server:
+
+```bash
+.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+  --prompt "The capital of France is" --temperature 0 --max-new 8 --engine cpu
+```
+
+`--engine gpu` (or no flag) selects the 7.0 GPU path. Only the dense models have
+this choice — the MoE families stream experts and are GPU-only.
 
 ## Give the model memory
 
