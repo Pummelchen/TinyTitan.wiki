@@ -55,6 +55,26 @@ Mac with macOS 26 or later. It builds every product; products land in
 `.build/release`, and `--product TinyTitanServer` or `--product TinyTitanCLI`
 builds only that one.
 
+### Native Apple M3 build (local only)
+
+The source build above — and every release — is **portable**: the target is
+`arm64-apple-macos26.0` with no CPU flag, so any M1 through M6 can run it. If
+this Mac is an M3 and the binaries will not move, the repository's
+`tools/build_m3.sh` builds every product with `-target-cpu apple-m3` (Swift) and
+`-mcpu=apple-m3` (the C kernels) into `.build/m3/`, verifies both flags in the
+compiler log, and checks every artifact is arm64:
+
+```bash
+tools/build_m3.sh
+```
+
+It refuses a non-M3 host, builds from a clean scratch by default, and its output
+must not be handed to another Mac or published: it may use instructions an M1/M2
+does not have. It is not a performance claim either — a 3-pair 32-token decode of
+the 4B measured 22.44–22.50 tok/s portable against 22.45–22.54 tok/s native, no
+difference outside the noise. The engineering note is
+[`docs/m3-native-build.md`](https://github.com/Pummelchen/TinyTitan/blob/main/docs/m3-native-build.md).
+
 ## Install a model
 
 ```bash
