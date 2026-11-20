@@ -47,12 +47,17 @@ print(summary.stopReason, summary.completionTokens)
 **The factory surface is part of the product.** `TinyTitanVariants` is the 7.0
 engine-factory target that the `TinyTitanLib` product carries beside the
 facade. `EngineFactories.routingFactory(directoryURL:)` reads the install's
-manifest and returns the 7.0 variant where one ships — Ornith 1.5 35B-A3B 4-bit
-on the GPU, the dense Qwen 3.5 2B/4B/9B on the GPU or their per-width CPU
-variants — and the 6.x engine for everything else. The CLI and the server use
-the same table; a caller that wants the dense CPU engine directly can build it
-with `EngineFactories.variantCPUEngine(hiddenSize:weightBits:)`. The facade
-target itself still imports no engine module.
+manifest and returns the 7.0 GPU variant where one ships — Ornith 1.5 35B-A3B
+4-bit, and the dense Qwen 3.5 2B/4B/9B — and the 6.x engine for everything
+else. The CLI and the server use the same table for this GPU path.
+
+**The dense CPU engine is a separate path today.** `variantCPUEngine` builds a
+`CPUEngineFactory` over `CPUEngineRunner` for the server's `CPUModelBackend`,
+not an `EngineFactory` for the library `Engine`, so a program using the library
+(and the CLI) can run GPU engines only. The supported CPU route is the server:
+`tools/server_launcher.sh --engine cpu`, or `<model-id>@cpu` as a request's
+model. Moving the CPU generation path behind the library facade is tracked as
+TT-102. The facade target itself still imports no engine module.
 
 That is the whole shape: an `Engine` holds one install and the resident weights,
 a `Session` holds one conversation, and `respond` streams tokens through a
