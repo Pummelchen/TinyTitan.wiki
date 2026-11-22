@@ -9,13 +9,25 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
+## 7.3 — Inkling-2-Mini GGUFs run natively; dense Qwen 3.5 gets a 1M default
 
+[Release v7.3](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.3)
+
+- **Inkling-2-Mini GGUFs run natively (preview):** `--model <file.gguf>` runs
+  Unsloth's `UD-Q2_K_XL` and `UD-Q4_K_XL` in place, from the CLI and the
+  loopback server. Greedy output matches llama.cpp 96/96 on both files.
+  Measured on a 24 GB M3 against llama.cpp in the same rounds: decode is
+  1.28–1.31× (Q2) and 1.34–1.38× (Q4), 64-token prefill 1.26–1.36×, and
+  512-token prefill 1.33–1.40×. The server route is text only (no tool calls
+  or stop strings), serves one request at a time, and caps context at 16K.
+- **Inkling-2-Mini from the original checkpoint (experimental):**
+  `--model models/inkling-2-mini` runs the NVFP4/MXFP8 safetensors text-only,
+  with experts streamed from disk.
 - **Dense Qwen 3.5 gets a thresholded 1M default:** the dense GPU path now
   defaults to a 1M cap with a fixed 1M extension profile. Positions below the
-  native 262K use native frequencies, so short answers are unchanged; the cap
-  (`--max-context 4M/8M/16M`) only changes capacity. Rungs run 512K–16M; the
-  dense CPU engine still has no YaRN and stays at 262K.
+  native 262K use native frequencies, so short answers are unchanged, and the
+  cap only changes capacity. Rungs run 512K–16M. The dense CPU engine has no
+  YaRN and stays at 262K.
 
 ## 7.2 — Ornith decode restored; dense Qwen 3.5 qualified and shipped
 
