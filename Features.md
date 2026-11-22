@@ -2,14 +2,15 @@
 
 # Features
 
-TinyTitan is a native Swift 6 and Metal runtime for compatible Qwen-based MoE text
-models on Apple Silicon, from 35B-A3B up to Qwen3.8-Flash-Next 125B-A6B.
+TinyTitan is a native Swift 6 and Metal runtime for a wide range of open-weight
+LLMs on Apple Silicon, from small dense models to MoE models far larger than the
+machine's RAM.
 
 ## Core capabilities
 
 | Area | What TinyTitan provides |
 | --- | --- |
-| Models | Verified 4-bit and 8-bit Ornith 1.5 35B-A3B, Qwen 3.6 35B-A3B, Qwen-AgentWorld 35B-A3B and KAT-Coder-V2.5-Dev 35B-A3B, plus 4-bit and 8-bit Qwen3.8-Flash-Next 125B-A6B (the 4-bit build keeps its routed experts at 4-bit and its resident tensors at 8-bit) and the dense Qwen 3.5 2B/4B/9B on either engine; text-only Ornith 8-bit is the default and 6-bit no longer loads |
+| Models | A wide range of open-weight text models, mixture-of-experts and dense, at 4-bit and 8-bit, each verified against a reference before it is called supported; the README's benchmark table is the current list |
 | Architecture (7.0) | One engine path per (model, quantization) as an `EngineVariant` target under `sources/Engines/` (the dense GPU is one shared `DenseGPU` target, the dense CPU six per-width variants), a generic `TinyTitanCore` with no model knowledge, and one registry (`registry/registry.json`) checked by `tinytitan catalog --check`. The registry ships Ornith 1.5 35B-A3B 4-bit (`Ornith35B4Bit`) and all six dense Qwen 3.5 2B/4B/9B pairs — shared `DenseGPU` or a per-width `CPUEngine` — with qualification records dated 2026-11-20, carried by 7.2 |
 | Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency |
 | GGUF as-is (experimental) | Runs the Unsloth Qwen3.8-Flash-Next UD-IQ3_XXS GGUF shards in place, no conversion, CLI only; same top-1/top-5 tokens as llama.cpp. Decode matches the converted model (4.6 tok/s at `--ram-budget 10G`, 4.8 at `12G` on a 24 GB M3) — a convenience path, not a faster one |

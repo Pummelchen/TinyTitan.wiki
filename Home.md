@@ -5,18 +5,19 @@
 
 # TinyTitan Wiki
 
-TinyTitan runs compatible **Qwen-based MoE and dense text models** locally on Apple
-Silicon using native Swift, Metal, and SSD-streamed mixture-of-experts weights.
+TinyTitan runs a **wide range of open-weight LLMs** — mixture-of-experts and
+dense — locally on Apple Silicon using native Swift, Metal, and SSD-streamed
+mixture-of-experts weights.
 Because the experts are streamed rather than resident, it runs models far larger
 than the machine's RAM. It provides a CLI, an installer/repacker, and a loopback
 OpenAI-compatible server.
 
 > [!IMPORTANT]
-> TinyTitan serves text-only Qwen-based models at 4-bit and 8-bit:
-> Qwen3.8-Flash-Next 125B-A6B, KAT-Coder-V2.5-Dev 35B-A3B, Qwen-AgentWorld
-> 35B-A3B, Ornith 1.5 35B-A3B and Qwen 3.6 35B-A3B, plus the dense Qwen 3.5
-> 2B/4B/9B on either engine. Ornith 1.5 8-bit is the default install. Vision is
-> not included for any model; native MTP drafts are optional and experimental.
+> TinyTitan supports a wide range of open-weight text models at 4-bit and 8-bit,
+> from small dense models to MoE models far larger than the Mac's RAM. The
+> current list is the benchmark table in the
+> [README](https://github.com/Pummelchen/TinyTitan#benchmarks). Vision input is
+> not included; native MTP drafts are optional and experimental.
 
 > [!NOTE]
 > **New in 7.0 — one engine per model.** The engine is organised as one
