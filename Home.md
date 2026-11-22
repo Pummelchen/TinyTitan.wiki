@@ -8,9 +8,14 @@
 TinyTitan runs a **wide range of open-weight LLMs** — mixture-of-experts and
 dense — locally on Apple Silicon using native Swift, Metal, and SSD-streamed
 mixture-of-experts weights.
-Because the experts are streamed rather than resident, it runs models far larger
-than the machine's RAM. It provides a CLI, an installer/repacker, and a loopback
-OpenAI-compatible server.
+It is built for every M-series Mac. With RAM to spare it keeps more of the
+model resident and runs as a fast local engine, made to match or beat the
+established Apple Silicon engines on the models it supports: head to head with
+llama.cpp's Metal build it measured **1.26–1.40× faster** on decode and prefill
+(Inkling 2 Mini, 24 GB M3). With less RAM, because the experts are streamed
+rather than resident, it still runs models far larger than the machine's memory.
+It provides a CLI, an installer/repacker, and a loopback OpenAI-compatible
+server.
 
 > [!IMPORTANT]
 > TinyTitan supports a wide range of open-weight text models at 4-bit and 8-bit,
