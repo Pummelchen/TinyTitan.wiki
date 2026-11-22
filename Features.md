@@ -10,7 +10,7 @@ machine's RAM.
 
 | Area | What TinyTitan provides |
 | --- | --- |
-| Models | A wide range of open-weight text models, mixture-of-experts and dense, at 4-bit and 8-bit, each verified against a reference before it is called supported; the README's benchmark table is the current list |
+| Models | A wide range of open-weight text models, mixture-of-experts and dense, at 4-bit and 8-bit, each verified against a reference before it is called supported; see [Model Support](Model-Support) for which release line runs each model |
 | Architecture (7.0) | One engine path per (model, quantization) as an `EngineVariant` target under `sources/Engines/` (the dense GPU is one shared `DenseGPU` target, the dense CPU six per-width variants), a generic `TinyTitanCore` with no model knowledge, and one registry (`registry/registry.json`) checked by `tinytitan catalog --check`. The registry ships Ornith 1.5 35B-A3B 4-bit (`Ornith35B4Bit`) and all six dense Qwen 3.5 2B/4B/9B pairs — shared `DenseGPU` or a per-width `CPUEngine` — with qualification records dated 2026-11-20, carried by 7.2 |
 | Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency |
 | GGUF as-is (experimental) | Runs the Unsloth Qwen3.8-Flash-Next UD-IQ3_XXS GGUF shards in place, no conversion, CLI only; same top-1/top-5 tokens as llama.cpp. Decode matches the converted model (4.6 tok/s at `--ram-budget 10G`, 4.8 at `12G` on a 24 GB M3) — a convenience path, not a faster one |

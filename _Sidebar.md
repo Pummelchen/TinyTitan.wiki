@@ -7,6 +7,7 @@
 - [Installation and Configuration](Installation-and-Configuration)
 - [Cookbook](Cookbook)
 - [Features](Features)
+- [Model Support](Model-Support)
 
 **Use TinyTitan**
 

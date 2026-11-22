@@ -15,7 +15,8 @@ OpenAI-compatible server.
 > [!IMPORTANT]
 > TinyTitan supports a wide range of open-weight text models at 4-bit and 8-bit,
 > from small dense models to MoE models far larger than the Mac's RAM. The
-> current list is the benchmark table in the
+> [Model Support](Model-Support) page shows which release line runs each model; the
+> current speeds are the benchmark table in the
 > [README](https://github.com/Pummelchen/TinyTitan#benchmarks). Vision input is
 > not included; native MTP drafts are optional and experimental.
 
