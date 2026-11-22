@@ -13,13 +13,28 @@ complete source changes and assets.
 
 [Release v7.3](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.3)
 
+### Faster than llama.cpp on Apple Silicon
+
+Inkling-2-Mini GGUFs now run on TinyTitan's own Swift/Metal decoder, and on
+Apple Silicon they beat llama.cpp by **26–40%** in every final paired round, with
+the same greedy tokens (96/96 on both files):
+
+| 24 GB M3, same rounds | Q2_K_XL | Q4_K_XL |
+| --- | ---: | ---: |
+| Decode | **21.7 vs 16.8 tok/s — 1.28–1.31×** | **19.2 vs 14.2 tok/s — 1.34–1.38×** |
+| Prefill, 64 tokens | **1.26–1.36× llama.cpp** | **1.26–1.28× llama.cpp** |
+| Prefill, 512 tokens | **1.33–1.38× llama.cpp** | **1.39–1.40× llama.cpp** |
+
+Measured paired against `llama-bench -ngl 99 -fa 1` (llama.cpp's Metal
+backend) in the same rounds. The gain comes from kernels written for the
+M-series GPU: per-tensor block decoders for IQ1–IQ4, K-quants, NVFP4 and
+MXFP4; simdgroup-MMA tiles for prefill; a tiled attention kernel; and
+parallel loop controllers.
+
 - **Inkling-2-Mini GGUFs run natively (preview):** `--model <file.gguf>` runs
   Unsloth's `UD-Q2_K_XL` and `UD-Q4_K_XL` in place, from the CLI and the
-  loopback server. Greedy output matches llama.cpp 96/96 on both files.
-  Measured on a 24 GB M3 against llama.cpp in the same rounds: decode is
-  1.28–1.31× (Q2) and 1.34–1.38× (Q4), 64-token prefill 1.26–1.36×, and
-  512-token prefill 1.33–1.40×. The server route is text only (no tool calls
-  or stop strings), serves one request at a time, and caps context at 16K.
+  loopback server. The server route is text only (no tool calls or stop
+  strings), serves one request at a time, and caps context at 16K.
 - **Inkling-2-Mini from the original checkpoint (experimental):**
   `--model models/inkling-2-mini` runs the NVFP4/MXFP8 safetensors text-only,
   with experts streamed from disk.
