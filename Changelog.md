@@ -9,6 +9,19 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased
+
+- **Every served model supports the whole API but vision.** This is now a
+  project rule, checked by `tools/api-feature-check.py`: plain and streamed
+  chat, tool calls (plain and streamed), the tool-result turn, stop strings,
+  strict JSON schemas, thinking, and the Anthropic Messages and Responses
+  surfaces with tools.
+- **Inkling-2-Mini GGUF server route: tool calls, stop strings, JSON schemas
+  and thinking.** The prompt now follows the model's own chat template, so
+  the model can think, answer or call a tool; 10/10 on the Q4 file.
+- **The dense CPU engine (`--cpu`) returns tool calls.** It rendered no tool
+  template before, so a model on `--cpu` never saw the tools it was offered.
+
 ## 7.3 — Inkling-2-Mini GGUFs run natively; dense Qwen 3.5 gets a 1M default
 
 [Release v7.3](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.3)
