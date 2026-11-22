@@ -220,20 +220,21 @@ wire_api = "responses"
 
 The repository ships a ready provider file,
 [`plugins/opencode-tinytitan/opencode.json`](https://github.com/Pummelchen/TinyTitan/blob/main/plugins/opencode-tinytitan/opencode.json):
-provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **all nineteen
+provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **all eighteen
 models the installer supports** — every family and width, keyed by their
-`/v1/models` ids — with the Qwen3.8-Flash-Next 4/8/16 hybrid as the default,
-tools on, a 262,144-token (256K) context and one variant per thinking level the
-model renders — `off`, `low`, `medium`, `xhigh` for Qwen3.8, `off`, `on` for the
-on/off families. Each variant sends `reasoning_effort`. OpenCode shows the full
-list even where only one install is on disk; a model whose install is missing
-serves a 404 until it is installed. Copy it into `~/.config/opencode/` (or merge
-its `provider` block), then:
+`/v1/models` ids — plus **Inkling 2 Mini** (`inkling-2-mini`), with Ornith 1.5
+35B-A3B 4-bit as the default, tools on, a 262,144-token (256K) context and one
+variant per thinking level the model renders: `off`, `low`, `medium`, `xhigh` for
+Qwen3.8; `off`, `low`, `medium`, `high`, `xhigh` for Inkling 2 Mini; `off`, `on`
+for the on/off families. Each variant sends `reasoning_effort`. OpenCode shows the
+full list even where only one install is on disk; a model whose install is
+missing serves a 404 until it is installed. Copy it into `~/.config/opencode/`
+(or merge its `provider` block), then:
 
 ```bash
 .build/release/TinyTitanServer --models-dir models \
-  --model models/qwen3.8-flash-next_125B_A6B_4Bit --max-context 262144
-opencode -m tinytitan/qwen3.8-flash-next-8bitrest_4-Bit
+  --model models/ornith-1.5_35B_A3B_4Bit --max-context 262144
+opencode -m tinytitan/ornith-1.5-35b-a3b_4-Bit
 ```
 
 `--max-context 262144` is the default and is spelled out only to match the
@@ -241,6 +242,15 @@ config; `--models-dir` lets OpenCode switch between the installs it actually
 reports. A model id the file lists that `/v1/models` does not report is refused
 with 404 `model_not_found`, so an entry the server cannot serve is safe to
 leave selected but cannot run.
+
+Inkling 2 Mini runs straight from its GGUF and is not part of `--models-dir`, so
+serve it on its own; its entry declares the 16,384-token window the GGUF route is
+capped at:
+
+```bash
+.build/release/TinyTitanServer --model /path/to/Inkling-2-Mini-UD-Q4_K_XL.gguf
+opencode -m tinytitan/inkling-2-mini
+```
 
 ### DeepSeek Harness
 

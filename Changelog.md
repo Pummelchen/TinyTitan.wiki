@@ -21,6 +21,15 @@ complete source changes and assets.
   the model can think, answer or call a tool; 10/10 on the Q4 file.
 - **The dense CPU engine (`--cpu`) returns tool calls.** It rendered no tool
   template before, so a model on `--cpu` never saw the tools it was offered.
+- **Fixed: dense Qwen 3.5 4-bit on the GPU repeated itself.** These installs
+  keep the attention keys and values at 8 bits, and the GPU decoder read them
+  as 4-bit, so the model could not see what it had just written — asked to
+  count, it answered `1, 2, 2, 3, 3, 7…`. The 2B, 4B and 9B 4-bit now answer as
+  the CPU engine does. The 8-bit installs and the MoE models were not affected.
+- **OpenCode lists Inkling 2 Mini.** `plugins/opencode-tinytitan/opencode.json`
+  carries `inkling-2-mini` with its 16K window and five thinking levels. It
+  cannot serve OpenCode yet: OpenCode's first prompt is about 27K tokens, over
+  the GGUF route's 16K cap (TT-120).
 
 ## 7.3 — Inkling-2-Mini GGUFs run natively; dense Qwen 3.5 gets a 1M default
 
