@@ -16,8 +16,10 @@ complete source changes and assets.
   installs the original NVFP4 checkpoint. Both keep every tensor in its source
   encoding: routed experts 4-bit (8-bit in the last four layers), everything
   else at its original 8/16/32 bits. Both installs are verified byte for byte
-  against their sources. Nothing serves these installs yet; the engine
-  variants that will are the next step (TT-121).
+  against their sources. `--model inkling2-gguf-q4` and `--model
+  inkling2-nvfp4` stream either one from Hugging Face, converting as it
+  downloads with no source file staged. Nothing serves these installs yet;
+  the engine variants that will are the next step (TT-121).
 - **Every served model supports the whole API but vision.** This is now a
   project rule, checked by `tools/api-feature-check.py`: plain and streamed
   chat, tool calls (plain and streamed), the tool-result turn, stop strings,
