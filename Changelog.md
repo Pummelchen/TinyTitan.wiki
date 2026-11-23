@@ -11,6 +11,13 @@ complete source changes and assets.
 
 ## Unreleased
 
+- **Inkling 2 Mini converts to `.ssdai` from either source.** `TinyTitanRepack
+  --input-gguf` installs the Unsloth Q4_K_XL GGUF, and `--input-snapshot`
+  installs the original NVFP4 checkpoint. Both keep every tensor in its source
+  encoding: routed experts 4-bit (8-bit in the last four layers), everything
+  else at its original 8/16/32 bits. Both installs are verified byte for byte
+  against their sources. Nothing serves these installs yet; the engine
+  variants that will are the next step (TT-121).
 - **Every served model supports the whole API but vision.** This is now a
   project rule, checked by `tools/api-feature-check.py`: plain and streamed
   chat, tool calls (plain and streamed), the tool-result turn, stop strings,
