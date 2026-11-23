@@ -27,9 +27,13 @@ complete source changes and assets.
   count, it answered `1, 2, 2, 3, 3, 7…`. The 2B, 4B and 9B 4-bit now answer as
   the CPU engine does. The 8-bit installs and the MoE models were not affected.
 - **OpenCode lists Inkling 2 Mini.** `plugins/opencode-tinytitan/opencode.json`
-  carries `inkling-2-mini` with its 16K window and five thinking levels. It
-  cannot serve OpenCode yet: OpenCode's first prompt is about 27K tokens, over
-  the GGUF route's 16K cap (TT-120).
+  carries `inkling-2-mini` with five thinking levels.
+- **Inkling-2-Mini GGUF: no fixed context cap.** The route was capped at 16K. It
+  now takes the requested window (256K by default, up to the model's 1M) and
+  allocates what the GPU can hold beside the weights, logging the result, so a
+  long request is refused cleanly instead of failing with a Metal out-of-memory
+  error. A 27K-token prompt answers like llama.cpp. On a 24 GB Mac the Q2 file
+  gets the full 256K; the Q4 file gets about 26K.
 
 ## 7.3 — Inkling-2-Mini GGUFs run natively; dense Qwen 3.5 gets a 1M default
 

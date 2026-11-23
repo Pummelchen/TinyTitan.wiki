@@ -243,12 +243,16 @@ reports. A model id the file lists that `/v1/models` does not report is refused
 with 404 `model_not_found`, so an entry the server cannot serve is safe to
 leave selected but cannot run.
 
-Inkling 2 Mini runs straight from its GGUF and is not part of `--models-dir`, so
-serve it on its own; its entry declares the 16,384-token window the GGUF route is
-capped at:
+Inkling 2 Mini runs straight from its GGUF and is not part of `--models-dir`: put
+the file in its own folder under `models/` (`hf download unsloth/Inkling-2-Mini-GGUF
+Inkling-2-Mini-UD-Q4_K_XL.gguf --local-dir models/inkling-2-mini-gguf`) and serve
+that folder on its own. Like every entry it declares a 256K window; the server
+allocates what the GPU can hold beside the weights and logs it (32 KB of KV cache
+a position: the 9.1 GB Q2 file gets the full 256K on a 24 GB Mac, the 17.6 GB Q4
+file about 26K, which is less than OpenCode's ~27K-token first request):
 
 ```bash
-.build/release/TinyTitanServer --model /path/to/Inkling-2-Mini-UD-Q4_K_XL.gguf
+.build/release/TinyTitanServer --model models/inkling-2-mini-gguf
 opencode -m tinytitan/inkling-2-mini
 ```
 
