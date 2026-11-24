@@ -53,7 +53,10 @@ else. The CLI and the server use the same table for this GPU path.
 
 **The dense CPU engine is part of the product too.** `CPUEngine` in the
 `TinyTitanCPUEngine` target (also in the `TinyTitanLib` product) publishes the
-same `Session` over the `CPUModelBackend` the server serves.
+same `Session` over the `CPUModelBackend` the server serves. It runs only on
+the per-width dense variant engines: the install's hidden size picks the model
+and its width the quant twin, and a size or width no variant ships is refused
+by name rather than served by the 6.x engine (since `d15f336e`).
 `EngineFactories.routingCPUFactory(directoryURL:)` picks the per-width dense
 variant, and the CLI selects it with `--engine cpu`; `--engine gpu` (or no flag)
 keeps the GPU routing. The server keeps its own `--engine cpu` /
