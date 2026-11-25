@@ -9,30 +9,15 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased
+## 7.4 — Engine plugins (TPP/1.1), Inkling 2 Mini full support, and Engine 7 phase 2
 
-- **Inkling 2 Mini converts to `.ssdai` from either source.** `TinyTitanRepack
-  --input-gguf` installs the Unsloth Q4_K_XL GGUF, and `--input-snapshot`
-  installs the original NVFP4 checkpoint. Both keep every tensor in its source
-  encoding: routed experts 4-bit (8-bit in the last four layers), everything
-  else at its original 8/16/32 bits. Both installs are verified byte for byte
-  against their sources. `--model inkling2-gguf-q4` and `--model
-  inkling2-nvfp4` stream either one from Hugging Face, converting as it
-  downloads with no source file staged. Nothing serves these installs yet;
-  the engine variants that will are the next step (TT-121).
-- **Every served model supports the whole API but vision.** This is now a
-  project rule, checked by `tools/api-feature-check.py`: plain and streamed
-  chat, tool calls (plain and streamed), the tool-result turn, stop strings,
-  strict JSON schemas, thinking, and the Anthropic Messages and Responses
-  surfaces with tools.
-- **Inkling-2-Mini GGUF server route: tool calls, stop strings, JSON schemas
-  and thinking.** The prompt now follows the model's own chat template, so
-  the model can think, answer or call a tool; 10/10 on the Q4 file.
-- **The dense CPU engine (`--cpu`) returns tool calls.** It rendered no tool
-  template before, so a model on `--cpu` never saw the tools it was offered.
-- **Fixed: dense Qwen 3.5 4-bit on the GPU repeated itself.** These installs
-  keep the attention keys and values at 8 bits, and the GPU decoder read them
-  as 4-bit, so the model could not see what it had just written — asked to
+[Release v7.4](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.4)
+
+- **TinyTitan Plugin Protocol v1.1 (`TPP/1.1`).** Every model installed on disk now runs through its own standalone compiled-in plugin (`Ornith35B4BitPlugin`, `DenseQwen35Plugin`, `Inkling2GGUFQ4Plugin`, `Inkling2NVFP4Plugin`, plus `TemplatePlugin` and an out-of-tree example). Plugins declare their parameter support (`PluginParameterGate` refuses explicit unsupported flags by name and announces default substitutions), reasoning levels, and `ChatDialect` (`ChatMLDialect`, `K2Dialect`, `InklingDialect`). `TinyTitanCLI plugin-check` validates plugins and installs against the conformance contract.
+- **Inkling 2 Mini graduates from preview to full `.ssdai` plugins.** Both the original Hugging Face checkpoint (`inkling2mini`, NVFP4/MXFP8) and Unsloth's quant (`inkling-q4-k-xl-unsloth`, UD-Q4_K_XL) convert while downloading with zero source staging, ship golden baselines, pass `api-feature-check.py` 10/10, support `--max-concurrent-sequences` multi-slot batching, default to a 32K context under `--ram-budget` (preserving expert slots), and retire the legacy side routes. Word-wide CPU repack + E4M3 lookup tables cut NVFP4 repack off the critical path; an opt-in DSpark MTP speculative decode path (`TINYTITAN_INKLING_MTP=on`, default OFF) is verified byte-for-byte identical.
+- **Ornith 1.5 35B-A3B 4-bit re-qualified at the 160-slot default.** Registry qualification updated from the old 32-slot `11.55 tok/s` to **15.69 tok/s** median (`14.31 / 15.69 / 15.80`) with byte-identical golden output.
+- **Engine 7 phase 2.** External 6.x `import TinyTitan` sites dropped from 78 to 23; `TinyTitanVariants`, `TinyTitanCPUEngine`, `TinyTitanValidationSupport`, and the `TinyTitanServer` entry point no longer import `TinyTitan`.
+- **Dense CPU (`--cpu`) tool calls & dense 4-bit GPU KV fix.** The dense CPU engine now renders tool templates and returns tool calls, and the dense 4-bit GPU decoder reads 8-bit K/V weights accurately.
   count, it answered `1, 2, 2, 3, 3, 7…`. The 2B, 4B and 9B 4-bit now answer as
   the CPU engine does. The 8-bit installs and the MoE models were not affected.
 - **OpenCode lists Inkling 2 Mini.** `plugins/opencode-tinytitan/opencode.json`
