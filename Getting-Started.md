@@ -202,6 +202,11 @@ width later reuses it instead of downloading again. (The Ornith 1.5 122B is
 the exception: its two widths are separate fetches by design — no 24 GB Mac
 can hold both snapshots staged at once.)
 
+**An interrupted install resumes when you re-run it.** There is no flag to add:
+the installer adopts the output shards a previous run finished and keeps the
+checkpoint shards still in its work directory, so a completed shard is not
+downloaded again and a partial one continues from its last byte.
+
 A download and its conversion each report a percentage while they run — one
 line, rewritten in place on a terminal, and one line per 10% in a log or a
 pipe (`TINYTITAN_NO_PROGRESS=1` turns it off):

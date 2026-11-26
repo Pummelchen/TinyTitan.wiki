@@ -5,6 +5,10 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## Installer resume for Qwen3.8-Flash-Next fixed (2026-11-26)
+
+`tools/prepare_qwen38.py` unlinked each checkpoint shard as soon as it converted, before the output block flushed (4 GiB), so a kill early in the conversion left no adoptable output and the resume fetched the whole 360 GB again — reported as "started at 0%". `2be28436` keeps each source until every tensor converted from it has reached a finished output shard, returns a complete source from disk without a request, removes stale sources whose output a previous run adopted, and prints what it is resuming. Verified by `KilledProcessTests.test_a_kill_before_the_first_flush_keeps_its_sources` (fails on the old code) plus the full 107-test converter suite. The same "unlink before flush" pattern in `tools/prepare_agentworld.py` is tracked as TT-136.
+
 ## Release v7.4.1 closed Done (2026-11-25): prompt-cache `ENOENT` eviction fix, chaos tests, and self-hosted badges
 
 Fixed GitHub issue #35 (`aa80de78`, `cfb0b2a9`): `ServerPromptStateStore.releaseDiskRecord` and `PromptCheckpointStore+Maintenance` treated `NSFileNoSuchFileError` / `ENOENT` (from external deletion or concurrent `Task.detached` unlink) as an eviction refusal, wedging `diskLRU` and leaking `disk_bytes` past `--prompt-cache-disk-mib`. Added `PromptCacheChaosTests` (8-worker concurrent stress + `ENOENT` + corruption + `UF_IMMUTABLE` recovery) and `PluginRegistryConformanceTests`, replaced external Shields.io README badges with self-hosted `.github/badges/*.svg`, and published `v7.4.1` (CI green).

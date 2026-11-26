@@ -116,7 +116,14 @@ lists every key with its source and disk size; [Installation and
 Configuration](Installation-and-Configuration) covers staging, disk checks and
 the environment variables that move them.
 
-An interrupted download continues where it stopped:
+An interrupted download continues where it stopped. The catalogue installer
+resumes automatically when you re-run it:
+
+```bash
+tools/install_models.sh ornith15-8bit    # same command again
+```
+
+`TinyTitanRepack`'s direct-download path takes the flag explicitly:
 
 ```bash
 swift run -c release TinyTitanRepack \

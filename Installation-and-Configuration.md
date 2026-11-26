@@ -131,8 +131,14 @@ until the *other* width of that model is installed.
 **Disk checks come first.** A download is refused before it starts when either
 volume cannot hold it, naming both numbers and both ways out (free space, or
 `TINYTITAN_WORK_DIR` on another volume). `TINYTITAN_SKIP_DISK_CHECK=1` starts
-anyway. A resumed conversion does not need the room again. An interrupted
-download continues with `--resume`:
+anyway. A resumed conversion does not need the room again.
+
+The catalogue installer resumes by itself: re-running
+`tools/install_models.sh <key>` after an interruption adopts any output shard a
+previous run finished and keeps the checkpoint shards still in
+`$TINYTITAN_WORK_DIR`, so a completed shard is not downloaded again and a
+partial one continues from its last byte. Only `TinyTitanRepack`'s own
+direct-download path takes an explicit flag:
 
 ```bash
 swift run -c release TinyTitanRepack \
