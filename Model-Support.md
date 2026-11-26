@@ -26,8 +26,8 @@ and quantization, qualified against a golden) or the **retained 6.x path**.
 | K2-Horizon-MoVA 36B-A4B | 4, 8 | ✅ (6.2+) | ✅ | Probe backend (`K2ProbeBackend`) | 6.2 |
 | NVIDIA Nemotron 3.5 Bolt 74B-A9B (CLI only) | 4, 8 | ✅ (6.2+) | ✅ | Its own CLI path (`NemotronModel`) | 6.2 |
 | Laguna-S-2.1 118B-A8B (decode probe; not served) | 4, 8 | ✅ (6.2+) | ✅ | Decode probe in `TinyTitanBench` | 6.2 |
-| Inkling 2 Mini 26B-A5B, Unsloth GGUF (preview) | UD-Q2_K_XL, UD-Q4_K_XL | — | ✅ (7.3) | Native GGUF decoder, CLI and server | 7.3 |
-| Inkling 2 Mini, original NVFP4/MXFP8 checkpoint (experimental) | as shipped | — | ✅ (7.3) | CLI and server, text only | 7.3 |
+| Inkling 2 Mini 26B-A5B, Unsloth (`inkling-q4-k-xl-unsloth`) | UD-Q4_K_XL (`.ssdai`) | — | ✅ (7.4) | 7.4 plugin `Inkling2GGUFQ4Plugin` (`--kv-bits 4|8|16`, multi-slot) | 7.3 |
+| Inkling 2 Mini 26B-A5B, Original (`inkling2mini`) | NVFP4/MXFP8 (`.ssdai`) | — | ✅ (7.4) | 7.4 plugin `Inkling2NVFP4Plugin` (`--kv-bits 4|8|16`, multi-slot, opt-in MTP) | 7.3 |
 
 ✅ runs in that line · — not available in that line · **Since** is the first
 release that ran the model.
