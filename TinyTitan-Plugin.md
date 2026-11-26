@@ -37,11 +37,11 @@ plugin with its own context, which a bundle cannot wrap, so the route's own
 
 ## Install
 
-The bundle supports **DSH 0.2.2-rc.5** exactly. Install that harness first if it is
+The bundle supports **DSH 0.2.3-alpha.2** exactly. Install that harness first if it is
 not already present:
 
 ```bash
-npm install -g @deepseek-ai/dsh@0.2.2-rc.5
+npm install -g @deepseek-ai/dsh@0.2.3-alpha.2
 dsh --version
 ```
 
@@ -77,9 +77,8 @@ things to know after the move to DSH 0.2.0:
 
 ## Supported harness version
 
-This bundle supports **exactly one DeepSeek Harness release: `0.2.2-rc.5`** — not
-older, not newer, and not a build from `main`. It is the release npm publishes as
-`latest` and `next` (`0.2.2-rc.5`), and the pin is still exact: the plugin writes
+This bundle supports **exactly one DeepSeek Harness release: `0.2.3-alpha.2`** — not
+older, not newer, and not a build from `main`. It is the current pre-release on npm (`next`; `latest` remains the 0.2.2 line), and the pin is still exact: the plugin writes
 a route and an agent preset into your harness home, so it runs only on the
 release it was written and tested against.
 

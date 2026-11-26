@@ -9,6 +9,10 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased — DSH plugin on 0.2.3-alpha.2
+
+- **DeepSeek Harness 0.2.3-alpha.2.** `plugins/dsh-tinytitan` pins the new release (bundle version, the three DSH peers and `SUPPORTED_DSH_VERSION`) and requires its Node line (`^24.22.3 || >=26.13.1`). The release replaced `cordis-plugin-include`'s `entryListSchema` export with `parseEntryYaml`; the preset generator now uses it, so the shipped standard composition's `!!js` rows still parse. Verified on Node 24.22.3: 178/178 plugin tests, `test_dsh_route` 24 OK, eslint/prettier clean; the real 0.2.3 standard preset parses (24 rows, the new `tool-cordis` row kept).
+
 ## 7.4.1 — Fix prompt-cache disk eviction wedge on missing entries (#35)
 
 [Release v7.4.1](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.4.1)

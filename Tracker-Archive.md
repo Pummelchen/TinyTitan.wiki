@@ -5,6 +5,10 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## DSH plugin updated to DeepSeek Harness 0.2.3-alpha.2 (2026-11-26)
+
+`plugins/dsh-tinytitan` moved from 0.2.2-rc.5 to 0.2.3-alpha.2 in all three pinned places (bundle version, the three DSH peer dependencies, `SUPPORTED_DSH_VERSION`) and moved `engines.node` to the release's line (`^24.22.3 || >=26.13.1`). The release replaced `cordis-plugin-include`'s `entryListSchema` export with `parseEntryYaml`; importing the old name left the schema undefined and rejected every `!!js` row, so the preset generator now calls `parseEntryYaml` and the test pins the `{ __jsExpr }` shape. The 0.2.3 standard preset adds `tool-cordis`; the real shipped file parses to 24 rows and the builder keeps it. Verified on Node 24.22.3: `npm ci`, 178/178 plugin tests, `test_dsh_route` 24 OK, eslint/prettier clean. *(Created/Updated: 2026-11-26, Links: [commit](https://github.com/Pummelchen/TinyTitan/commit/1935bc4a))*
+
 ## Installer resume for Qwen3.8-Flash-Next fixed (2026-11-26)
 
 `tools/prepare_qwen38.py` unlinked each checkpoint shard as soon as it converted, before the output block flushed (4 GiB), so a kill early in the conversion left no adoptable output and the resume fetched the whole 360 GB again — reported as "started at 0%". `2be28436` keeps each source until every tensor converted from it has reached a finished output shard, returns a complete source from disk without a request, removes stale sources whose output a previous run adopted, and prints what it is resuming. Verified by `KilledProcessTests.test_a_kill_before_the_first_flush_keeps_its_sources` (fails on the old code) plus the full 107-test converter suite. The same "unlink before flush" pattern in `tools/prepare_agentworld.py` is tracked as TT-136.
