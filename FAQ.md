@@ -4,7 +4,7 @@
 
 *Last verified: 2026-10-01 — the renamed flag re-run: `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` (Verified 7 files; the legacy `GTURBO` manifest is accepted, and the runtime loaded the same install). Everything else below: 2026-09-28 — the model-process check (`pgrep -fl 'TinyTitanServer|TinyTitanCLI|…'`) and the moved-model receipt recipe, run as `swift run -c release TinyTitanRepack --verify-install --input-ssdai models/qwen3.5_4B_4Bit` ("Verified 7 files"). The other answers that need a specific model install were not re-run in this pass.*
 
-*Current as of 2026-11-20: the CPU/GPU answer was exercised live with `TinyTitanCLI --engine cpu` on the 4B; the receipt recipes above were not re-run.*
+*Current as of 2026-11-26 (`v7.4.1`): Inkling 2 Mini runs via `.ssdai` plugins with `--kv-bits 4|8|16`; the CPU/GPU answer was exercised live with `TinyTitanCLI --engine cpu` on the 4B.*
 
 ## Which model should I install?
 

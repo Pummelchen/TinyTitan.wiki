@@ -2,7 +2,7 @@
 
 # Benchmarking Guide
 
-*Last verified: 2026-09-28 — the build step and the machine-record block (`git rev-parse HEAD`, `git status --short`, `sw_vers`, `swift --version`, `system_profiler SPHardwareDataType`), which reported macOS 27.0, Swift 6.4, Apple M3, 8 cores, 24 GB. The benchmark runs themselves were not executed in this pass: they need a 35B install and tens of minutes.*
+*Last verified: 2026-11-26 (`v7.4.1`) — commands and flags reviewed against current `TinyTitanCLI` / `coder_cli_benchmark.py`; original machine-record pass was 2026-09-28 on macOS 27.0, Swift 6.4, Apple M3, 8 cores, 24 GB.*
 
 Use this guide for a small, reproducible TinyTitan measurement. Do not compare a
 result with another row unless the model, prompt, generated tokens, settings,

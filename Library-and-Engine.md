@@ -22,7 +22,7 @@ loading, prompt rendering and sampling.
 library:
 
 ```swift
-.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.0.0")
+.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.4.1")
 ```
 
 ```swift
@@ -44,12 +44,15 @@ let summary = try await session.respond(
 print(summary.stopReason, summary.completionTokens)
 ```
 
-**The factory surface is part of the product.** `TinyTitanVariants` is the 7.0
-engine-factory target that the `TinyTitanLib` product carries beside the
-facade. `EngineFactories.routingFactory(directoryURL:)` reads the install's
-manifest and returns the 7.0 GPU variant where one ships — Ornith 1.5 35B-A3B
-4-bit, and the dense Qwen 3.5 2B/4B/9B — and the 6.x engine for everything
-else. The CLI and the server use the same table for this GPU path.
+**The factory and plugin surface is part of the product.** `TinyTitanVariants`
+is the 7.x engine-factory target that the `TinyTitanLib` product carries beside
+the facade, alongside `TinyTitanPluginAPI` and `TinyTitanCore` (for out-of-tree
+TPP/1.1 plugins; see `examples/plugin`).
+`EngineFactories.routingFactory(directoryURL:)` resolves the install through
+`PluginRegistry` and returns the standalone plugin where one ships — Inkling 2
+Mini (Q4 and NVFP4), Ornith 1.5 35B-A3B 4-bit, and the dense Qwen 3.5 2B/4B/9B —
+and the retained 6.x adapter for everything else. The CLI and the server use the
+same registry for this GPU path.
 
 **The dense CPU engine is part of the product too.** `CPUEngine` in the
 `TinyTitanCPUEngine` target (also in the `TinyTitanLib` product) publishes the

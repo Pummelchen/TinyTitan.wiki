@@ -26,16 +26,18 @@ server.
 > not included; native MTP drafts are optional and experimental.
 
 > [!NOTE]
-> **New in 7.0 — one engine per model.** The engine is organised as one
-> `EngineVariant` target per (model, quantization) under `sources/Engines/`,
-> over a generic `TinyTitanCore` that carries no model knowledge, with a single
-> registry (`registry/registry.json`) checked by `tinytitan catalog --check`.
-> The registry ships **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`) and the
-> dense Qwen 3.5 2B/4B/9B at 4- and 8-bit on both engines — the shared
-> `DenseGPU` on the GPU and one per-width `CPUEngine` variant on the CPU,
-> reached by the server, the CLI (`--engine cpu|gpu`) and the library. The dense
-> records were qualified on 2026-11-20; 7.2 is the first release to carry them. Every other listed model still
-> runs on the proven 6.x path. See the [Changelog](Changelog).
+> **New in 7.x (current: `v7.4.1`) — standalone TPP/1.1 engine plugins.** Each
+> migrated model ships as an isolated plugin target under `sources/Plugins/`
+> over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by
+> `tinytitan catalog --check` and `TinyTitanCLI plugin-check`. Shipped plugins
+> cover **Inkling 2 Mini** (`Inkling2GGUFQ4Plugin` and `Inkling2NVFP4Plugin`
+> over `.ssdai` with `--kv-bits 4|8|16` affine KV caches and multi-slot
+> concurrency), **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), and all
+> six **dense Qwen 3.5 2B/4B/9B** pairs (`DenseQwen35Plugin`, GPU and CPU).
+> Remaining catalogue models run through the retained 6.x adapter. The
+> interactive launcher (`tools/server_launcher.sh`) also supports Context
+> (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision (`8`/`4`/`16`)
+> selection. See the [Changelog](Changelog).
 
 ## Start here
 
@@ -58,10 +60,8 @@ each common task — serving the API, connecting a client, JSON output, memory,
 long context, the CPU engine, repairing a moved model — and says what you should
 see.
 
-*Last verified: 2026-09-28 by running these three commands on macOS 27.0 /
-Swift 6.4 / arm64. A `--client codex|zed|…` launch additionally rewrites that
-client's own provider config, so it was not run here. The 7.0 routing description
-below is current as of 2026-11-20.*
+*Last verified: 2026-11-26 (`v7.4.1` on macOS 27 / Swift 6.4 / arm64). The
+7.x plugin routing and launcher summary above are current as of `v7.4.1`.*
 
 Then, in this order:
 

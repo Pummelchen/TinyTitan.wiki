@@ -18,7 +18,7 @@ loop on [Home](Home), `tools/install_tinytitan.sh --help`,
 `TinyTitanServer --help`, `tools/dsh_route.sh` (print form), `memory_pressure -Q`,
 the `pgrep` process check, and the server workflow in [Cookbook](Cookbook).*
 
-*Current as of 2026-11-20: the 7.0 GPU/CPU routing and the library `CPUEngine` were exercised live; the fresh-clone checks above remain the 2026-11-14 pass.*
+*Current as of 2026-11-26 (`v7.4.1`): the one-command installer (`install_tinytitan.sh`) was verified end-to-end against `v7.4` with Inkling 2 Mini Q4; interactive context (`16K`–`2M`) and KV-precision (`8`/`4`/`16`) launcher prompts are active.*
 
 Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
 qualification cell in the current matrix, and the fastest correct
@@ -26,11 +26,11 @@ configuration used standard responses with Thinking off. Choose 4-bit when
 its lower storage use and higher raw decode speed matter more than that result.
 
 > [!NOTE]
-> **7.0's shipped variant is Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4Bit`),
-> parity-verified against 6.x. The dense Qwen 3.5 2B/4B/9B at 4 and 8 bits also
-> run on 7.0 engines — `DenseGPU`, or a per-width `CPUEngine` with
-> `--engine cpu` — from the server, CLI and library. The install guidance on
-> this page is unchanged; other families keep their 6.x path. See the
+> **7.x (`v7.4.1`) ships standalone TPP/1.1 engine plugins** for **Inkling 2
+> Mini** (`inkling-q4-k-xl-unsloth` and `inkling2mini` as `.ssdai` with
+> `--kv-bits 4|8|16`), **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`),
+> and all six **dense Qwen 3.5 2B/4B/9B** pairs (`DenseQwen35Plugin`, GPU or
+> `--engine cpu`). Other families keep their retained 6.x path. See the
 > [Changelog](Changelog).
 
 > [!TIP]
@@ -98,6 +98,8 @@ the only supported toolchain.
 | Qwen 3.5 2B / 4B / 9B | about 2.2–11.0 GB | 4-bit and 8-bit; GPU by default, CPU on request |
 | Qwen3.8-Flash-Next 4-bit | about 164 GB | Supported: the largest model, and the most disk |
 | Qwen3.8-Flash-Next 8-bit | about 220 GB | Supported, slower |
+| Inkling 2 Mini UD-Q4_K_XL (Unsloth) | about 17.6 GB | Supported (`.ssdai` plugin, `--kv-bits 4\|8\|16`, default 8-bit KV / 128K context) |
+| Inkling 2 Mini Original (NVFP4/MXFP8) | about 19.5 GB | Supported (`.ssdai` plugin, `--kv-bits 4\|8\|16`, opt-in MTP) |
 
 > [!NOTE]
 > **The `katcoder` install command was broken in 5.4–5.16** (issue #19). A

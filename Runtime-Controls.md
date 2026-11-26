@@ -90,11 +90,15 @@ machine, which is the one effect the flag still has.
 | 1M | 20.0 GiB | 10.63 GiB | 5.63 GiB |
 
 `--kv-bits` changes only the live attention cache; the installed weights keep
-their own 4-bit or 8-bit format. Use 4-bit KV when 1M has to fit on a 24 GB Mac.
-The dense GPU threshold keeps short-prompt output native even at the 1M default;
-a global YaRN run without the threshold would not. The CPU path is still native
-only. YaRN cannot be combined with
-MTP.
+their own 4-bit or 8-bit format. All TPP/1.1 plugins — including both Inkling 2
+Mini plugins (`v7.4+`, affine Metal KV kernels, default `8`) — honour
+`--kv-bits 4|8|16`. Use 4-bit KV when 1M has to fit on a 24 GB Mac.
+The interactive launcher (`tools/server_launcher.sh`) prompts for both **Context
+window** (`16K / 32K / 64K / 128K / 256K / 512K / 1M / 2M / Custom / Model
+default`, auto-enabling `--rope-scaling yarn` above 256K) and **KV-cache
+precision** (`8 / 4 / 16`). The dense GPU threshold keeps short-prompt output
+native even at the 1M default; a global YaRN run without the threshold would
+not. The CPU path is still native only. YaRN cannot be combined with MTP.
 
 ```bash
 # Native context

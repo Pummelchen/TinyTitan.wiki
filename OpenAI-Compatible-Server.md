@@ -220,10 +220,11 @@ wire_api = "responses"
 
 The repository ships a ready provider file,
 [`plugins/opencode-tinytitan/opencode.json`](https://github.com/Pummelchen/TinyTitan/blob/main/plugins/opencode-tinytitan/opencode.json):
-provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **all eighteen
+provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **all twenty
 models the installer supports** — every family and width, keyed by their
-`/v1/models` ids — plus **Inkling 2 Mini** (`inkling-2-mini`), with Ornith 1.5
-35B-A3B 4-bit as the default, tools on, a 262,144-token (256K) context and one
+`/v1/models` ids, including both `.ssdai` Inkling 2 Mini builds
+(`inkling-2-mini-gguf-q4` and `inkling-2-mini-nvfp4`) — with Ornith 1.5
+35B-A3B 4-bit as the default, tools on, a 262,144-token (256K) context (128K default for Inkling Q4) and one
 variant per thinking level the model renders: `off`, `low`, `medium`, `xhigh` for
 Qwen3.8; `off`, `low`, `medium`, `high`, `xhigh` for Inkling 2 Mini; `off`, `on`
 for the on/off families. Each variant sends `reasoning_effort`. OpenCode shows the
@@ -243,17 +244,15 @@ reports. A model id the file lists that `/v1/models` does not report is refused
 with 404 `model_not_found`, so an entry the server cannot serve is safe to
 leave selected but cannot run.
 
-Inkling 2 Mini runs straight from its GGUF and is not part of `--models-dir`: put
-the file in its own folder under `models/` (`hf download unsloth/Inkling-2-Mini-GGUF
-Inkling-2-Mini-UD-Q4_K_XL.gguf --local-dir models/inkling-2-mini-gguf`) and serve
-that folder on its own. Like every entry it declares a 256K window; the server
-allocates what the GPU can hold beside the weights and logs it (32 KB of KV cache
-a position: the 9.1 GB Q2 file gets the full 256K on a 24 GB Mac, the 17.6 GB Q4
-file about 26K, which is less than OpenCode's ~27K-token first request):
+Since `v7.4`, both Inkling 2 Mini builds (`inkling-q4-k-xl-unsloth` and
+`inkling2mini`) are standard `.ssdai` installs discovered by `--models-dir` and
+served by standalone TPP/1.1 plugins with SSD expert streaming, `--ram-budget`,
+multi-slot concurrency, and 8-bit/4-bit affine KV caches (default 8-bit KV, 14G
+RAM budget, 128K context for Q4):
 
 ```bash
-.build/release/TinyTitanServer --model models/inkling-2-mini-gguf
-opencode -m tinytitan/inkling-2-mini
+tools/install_models.sh inkling-q4-k-xl-unsloth
+tools/server_launcher.sh --model inkling-q4-k-xl-unsloth --client opencode
 ```
 
 ### DeepSeek Harness

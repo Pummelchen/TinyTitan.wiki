@@ -7,12 +7,12 @@ live, so a model that 6.x ran still runs in 7.x. The difference is the engine
 that serves it: either a **7.0 variant engine** (one `EngineVariant` per model
 and quantization, qualified against a golden) or the **retained 6.x path**.
 
-*Last verified: 2026-11-22 against `registry/registry.json`, the server's
-`ModelCatalog`, the CLI's model routes and the release Changelog, at 7.3.*
+*Last verified: 2026-11-26 against `registry/registry.json`, the server's
+`ModelCatalog`, the CLI's model routes and the release Changelog, at 7.4.1.*
 
 ## Overview
 
-| Model | Bits | 6.x (6.0–6.3) | 7.x (7.0–7.3) | Engine in 7.x | Since |
+| Model | Bits | 6.x (6.0–6.3) | 7.x (7.0–7.4) | Engine in 7.x | Since |
 | --- | --- | :---: | :---: | --- | --- |
 | Qwen 3.5 2B / 4B / 9B (dense) | 4, 8 | ✅ | ✅ | 7.0 variants: `DenseGPU` on the GPU and a per-width `CPUEngine` on the CPU (shipped in 7.2) | 5.2 |
 | Ornith 1.5 35B-A3B | 4 | ✅ | ✅ | 7.0 variant `Ornith35B4Bit` | 4.0 |
