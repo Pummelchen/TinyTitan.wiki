@@ -78,7 +78,7 @@ things to know after the move to DSH 0.2.0:
 ## Supported harness version
 
 This bundle supports **exactly one DeepSeek Harness release: `0.2.3-alpha.2`** — not
-older, not newer, and not a build from `main`. It is the current pre-release on npm (`next`; `latest` remains the 0.2.2 line), and the pin is still exact: the plugin writes
+older, not newer, and not a build from `main`. It is published under npm's `alpha` tag (`latest` and `next` still point at the 0.2.2 line), and the pin is still exact: the plugin writes
 a route and an agent preset into your harness home, so it runs only on the
 release it was written and tested against.
 
