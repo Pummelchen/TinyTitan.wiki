@@ -245,16 +245,6 @@ The subsystem runs inside the server process: there is no database to install
 and nothing to start. See `docs/agent-memory.md` in the repository for the tool
 list and the store format.
 
-### The browser chat window
-
-| Variable | Effect | Default |
-| --- | --- | --- |
-| `TINYTITAN_DSH_ROOT` | Private root for TinyTitan's own DeepSeek Harness | `~/.tinytitan/dsh` |
-| `TINYTITAN_DSH_PORT` | Its browser UI port | `7788` (next free if taken) |
-| `TINYTITAN_DSH_VERSION`, `TINYTITAN_DSH_NODE_VERSION`, `TINYTITAN_DSH_PNPM_VERSION` | The pinned harness, Node and pnpm versions | pinned in the script |
-| `TINYTITAN_DSH_DRY_RUN` | `1` prints what would happen and changes nothing | off |
-| `TINYTITAN_DSH_NO_OPEN` | `1` never opens a browser window | off |
-
 ### Diagnostics
 
 These change no result; they make the engine report what it did. They are the
@@ -281,16 +271,6 @@ that case — nothing else about the run changes.
 
 ## Other tools
 
-- **`tools/dsh_route.sh`** — print (or `--write`) the DeepSeek Harness route for
-  the local server, generated from the installs you actually have:
-  `tools/dsh_route.sh`, `--write`, `--models qwen38 4`, `--reasoning off`,
-  `--port`, `--context`, `--max-tokens`, `--provider`, `--from-server`,
-  `--settings`. Exits 2 when there is nothing it can describe.
-- **`tools/dsh_local.sh`** — TinyTitan's own isolated DeepSeek Harness, the
-  optional browser window: `ensure`, `web`, `smoke`, `port`, `status`, `paths`.
-  It keeps its own home, npm prefix, pnpm store and port, and never reads or
-  writes a DeepSeek Harness you run yourself. See [TinyTitan
-  Plugin](TinyTitan-Plugin).
 - **`TinyTitanRepack`** — the installer/converter behind the catalogue:
   `--model <key> --output <dir>` (with `--resume`, `--overwrite`),
   `--input-snapshot <dir> --model-id <id>`, `--discard-partial --output <dir>`,

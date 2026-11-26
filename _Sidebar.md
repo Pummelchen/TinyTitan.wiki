@@ -16,10 +16,6 @@
 - [Library and Engine](Library-and-Engine)
 - [FAQ](FAQ)
 
-**DeepSeek Harness**
-
-- [TinyTitan Plugin](TinyTitan-Plugin)
-
 **Reference**
 
 - [System Design](System-Design)

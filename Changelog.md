@@ -9,6 +9,10 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## Unreleased — DeepSeek Harness plugin retired
+
+- **DSH support retired (2026-11-26).** `plugins/dsh-tinytitan/`, `tools/dsh_route.sh` and their tests/CI/docs were removed; no Node package or DSH profile install remains. The OpenCode provider configuration and the loopback server are unchanged. See the tracker archive.
+
 ## Unreleased — DSH plugin on 0.2.3-alpha.2
 
 - **DeepSeek Harness 0.2.3-alpha.2.** `plugins/dsh-tinytitan` pins the new release (bundle version, the three DSH peers and `SUPPORTED_DSH_VERSION`) and requires its Node line (`^24.22.3 || >=26.13.1`). The release replaced `cordis-plugin-include`'s `entryListSchema` export with `parseEntryYaml`; the preset generator now uses it, so the shipped standard composition's `!!js` rows still parse. Verified on Node 24.22.3: 178/178 plugin tests, `test_dsh_route` 24 OK, eslint/prettier clean; the real 0.2.3 standard preset parses (24 rows, the new `tool-cordis` row kept).

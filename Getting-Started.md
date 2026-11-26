@@ -15,7 +15,7 @@ fetch 19.5–164 GB each and are an operator decision. Earlier verification:
 Qwen 3.5 4-bit install, "Verified 7 files") and, 2026-09-28, the three-command
 loop on [Home](Home), `tools/install_tinytitan.sh --help`,
 `tools/server_launcher.sh --client server --model qwen35-4b --bits 4 --port 8084`,
-`TinyTitanServer --help`, `tools/dsh_route.sh` (print form), `memory_pressure -Q`,
+`TinyTitanServer --help`, `memory_pressure -Q`,
 the `pgrep` process check, and the server workflow in [Cookbook](Cookbook).*
 
 *Current as of 2026-11-26 (`v7.4.1`): the one-command installer (`install_tinytitan.sh`) was verified end-to-end against `v7.4` with Inkling 2 Mini Q4; interactive context (`16K`–`2M`) and KV-precision (`8`/`4`/`16`) launcher prompts are active.*
@@ -306,9 +306,6 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 ## 5. Choose an interface
 
 - CLI and scripts: `.build/release/TinyTitanCLI --help`
-- A prompt box in the browser: `tools/server_launcher.sh --web`, which starts the
-  server and opens TinyTitan's own DeepSeek Harness on a local page already
-  pointed at the model
 - API and coding CLIs: `tools/server_launcher.sh`, which starts the server on
   its own or opens Codex, Claude Code, Qwen Code, OpenCode or Zed against it —
   see [Local Server](OpenAI-Compatible-Server)
@@ -317,17 +314,13 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 tools/server_launcher.sh                                   # asks everything
 tools/server_launcher.sh --client server --model ornith 4   # API only
 tools/server_launcher.sh --client codex  --model ornith 4   # API + client
-tools/server_launcher.sh --web --model ornith 4             # API + browser chat
 tools/server_launcher.sh --model katcoder 4 --install       # fetch it, then start
 ```
 
-The browser window is optional and set up by `tools/dsh_local.sh`, which installs
-a **pinned** DeepSeek Harness into `~/.tinytitan` and keeps it entirely separate
-from any DeepSeek Harness you already run: its own home, its own npm prefix, its
-own pnpm store, and port 7788 (the next free port if that one is taken) rather
-than the stock 3080. The installer offers it as `--web`, or you can run
-`tools/dsh_local.sh ensure` afterwards. `tools/dsh_local.sh status` reports what
-is installed and where.
+DeepSeek Harness support was retired on 2026-11-26; the bundled harness setup
+and its `--web` prompt box were removed. Use any OpenAI- or Anthropic-compatible
+client (Codex, Claude Code, Qwen Code, OpenCode, Zed) against the local server
+instead.
 
 Pick the model with `--model` and `--bits`: the keys are `ornith`, `qwen36`,
 `agentworld`, `katcoder`, `qwen38`, and `qwen35-2b`/`qwen35-4b`/`qwen35-9b`;

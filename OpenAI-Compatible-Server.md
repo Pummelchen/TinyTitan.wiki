@@ -255,24 +255,12 @@ tools/install_models.sh inkling-q4-k-xl-unsloth
 tools/server_launcher.sh --model inkling-q4-k-xl-unsloth --client opencode
 ```
 
-### DeepSeek Harness
+### DeepSeek Harness (retired)
 
-DeepSeek Harness reaches the server through its own `llm-pi-ai` provider route.
-**Do not hand-write that route** — generate it from the installs you have:
-
-```bash
-tools/dsh_route.sh                 # print the block
-tools/dsh_route.sh --write         # replace the llm-pi-ai section in ~/.dsh/settings.yaml
-tools/dsh_route.sh --models qwen38 --reasoning off --write
-```
-
-It reads the server's catalogue, so the picker follows `models/`: served ids,
-each template's thinking levels, and the three switches that are easy to get
-wrong by hand — `compat.thinkingFormat: chat-template`, an `authorization`
-header (pi-ai refuses a keyless route), and a raised `streamIdleTimeoutMs` (a
-cold local prefill outlives pi-ai's five-minute default). `plugins/dsh-tinytitan`
-does the same at harness boot and additionally mounts a compaction backend that
-does not think. See [TinyTitan Plugin](TinyTitan-Plugin).
+DeepSeek Harness support was retired on 2026-11-26: the `dsh-tinytitan` plugin
+and the `dsh_route.sh` writer were removed. Any OpenAI- or Anthropic-compatible
+client still reaches this server directly; the OpenCode provider config in
+`plugins/opencode-tinytitan/` is unaffected.
 
 ## Prompt reuse and residency
 
