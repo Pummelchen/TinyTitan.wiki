@@ -39,7 +39,7 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 | AUD-0062 | Reader thread count conversion still traps above Int32.max | **S3** `sources/TinyTitan/Infrastructure/Streaming/ParallelExpertReader.swift:103` (and its three copies). `Int32(threads)` traps above `Int32.max`; the C layer clamps to 1…16, so a clamping or checked conversion is the follow-up found by the 0060 fix. Next: checked/clamped conversion with a boundary test. | L4 native interop | In Progress | P3 | here | 2026-11-26 | 2026-11-26 | [0060 commit](https://github.com/Pummelchen/TinyTitan/commit/1e1de2a5) |
 
 | AUD-0064 | Unreadable nested projects directory is still skipped silently | **S3** `sources/TinyTitanMemory/MemoryProjectFile.swift`. The root listing failure is now reported (0063), but the recursive `FileManager.enumerator` skips an unreadable *nested* directory with no error and no diagnostic; the flat `<dir>/<workspace>.ndjson` layout makes the practical risk low. Next: either flatten the walk to one level (the documented layout) or collect nested walk failures; a fixture. | L3 data integrity | Open | P3 | here | 2026-11-26 | 2026-11-26 | [0063 commit](https://github.com/Pummelchen/TinyTitan/commit/a3cef106) |
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 23 (17 TT + 7 AUD; Open 5, In Progress 4, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 23 (17 TT + 6 AUD; Open 5, In Progress 4, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
