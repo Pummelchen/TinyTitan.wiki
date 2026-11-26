@@ -38,8 +38,7 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 
 | AUD-0064 | Unreadable nested projects directory is still skipped silently | **S3** `sources/TinyTitanMemory/MemoryProjectFile.swift`. The root listing failure is now reported (0063), but the recursive `FileManager.enumerator` skips an unreadable *nested* directory with no error and no diagnostic; the flat `<dir>/<workspace>.ndjson` layout makes the practical risk low. Next: either flatten the walk to one level (the documented layout) or collect nested walk failures; a fixture. | L3 data integrity | Open | P3 | here | 2026-11-26 | 2026-11-26 | [0063 commit](https://github.com/Pummelchen/TinyTitan/commit/a3cef106) |
-| TT-141 | NgramTable.finish compares padded rows with the unpadded sum | **Open 2026-11-26:** TT-140 found `NgramTable.finish()` checks `rows == expected_rows`, where `expected_rows` is the *padded* row count (`make_ngram_vocab_size_divisible_by`), while `add()` counts `sum(ngram_heads_vocab_sizes)`; a real checkpoint whose padded count exceeds the sum would fail every build at finish. The synthetic fixtures use a divisor of 1, so they cannot expose it. Next: decide whether `finish` should compare the unpadded sum (and validate the padding separately) or pad the table to `expected_rows`; add a synthetic padded>sum fixture; confirm against a real install when one exists. | A latent refusal at the end of a 360 GB conversion. | Open | P2 | here | 2026-11-26 | 2026-11-26 | [TT-140](Project-Tracker) |
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 23 (18 TT + 5 AUD; Open 6, In Progress 3, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 22 (17 TT + 5 AUD; Open 5, In Progress 3, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -68,7 +67,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 6, In Progress 3, Blocked 14 | the table above |
+| Active work | Open 5, In Progress 3, Blocked 14 | the table above |
 
 ## Archive
 
