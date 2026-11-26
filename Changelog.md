@@ -9,6 +9,12 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.4.1 — Fix prompt-cache disk eviction wedge on missing entries (#35)
+
+[Release v7.4.1](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.4.1)
+
+- **Prompt-cache disk eviction fix (#35).** `ServerPromptStateStore` and `PromptCheckpointStore` now treat `NSFileNoSuchFileError` / `ENOENT` during disk eviction or cleanup as already removed, releasing the ledger entry instead of wedging LRU eviction and logging `TinyTitan prompt_cache disk_write_failed` on every subsequent turn. Real permission or I/O refusals still keep their byte charge.
+
 ## 7.4 — Engine plugins (TPP/1.1), Inkling 2 Mini full support, and Engine 7 phase 2
 
 [Release v7.4](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.4)
