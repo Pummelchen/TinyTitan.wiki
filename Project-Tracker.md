@@ -2,7 +2,7 @@
 
 # Project Tracker
 
-> **Audit IDs.** `AUD-####` rows are the 2026-11-26 repository audit, moved here from the retired `AUDIT/ledger.json`; their evidence is in the audit branch history at `2260f1d9`. Closed audit rows are in the [Tracker Archive](Tracker-Archive).
+> **Audit IDs.** `AUD-####` rows are the 2026-11-26 repository audit, moved here from the retired `AUDIT/ledger.json`; their evidence is in the audit branch history at `2260f1d9`. Closed audit work is in git history only; this tracker lists open work.
 
 Open work only: a concrete problem with a reproduction, or an unresolved
 decision. Status vocabulary is exactly **Open | In Progress | Blocked | Done |
