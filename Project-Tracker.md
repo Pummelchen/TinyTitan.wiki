@@ -39,7 +39,9 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | AUD-0061 | MemoryProjectFile.discover hides an unreadable project | **S2** `sources/TinyTitanMemory/MemoryProjectFile.swift:51-53`. `discover` uses `try? load` and drops a file that cannot be opened, so a project that is present but unreadable is invisible instead of shown broken; found during 0052 while making every fact-presenting read report damage. Next: collect the per-file failure reasons and surface a diagnostic (list/broken state) without changing the clean-file output; a failure-injection test. | L3 data integrity | In Progress | P2 | here | 2026-11-26 | 2026-11-26 | [0052 outcome](Tracker-Archive#audit-2026-11-26--closed-tasks-moved-from-auditledgerjson) |
 
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 24 (18 TT + 6 AUD; Open 5, In Progress 5, Blocked 12). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+| AUD-0062 | Reader thread count conversion still traps above Int32.max | **S3** `sources/TinyTitan/Infrastructure/Streaming/ParallelExpertReader.swift:103` (and its three copies). `Int32(threads)` traps above `Int32.max`; the C layer clamps to 1…16, so a clamping or checked conversion is the follow-up found by the 0060 fix. Next: checked/clamped conversion with a boundary test. | L4 native interop | Open | P3 | here | 2026-11-26 | 2026-11-26 | [0060 commit](https://github.com/Pummelchen/TinyTitan/commit/1e1de2a5) |
+
+Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 25 (18 TT + 7 AUD; Open 6, In Progress 5, Blocked 12). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -68,7 +70,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 5, In Progress 5, Blocked 12 | the table above |
+| Active work | Open 6, In Progress 5, Blocked 12 | the table above |
 
 ## Archive
 
