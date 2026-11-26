@@ -39,7 +39,9 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 | AUD-0062 | Reader thread count conversion still traps above Int32.max | **S3** `sources/TinyTitan/Infrastructure/Streaming/ParallelExpertReader.swift:103` (and its three copies). `Int32(threads)` traps above `Int32.max`; the C layer clamps to 1…16, so a clamping or checked conversion is the follow-up found by the 0060 fix. Next: checked/clamped conversion with a boundary test. | L4 native interop | In Progress | P3 | here | 2026-11-26 | 2026-11-26 | [0060 commit](https://github.com/Pummelchen/TinyTitan/commit/1e1de2a5) |
 
 | AUD-0064 | Unreadable nested projects directory is still skipped silently | **S3** `sources/TinyTitanMemory/MemoryProjectFile.swift`. The root listing failure is now reported (0063), but the recursive `FileManager.enumerator` skips an unreadable *nested* directory with no error and no diagnostic; the flat `<dir>/<workspace>.ndjson` layout makes the practical risk low. Next: either flatten the walk to one level (the documented layout) or collect nested walk failures; a fixture. | L3 data integrity | Open | P3 | here | 2026-11-26 | 2026-11-26 | [0063 commit](https://github.com/Pummelchen/TinyTitan/commit/a3cef106) |
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 23 (17 TT + 6 AUD; Open 5, In Progress 4, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+| TT-139 | PassCost silently substitutes a three-line prompt | **Open 2026-11-26:** `sources/Engines/Legacy6xRuntime/.../PassCostCommands.swift:118` reads `StreamingMTP.swift` and falls back to a three-line function on any read failure, so gate 2 can be timed on the wrong prompt and reported as a measurement. Fix: read the prompt from the moved runtime path, fail loudly if it cannot be read, and add a test. | A benchmark gate can silently measure the wrong input. | Open | P2 | here | 2026-11-26 | 2026-11-26 | [TT-134](Project-Tracker) |
+| TT-140 | Qwen3.8 n-gram table is outside the durable-source accounting | **Open 2026-11-26:** TT-138 found that `prepare_qwen38.py` releases weights sources at the writer offset but the 102 GB `ngram_table.bin` is written to a separate `.partial`; a kill between the weight flush and `ngram.finish()` re-fetches the n-gram shards. Fix: track the table offset/seed and only release n-gram sources once the table has durably consumed them (or document the reuse path); a kill-during-table test. | A late kill can re-fetch the largest single artifact; `--reuse-ngram-table` avoids it only when a table exists. | Open | P2 | here | 2026-11-26 | 2026-11-26 | [TT-138](Project-Tracker) |
+Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 25 (19 TT + 6 AUD; Open 7, In Progress 4, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -68,7 +70,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 5, In Progress 4, Blocked 14 | the table above |
+| Active work | Open 7, In Progress 4, Blocked 14 | the table above |
 
 ## Archive
 
