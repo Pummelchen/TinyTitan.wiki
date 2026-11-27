@@ -35,8 +35,7 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 
 
-| AUD-0064 | Unreadable nested projects directory is still skipped silently | **CLOSED 2026-11-27 (`f49e1b3d`):** the scan descends with `contentsOfDirectory` over an explicit worklist instead of `FileManager.enumerator`, so every directory it cannot enter is reported; `MemoryProjectDiscovery.unlistableDirectories` carries them (distinct from the root `listingFailure` and the per-file `broken`), `isEmpty` is false while any remain, and `tinytitan-memory projects` / `list` fail with the path and reason. Kept: a `.ndjson`-named directory or FIFO is still `broken` (0061), and a readable subdirectory is still searched. RED: with the old silent skip restored, the three new tests fail (tool exits 0); with the fix, 52 memory tests pass. **S3** `sources/TinyTitanMemory/MemoryProjectFile.swift`. The root listing failure is now reported (0063), but the recursive `FileManager.enumerator` skips an unreadable *nested* directory with no error and no diagnostic; the flat `<dir>/<workspace>.ndjson` layout makes the practical risk low. Next: either flatten the walk to one level (the documented layout) or collect nested walk failures; a fixture.| L3 data integrity | Done | P3 | here | 2026-11-26 | 2026-11-27 | [0063 commit](https://github.com/Pummelchen/TinyTitan/commit/a3cef106) |
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 20 (17 TT + 3 AUD; Open 5, In Progress 1, Blocked 14). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 19 (17 TT + 2 AUD; Open 4, In Progress 0, Blocked 15). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -65,7 +64,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 5, In Progress 1, Blocked 14 | the table above |
+| Active work | Open 4, In Progress 0, Blocked 15 | the table above |
 
 ## Archive
 
