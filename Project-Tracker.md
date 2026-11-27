@@ -9,9 +9,10 @@ decision. Status vocabulary is exactly **Open | In Progress | Blocked | Done |
 Won't Do**; IDs are stable and never reused. Closed rows leave the active table
 and are archived on the [Tracker Archive](Tracker-Archive) page.
 
-> **Withdrawn scope (owner decisions, 2026-11-27).** MTP drafting is out: it does
-> not work over SSD-streamed experts, so a verify pass costs more than it saves
-> (`docs/qwen38-mtp-and-overlap-verdict.md`). K2-Horizon is out of the shipped
+> **Withdrawn scope (owner decisions, 2026-11-27).** MTP drafting is out of the
+> shipped paths: it does not work over SSD-streamed experts, so a verify pass
+> costs more than it saves (`docs/qwen38-mtp-and-overlap-verdict.md`). **Its code
+> stays** — kept, tested and unused, not unused-code scope. K2-Horizon is out of the shipped
 > matrix: install-only with a probe path, no serving graph; it returns **only if
 > a user asks for it on GitHub**, not from the plan (`docs/plan-k2-horizon.md`).
 
