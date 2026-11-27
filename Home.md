@@ -41,7 +41,9 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > concurrency, and the launcher (`tools/server_launcher.sh`) also offers Context
 > (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision selection.
 > The one planned addition outside the set is **Qwen 4 Flash**, run once it
-> ships — no date is promised. See the [Changelog](Changelog).
+> ships — no date is promised. Beyond that, future resources go into
+> **TinyTitan Datacenter** and the main project **XAIOS**. See the
+> [Changelog](Changelog).
 
 ## Start here
 
