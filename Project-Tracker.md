@@ -53,7 +53,7 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 
 
-Last verified: 2026-11-26 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 2 (1 TT + 1 AUD; Open 1, In Progress 1, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-28 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 2 (1 TT + 1 AUD; Open 1, In Progress 1, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -82,7 +82,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 2, In Progress 0, Blocked 0 | the table above |
+| Active work | Open 1, In Progress 1, Blocked 0 | the table above |
 
 ## Archive
 
