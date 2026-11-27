@@ -5,39 +5,43 @@
 
 # TinyTitan Wiki
 
-TinyTitan runs a **wide range of open-weight LLMs** — mixture-of-experts and
-dense — locally on Apple Silicon using native Swift, Metal, and SSD-streamed
-mixture-of-experts weights.
-It is built for every M-series Mac. With RAM to spare it keeps more of the
-model resident and runs as a fast local engine, made to match or beat the
-established Apple Silicon engines on the models it supports: head to head with
-llama.cpp's Metal build it measured **1.26–1.40× faster** on decode and prefill
-(Inkling 2 Mini, 24 GB M3). With less RAM, because the experts are streamed
-rather than resident, it still runs models far larger than the machine's memory.
-It provides a CLI, an installer/repacker, and a loopback OpenAI-compatible
-server.
+TinyTitan runs **Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs**
+locally on Apple Silicon, using native Swift, Metal, and SSD-streamed
+mixture-of-experts weights. The 35B model runs on a 24 GB Mac because its experts
+are streamed rather than resident; the Inklings run at a fast local engine's
+pace. It is built for every M-series Mac and provides a CLI, an
+installer/repacker, and a loopback OpenAI-compatible server.
+
+Head to head with llama.cpp's Metal build on the same files, the Inkling 2 Mini
+path measured **26–40% faster** in the final paired rounds — decode 1.27–1.39×,
+prefill 1.26–1.40× on a 24 GB M3. Those figures come from a long series of
+paired, parity-checked optimization runs for Apple Silicon: every change kept
+token identity before it was kept. The shipped default, Ornith 1.5 35B-A3B
+4-bit, decodes at **21.7 tok/s** on the same Mac. Every number is a measurement
+on one machine, not a ceiling — [Benchmarks](Benchmarks) has the protocol, and
+the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 
 > [!IMPORTANT]
-> TinyTitan supports a wide range of open-weight text models at 4-bit and 8-bit,
-> from small dense models to MoE models far larger than the Mac's RAM. The
-> [Model Support](Model-Support) page shows which release line runs each model; the
-> current speeds are the benchmark table in the
-> [README](https://github.com/Pummelchen/TinyTitan#benchmarks). Vision input is
-> not included; native MTP drafts are optional and experimental.
+> **Release 7.5 narrows the matrix to three installs: Ornith 1.5 35B-A3B
+> 4-bit and the two Inkling 2 Mini installs** (UD-Q4_K_XL, and the original
+> NVFP4/MXFP8 checkpoint). A family outside that set is not a supported route;
+> one returns only when someone asks for it. Vision input is not supported —
+> every other API surface is. 8-bit Ornith is not shipped. The
+> [Model Support](Model-Support) page tracks the release line, and the current
+> speeds are the benchmark table in the
+> [README](https://github.com/Pummelchen/TinyTitan#benchmarks).
 
 > [!NOTE]
-> **New in 7.x (current: `v7.4.1`) — standalone TPP/1.1 engine plugins.** Each
-> migrated model ships as an isolated plugin target under `sources/Plugins/`
-> over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by
-> `tinytitan catalog --check` and `TinyTitanCLI plugin-check`. Shipped plugins
-> cover **Inkling 2 Mini** (`Inkling2GGUFQ4Plugin` and `Inkling2NVFP4Plugin`
-> over `.ssdai` with `--kv-bits 4|8|16` affine KV caches and multi-slot
-> concurrency), **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), and all
-> six **dense Qwen 3.5 2B/4B/9B** pairs (`DenseQwen35Plugin`, GPU and CPU).
-> Remaining catalogue models run through the retained 6.x adapter. The
-> interactive launcher (`tools/server_launcher.sh`) also supports Context
-> (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision (`8`/`4`/`16`)
-> selection. See the [Changelog](Changelog).
+> **Planned for 7.5 — one engine plugin per model, and nothing else in the
+> shipped tree.** Each of the three installs is a standalone TPP/1.1 plugin
+> target under `sources/Plugins/` over `TinyTitanPluginAPI` and a generic
+> `TinyTitanCore`, checked by `tinytitan catalog --check` and
+> `TinyTitanCLI plugin-check`; an install no plugin claims is refused by name.
+> The Inklings serve `--kv-bits 4|8|16` affine KV caches and multi-slot
+> concurrency, and the launcher (`tools/server_launcher.sh`) also offers Context
+> (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision selection.
+> The one planned addition outside the set is **Qwen 4 Flash**, run once it
+> ships — no date is promised. See the [Changelog](Changelog).
 
 ## Start here
 
@@ -48,20 +52,21 @@ installs the engine and a model, and runs a first prompt.
 
 ```bash
 tools/install_models.sh                                     # what is installed
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "The capital of France is" --max-new 32 --temperature 0
-tools/server_launcher.sh --client server --model qwen35-4b --bits 4   # the API
+tools/server_launcher.sh --client server --model ornith15    # the API
 ```
 
 The model directory is whatever `tools/install_models.sh` reports as
 `installed`. Generated text goes to **stdout** and timing to **stderr**, so a
 pipeline sees only the answer. [Cookbook](Cookbook) has a copy-paste recipe for
 each common task — serving the API, connecting a client, JSON output, memory,
-long context, the CPU engine, repairing a moved model — and says what you should
+long context, repairing a moved model — and says what you should
 see.
 
-*Last verified: 2026-11-26 (`v7.4.1` on macOS 27 / Swift 6.4 / arm64). The
-7.x plugin routing and launcher summary above are current as of `v7.4.1`.*
+*Last verified: 2026-11-28 (`v7.4.1` on macOS 27 / Swift 6.4 / arm64). The 7.5
+matrix and routing above are the next release; the current published release is
+`v7.4.1`.*
 
 Then, in this order:
 
@@ -95,12 +100,10 @@ Then, in this order:
   known to be wrong on the other chips, and nothing has been run on them
 - macOS 26 or later. Building from source additionally needs **Xcode 27 with
   Swift 6.4** — the only supported toolchain
-- SSD space for the installation: roughly 19.5–20.0 GB (35B 4-bit), 36.9–41.0 GB
-  (35B 8-bit), about 164 GB for Qwen3.8-Flash-Next 4-bit, or about 220 GB for
-  its 8-bit build — each carries its own hashed n-gram table, 95.4 GiB
-  (102.4 GB) for the 125B
-- RAM is not the limit that model size is: the 125B model runs on 24 GiB
-  because only a bounded slice of its experts is resident
+- SSD space for the installation: about 19.5 GB (Ornith 1.5 35B-A3B 4-bit),
+  16.5 GB (Inkling 2 Mini UD-Q4_K_XL) or 18.2 GB (Inkling 2 Mini original)
+- RAM is not the limit that model size is: the 35B model runs on 24 GiB because
+  only a bounded slice of its experts is resident
 - One model process at a time
 
 The server binds only to `127.0.0.1` and has no authentication or TLS. Never
