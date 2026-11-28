@@ -28,6 +28,12 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 > slower on the ANE and Ornith fails the quality gate (`TT-099`) — and the runbook says
 > so. `AUD-0117` fixed the exporter's negative-history argument path.
 >
+> **Audit closed (2026-11-28).** `AUD-0007` closes: every area the coverage
+> matrix names is read, and its findings are closed with tests that fail on the old
+> code — the last was `AUD-0119` (`LogitMask.apply` floored only to `vocab`, leaving
+> padded rows sampleable). The matrix (`docs/audit-coverage-matrix.md`) is the record;
+> closed rows live in git history.
+>
 > **Supported models (owner decision, 2026-11-27).** The shipped matrix is
 > **Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs** (GGUF
 > UD-Q4_K_XL, Original NVFP4/MXFP8). Everything else leaves: the blocked rows
@@ -54,11 +60,10 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Title | Problem | Impact | Status | Priority | Owner | Created | Updated | Links |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| AUD-0007 | Complete L0–L7, facade and unused-code audit, remediation and convergence | The pass's findings (AUD-0065–0103) are closed with tests that fail on the old code, or recorded as not reproducible; its record is `docs/audit-coverage-matrix.md`. What is still unread is that document's residual: `Generation/*` beyond schema/grammar. Everything else is read: the Metal kernels, the `TinyTitanBench` harness arms, both `tools/` files, the JSON grammar/constraint, the tokenizer internals, the whole checkpoint store, `AnthropicBuilder` and the Anthropic request mapper. `release.sh`, `ci-green.sh`, `docs-facts.py`, `compact-release-notes` and `client_config_merge` have since been read in full and fixed. The latest fixes: AUD-0102 (the Ornith converter's finish is idempotent and its index atomic) and AUD-0103 (four install readers bound metadata at the descriptor), AUD-0104 (the notes compactor's `--width`/`--max-chars`/`--require` are validated) AUD-0105 (the client config merge refuses a zero/negative `--context` and an empty `--model`), AUD-0106 (the installer's disk guard now budgets on the snapshot's index, so a killed conversion is not approved for a 2 GB restart that then fetches ~90 GB), AUD-0107 (the standalone installer refuses an install root of `/`, `$HOME` or a relative path instead of `rm -rf`-ing it) AUD-0108 (the README inside the binary archive named the withdrawn 8-bit Ornith as the repacker default) and AUD-0109 (the CI gate accepted `--allow-red` with no reason when the flag was its last argument, and ignored a fifth) AUD-0110 (the docs gate counted a never-run suite as registered, so its summary said 2/2 while naming it) AUD-0111 (the internal-speeds record defaulted to the deleted dense Qwen 3.5 4B, so the release runbook's no-argument record measured a directory that no longer exists) AUD-0112 (a negative `TINYTITAN_BENCH_HEAD_CADENCE_MS` reached `Thread.sleep`, so the cadence arm trapped or measured the wrong control) AUD-0113 (the subset MoE bench arm also ran the production phase-1 kernel and charged its bytes) AUD-0114 (an unknown `head_*` benchmark name measured affine8 under the typo's label) AUD-0115 (a padded prefill query past its windowed key range trapped instead of returning a zero row) AUD-0116 (the GDN chain bench arm kept qwen36's 32 value heads while measuring the qwen38 48-head shape) AUD-0117 (a negative `--max-history` that is a multiple of the chunk passed the ANE exporter's only check and produced an empty variant list) and AUD-0118 (the Anthropic mapper checked a thinking budget against the context-clamped output cap, refusing Claude Code's ceiling-sized requests on a smaller server), 2026-11-27–28. | audit gate | Open | P1 | here | 2026-11-26 | 2026-11-28 | [evidence](https://github.com/Pummelchen/TinyTitan/blob/2260f1d9/AUDIT/evidence/0007.md), [matrix](../docs/audit-coverage-matrix.md) |
 
 
 
-Last verified: 2026-11-28 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 1 (0 TT + 1 AUD; Open 1, In Progress 0, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-28 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 0 (0 TT + 0 AUD; Open 0, In Progress 0, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26)
 
@@ -87,7 +92,7 @@ The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
 | 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 1, In Progress 0, Blocked 0 | the table above |
+| Active work | Open 0, In Progress 0, Blocked 0 | the table above |
 
 ## Archive
 
