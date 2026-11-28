@@ -9,13 +9,15 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## Unreleased — DeepSeek Harness plugin retired
+## 7.5 (LTS) — Standalone TPP/1.1 plugins, native 1M Inkling context, and audit closeout
 
-- **DSH support retired (2026-11-26).** `plugins/dsh-tinytitan/`, `tools/dsh_route.sh` and their tests/CI/docs were removed; no Node package or DSH profile install remains. The OpenCode provider configuration and the loopback server are unchanged. See the tracker archive.
+[Release v7.5](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.5)
 
-## Unreleased — DSH plugin on 0.2.3-alpha.2
-
-- **DeepSeek Harness 0.2.3-alpha.2.** `plugins/dsh-tinytitan` pins the new release (bundle version, the three DSH peers and `SUPPORTED_DSH_VERSION`) and requires its Node line (`^24.22.3 || >=26.13.1`). The release replaced `cordis-plugin-include`'s `entryListSchema` export with `parseEntryYaml`; the preset generator now uses it, so the shipped standard composition's `!!js` rows still parse. Verified on Node 24.22.3: 178/178 plugin tests, `test_dsh_route` 24 OK, eslint/prettier clean; the real 0.2.3 standard preset parses (24 rows, the new `tool-cordis` row kept).
+- **Long-Term Support (LTS) release.** Narrowed the shipped matrix to the three verified `.ssdai` plugins: **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), **Inkling 2 Mini UD-Q4_K_XL (Unsloth)** (`Inkling2GGUFQ4Plugin`), and **Inkling 2 Mini Original (NVFP4/MXFP8)** (`Inkling2NVFP4Plugin`). Retired the 6.x serving paths, dense Qwen 3.5 engines, K2-Horizon, Nemotron 3.5 Bolt, and DSH bundle (`TT-142`; `0` external `import TinyTitan` files remain).
+- **Native 1M context for Inkling 2 Mini.** `TinyTitanServer`, `TinyTitanCLI`, and `tools/server_launcher.sh` honour Inkling 2 Mini's native `1048576` context window with `--rope-scaling none` instead of forcing YaRN.
+- **Interactive launcher context & KV controls + canonical OpenCode IDs.** `tools/server_launcher.sh` prompts for Context window (`16K`–`2M`, Custom, or Model default) and KV-cache precision (`8`/`4`/`16`), and OpenCode uses canonical API IDs (`inkling-2-mini-gguf-q4`, `inkling-2-mini-nvfp4`).
+- **2026-11-26 repository audit closed (`AUD-0001`–`AUD-0119`).** All 119 findings resolved with regression tests.
+- **v7.5 LTS benchmarks (24 GB M3, `--ram-budget 14G`, 256 greedy tokens):** Ornith 4-bit **17.0 tok/s**, Inkling Q4 **12.9 tok/s**, Inkling NVFP4 **9.1 tok/s**.
 
 ## 7.4.1 — Fix prompt-cache disk eviction wedge on missing entries (#35)
 
