@@ -46,7 +46,7 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > request using the
 > [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
 > Beyond that, future resources go into
-> **[TinyTitan Datacenter](https://github.com/Pummelchen/TinyTitan-Datacenter)**
+> **[TinyTitan Datacenter](https://github.com/Pummelchen/TinyTitan_Datacenter)**
 > and the main project **[XAIOS](https://github.com/Pummelchen/XAIOS)**. See the
 > [Changelog](Changelog).
 
