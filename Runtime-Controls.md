@@ -25,17 +25,13 @@ see [Installation and Configuration](Installation-and-Configuration).
 | `--quiet` | CLI | off | Drop the timing footer from stderr |
 | `--concise` | CLI | off | Inject the shorter-answer system prompt |
 
-The sampling defaults are **per family**, and Qwen3.8-Flash-Next has two rows
-because its model card specifies different values inside and outside thinking
-mode. The row is chosen from the mode the request actually runs in, at both
-widths:
+The sampling defaults are **per family**. The shipped Ornith plugin publishes
+this row; the Inkling plugins carry no family row, so their generations sample
+with whatever the request states explicitly:
 
-| Family / mode | temperature | top-p | top-k | presence | repetition |
+| Family | temperature | top-p | top-k | presence | repetition |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Qwen3.8 — Thinking (default) | 1.0 | 0.95 | 20 | 0.0 | 1.0 |
-| Qwen3.8 — Instruct / non-thinking | 0.7 | 0.80 | 20 | 1.5 | 1.0 |
-| Qwen 3.5 and 3.6, Ornith 1.5, AgentWorld | 0.6 | 0.95 | 20 | 0.0 | 1.0 |
-| KAT-Coder-V2.5-Dev | 1.0 | 0.95 | 20 | 0.0 | 1.0 |
+| Ornith 1.5 35B-A3B | 0.6 | 0.95 | 20 | 0.0 | 1.0 |
 
 These are gap-fillers, not overrides: an explicit `--temperature` or a request
 field always wins. Min-p is not implemented: the runtime refuses a non-zero
@@ -43,15 +39,15 @@ value rather than sampling as if it were zero.
 
 ```bash
 # Greedy and repeatable
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "List four primes." --max-new 32 --temperature 0
 
 # Sampled but reproducible
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "List four primes." --max-new 32 --temperature 0.7 --seed 1234
 
 # Stop at a marker, and keep stderr clean for a pipeline
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Write a haiku about disks." --max-new 128 --quiet --stop "---"
 ```
 
@@ -65,15 +61,14 @@ value rather than sampling as if it were zero.
 
 Native RoPE supports up to 262,144 tokens. YaRN extends that to 524,288,
 1,048,576, 2,097,152, 4,194,304, 8,388,608 or 16,777,216; enabling it without
-`--max-context` selects 1M. The dense Qwen 3.5 GPU path defaults to a 1M cap and a fixed 1M extension
-profile; its threshold keeps positions below 262,144 native, so short answers do
-not change. The cap is capacity only (`4M/8M/16M` choose a larger KV budget, not
-a different rope function). The dense CPU engine does not implement YaRN and
-stays at 262K. The larger rungs are for hosts whose KV budget can carry them —
-quality above 2M is unmeasured. The 2M
+`--max-context` selects 1M. The cap is capacity only (`4M/8M/16M` choose a larger
+KV budget, not a different rope function). The larger rungs are for hosts whose
+KV budget can carry them — quality above 2M is unmeasured. The 2M
 rung is the LongRoPE-scale 8x over the native window — a position range, not a
 quality guarantee — and it costs 12 KB of KV per token at 8-bit (24.6 GB for this
-family) before the model, so it is a choice for hosts that can hold it. The KV
+family) before the model, so it is a choice for hosts that can hold it. The
+Inkling 2 Mini installs carry native 512K/1M windows and stay off the YaRN path;
+their implicit context default is capped at 128K. The KV
 cache starts at 8,192 tokens and grows on demand, and since v5.20 so do the
 routed-expert
 index buffers — which is why lowering `--max-context` is **not** a speed choice:
@@ -96,21 +91,19 @@ Mini plugins (`v7.4+`, affine Metal KV kernels, default `8`) — honour
 The interactive launcher (`tools/server_launcher.sh`) prompts for both **Context
 window** (`16K / 32K / 64K / 128K / 256K / 512K / 1M / 2M / Custom / Model
 default`, auto-enabling `--rope-scaling yarn` above 256K) and **KV-cache
-precision** (`8 / 4 / 16`). The dense GPU threshold keeps short-prompt output
-native even at the 1M default; a global YaRN run without the threshold would
-not. The CPU path is still native only. YaRN cannot be combined with MTP.
+precision** (`8 / 4 / 16`). YaRN cannot be combined with MTP.
 
 ```bash
 # Native context
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Summarize this file" --max-context 262144
 
 # 1M with 4-bit KV (1M is YaRN's own default)
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Summarize this file" --rope-scaling yarn --kv-bits 4
 
 # Explicit 512K
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Summarize this file" --rope-scaling yarn \
   --max-context 524288 --kv-bits 8
 ```
@@ -122,8 +115,8 @@ substantial output and wall time, so every TinyTitan surface defaults to off.
 
 | Family | Levels |
 | --- | --- |
-| Ornith 1.5, Qwen 3.6, AgentWorld, KAT-Coder-V2.5-Dev, dense Qwen 3.5 | `off`, `on` — a binary switch |
-| Qwen3.8-Flash-Next | `off`, `low`, `medium`, `xhigh` (template default `xhigh`) |
+| Ornith 1.5 35B-A3B | `off`, `low`, `medium`, `xhigh` (thinking-branch default `xhigh`) |
+| Inkling 2 Mini | `off`, `low`, `medium`, `high`, `xhigh` (thinking-branch default `high`) |
 
 | Surface | Control |
 | --- | --- |
@@ -139,8 +132,8 @@ on/off model, `ultra`, `none`. Those are mapped onto the nearest level the serve
 model can render, the request is served, and the server logs what it applied:
 
 ```text
-request ornith-1.5-35b-a3b_8-Bit reasoning: reasoning level 'xhigh' is not
-supported by this model; applied on instead (supports: off, on)
+request ornith-1.5-35b-a3b_4-Bit reasoning: reasoning level 'max' is not
+supported by this model; applied xhigh instead (supports: low, medium, xhigh)
 ```
 
 Ties go to the cheaper level, so a request and a launch flag cannot disagree. A
@@ -160,11 +153,11 @@ Three consequences worth knowing:
   after a switch pays full prefill. Stable levels keep every cache benefit.
 - **An unrecognised level is not a switch.** It leaves the loaded level in place
   rather than guessing.
-- **A model can think anyway.** The switch is a prompt-side instruction, and one
-  shipped install ignores it: **Qwen AgentWorld 35B-A3B 8-bit**, asked a
-  false-premise question with thinking off, opens a reasoning block of its own
-  and spends the whole `max_tokens` inside it. That text arrives as
-  `reasoning_content`, never `content`, and the server logs
+- **A model can think anyway.** The switch is a prompt-side instruction, and
+  nothing forces a model to obey it: asked a false-premise question with
+  thinking off, a model may open a reasoning block of its own and spend the
+  whole `max_tokens` inside it. That text arrives as `reasoning_content`, never
+  `content`, and the server logs
   `thinking off, but the model wrote N characters of reasoning`. A capped request
   that comes back with empty `content` therefore needs a larger `max_tokens`.
 
@@ -243,27 +236,25 @@ its smallest rung — there is no lower step for the target to reach. Both lines
 are clock-independent, so they are the record of which rung ran; the server's own
 banner repeats the same applied count.
 
-Per-family defaults, which a bare `--model` load uses:
+Per-install defaults, which a bare `--model` load uses:
 
-| Family | Resident expert RAM | Prefetch |
+| Install | Resident expert RAM | Prefetch |
 | --- | --- | --- |
-| Qwen3.8-Flash-Next 4-bit | 12 GiB (96 slots) on a ≥24 GB Mac; below 24 GB, clamped to a third of physical memory | depth 1 |
-| Qwen3.8-Flash-Next 8-bit | 9.5 GiB (40 slots) | depth 1 |
-| Qwen 3.6 / Ornith 8-bit | 12 GiB (96 slots) | depth 1 |
-| Qwen 3.6 / Ornith 4-bit | 10 GiB (160 slots) | depth 1 |
+| Ornith 1.5 35B-A3B 4-bit | 10 GiB (160 slots) | depth 1 |
+| Inkling 2 Mini Q4 | 96 slots when the planned footprint fits the GPU's working set; the 8 GiB (69-slot) fallback on a smaller Mac | depth 1 |
+| Inkling 2 Mini NVFP4 | 8 GiB — its larger slots put the same byte count into swap | depth 1 |
 
 A smaller budget saves memory but slows decode, because more experts must be
 read from SSD; a larger one is not automatically faster. Measure on the target
-Mac rather than assuming. `TINYTITAN_BOUNDED_IO=0` measures slightly faster on
-Qwen3.8-Flash-Next but grows swap — the declared RAM budget is a product
-guarantee, so leaving it on is the supported setting.
+Mac rather than assuming. `TINYTITAN_BOUNDED_IO=0` grows swap — the declared
+RAM budget is a product guarantee, so leaving it on is the supported setting.
 
 ```bash
 # A server that stays under 8 GB
-.build/release/TinyTitanServer --model models/qwen3.5_4B_4Bit --port 8083 --ram-budget 8G
+.build/release/TinyTitanServer --model models/ornith-1.5_35B_A3B_4Bit --port 8083 --ram-budget 8G
 
 # Pin a slot count instead of a byte target
-.build/release/TinyTitanServer --model models/qwen3.8-flash-next_125B_A6B_4Bit \
+.build/release/TinyTitanServer --model models/ornith-1.5_35B_A3B_4Bit \
   --port 8083 --expert-cache-slots 64
 ```
 
@@ -271,32 +262,20 @@ guarantee, so leaving it on is the supported setting.
 
 | Control | Where | Default | Meaning |
 | --- | --- | --- | --- |
-| `TINYTITAN_PREFILL_ANE` | env | `on` | Run full-attention prefill blocks on the Neural Engine from an exported sidecar; falls back to the GPU when a model has none |
-| `--cpu` | server | off | Serve a dense install on the CPU from an affine snapshot |
-| `--engine <cpu\|gpu>` | CLI | automatic | Dense Qwen 3.5 only: `cpu` runs the per-width `CPUEngine`, `gpu` the 7.0 GPU variant; other families refuse `cpu` by name |
-| `--no-cpu-resident` | server | off | With `--cpu`, let the page cache hold residency instead of faulting it in at startup |
+| `TINYTITAN_PREFILL_ANE` | env | off | Historical opt-in for ANE prefill. No shipped install carries a sidecar; on Ornith, `on` is refused by name (TT-099) |
 | `TINYTITAN_DECODE_EXPERT_EXECUTION` | env | `hit-fixup` | How cached expert work overlaps miss reads: `hit-fixup`, `barrier`, `gpu-residency`. The last is measured, not adopted — see below |
 | `TINYTITAN_GPU_KEEPWARM_US` | env | off | Period in 100–20000 microseconds at which a second GPU queue issues a micro-dispatch for the duration of a generation, to hold the clocks up. Measured, not adopted — see below |
 | `TINYTITAN_EXPERT_IO_BACKEND` | env | `pread` | `pread` is production; `metal` is experimental |
 | `TINYTITAN_SAMPLER_PATH` | env | `tiled` | `tiled` is production; `generic` is the deterministic comparison path |
 | `TINYTITAN_MTP_VERIFY` | env | `pair` | MTP verify schedule: `pair` or `tile` |
 
-Only the dense Qwen 3.5 installs run on either engine: both implement the
-`qwen3_5_dense` family. The MoE families stream routed experts and are GPU-only.
-The CLI reaches the same dense CPU backend through the library's `CPUEngine`
-(`--engine cpu`); the server's `--cpu` flag is its own serving path.
-ANE prefill output is not byte-identical to the GPU path, because the ANE
-reduces attention in fp16 in a different order; prompts shorter than one 4,096
-token chunk never reach it.
-
-```bash
-# A dense model on the CPU
-.build/release/TinyTitanServer --model models/qwen3.5_4B_4Bit --cpu --port 8083
-
-# Turn the Neural Engine off for one run
-TINYTITAN_PREFILL_ANE=off .build/release/TinyTitanCLI \
-  --model models/qwen3.5_4B_4Bit --prompt "hello" --max-new 8
-```
+Every shipped install runs on the GPU over Metal with SSD expert streaming;
+there is no CPU engine (TT-142, 2026-11-28). The ANE prefill arm was measured
+and retired: both Inkling installs were slower on the ANE and Ornith fails the
+identical-greedy quality gate (TT-099) because the ANE's fp16 accumulation
+changes generated text, so no shipped install carries a sidecar and the
+exporter stays only as an onboarding gate for a model whose ANE arm is
+measured to pay.
 
 `TINYTITAN_GPU_KEEPWARM_US` is a measurement lever rather than a tuning control.
 It exists to ask whether GPU clock state costs tokens, and twenty paired arms on
@@ -355,7 +334,7 @@ On a Mac you share with other work, `--lazy-load --idle-unload-seconds N` plus
 used:
 
 ```bash
-.build/release/TinyTitanServer --models-dir models --model qwen35-4b \
+.build/release/TinyTitanServer --models-dir models --model ornith \
   --port 8080 --lazy-load --idle-unload-seconds 600 \
   --prompt-cache-disk "$HOME/Library/Caches/TinyTitan/prompt-cache"
 ```
@@ -385,14 +364,15 @@ there only under concurrency (+1.7%).
 The reason it is not the default is the RAM rule: the reader's own comment prices
 the shipped bounded path at "15-30% of decode throughput", and the opt-in buys
 that back by letting the unified buffer cache hold expert pages -- a footprint
-the declared budget no longer covers. Enable it when the machine has headroom and
-the install is 8-bit.
+the declared budget no longer covers. It was measured on the 8-bit installs the
+matrix then carried; enable it only where the machine has real headroom.
 
 ## Practical presets
 
-- **Launcher, general use:** 8-bit install, `full` mode, standard answers,
-  native 262K context, multi-prefix cache, 8-bit KV, MTP off.
-- **Direct questions to a coding CLI:** 8-bit, `fast` mode, thinking off.
+- **Launcher, general use:** the Ornith 4-bit install, `full` mode, standard
+  answers, native 262K context, multi-prefix cache, 8-bit KV, MTP off.
+- **Direct questions to a coding CLI:** the 4-bit install, `fast` mode,
+  thinking off.
 - **Agent tool loops:** the base model (`full`), never the fast alias.
 - **Shared Mac:** `--lazy-load --idle-unload-seconds N` with a private disk
   prompt cache.

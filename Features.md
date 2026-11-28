@@ -2,41 +2,41 @@
 
 # Features
 
-TinyTitan is a native Swift 6 and Metal runtime for a wide range of open-weight
-LLMs on Apple Silicon, from small dense models to MoE models far larger than the
-machine's RAM.
+TinyTitan is a native Swift 6 and Metal runtime for MoE models far larger than
+the machine's RAM on Apple Silicon. **Release 7.5 narrows the shipped matrix to
+Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs and marks the end
+of the project** (see the README and [Model Support](Model-Support)).
 
 ## Core capabilities
 
 | Area | What TinyTitan provides |
 | --- | --- |
-| Models | A wide range of open-weight text models, mixture-of-experts and dense, at 4-bit and 8-bit, each verified against a reference before it is called supported; see [Model Support](Model-Support) for which release line runs each model |
-| Architecture (7.x / TPP/1.1) | Standalone engine plugins under `sources/Plugins/` over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by `tinytitan catalog --check` and `TinyTitanCLI plugin-check` (enforcing `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`). Shipped plugins cover Inkling 2 Mini (`Inkling2GGUFQ4Plugin`, `Inkling2NVFP4Plugin`), Ornith 1.5 35B-A3B 4-bit (`Ornith35B4BitPlugin`), and all six dense Qwen 3.5 2B/4B/9B pairs (`DenseQwen35Plugin`, GPU and CPU) |
-| Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency |
-| GGUF as-is (experimental) | Runs the Unsloth Qwen3.8-Flash-Next UD-IQ3_XXS GGUF shards in place, no conversion, CLI only; same top-1/top-5 tokens as llama.cpp. Decode matches the converted model (4.6 tok/s at `--ram-budget 10G`, 4.8 at `12G` on a 24 GB M3) — a convenience path, not a faster one |
-| Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads; the resident expert cache is sized per family from the model's own expert stride and clamped to **a third of physical memory**, so a smaller Mac is not handed a budget tuned on a larger one |
-| Performance | Tiled three-stage GPU Top-K sampling, cutting per-token sampling cost from 15.5 ms to 1.4 ms with a token-for-token identical stream; Neural Engine prefill on by default, running from a one-time exported Core ML sidecar, 2.31× on a 6,103-token prompt with Ornith 35B-A3B 4-bit (1.13–1.68× at ~4,300 tokens), roughly halving long-prompt time to first token while short prompts and decode are untouched, falling back to the GPU when no sidecar is present. Ornith 1.5 35B-A3B is served on the GPU: its sidecar fails the identical-greedy quality gate and the installer no longer exports one (tracker TT-099); per-family expert-cache sizing and speculative expert prefetch |
+| Models | The shipped matrix at 4-bit — Ornith 1.5 35B-A3B and the two Inkling 2 Mini installs — each verified against a golden baseline before it is called supported; **Qwen 4 Flash** joins once it ships. See [Model Support](Model-Support) |
+| Architecture (7.x / TPP/1.1) | Standalone engine plugins under `sources/Engines/` (plus `sources/Plugins/TemplatePlugin`, the golden base) over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by `tinytitan catalog --check` and `TinyTitanCLI plugin-check` (enforcing `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`). An install no shipped plugin claims is refused by name |
+| Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency at runtime (the shipped Unsloth GGUF checkpoint is repacked into `.ssdai` at install) |
+| Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads; the resident expert cache is sized per install from the model's own expert stride and clamped to **a third of physical memory**, so a smaller Mac is not handed a budget tuned on a larger one |
+| Performance | Tiled three-stage GPU Top-K sampling, cutting per-token sampling cost from 15.5 ms to 1.4 ms with a token-for-token identical stream; per-install expert-cache sizing and speculative expert prefetch. Prefill runs on the GPU: the Neural Engine arm was measured and retired — both Inklings were slower on the ANE and Ornith fails the identical-greedy quality gate (tracker TT-099), so no shipped install carries a sidecar |
 | Interfaces | Command-line generation, installer/verifier, and a loopback OpenAI-compatible server |
-| Context | Native 262K or optional 512K/1M/2M YaRN, with growing 16-, 8-, or 4-bit KV state (8-bit default) |
-| Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and a thinking switch that is off/on everywhere and off/low/medium/xhigh on Qwen3.8-Flash-Next |
+| Context | Ornith: native 262K or optional 512K–16M YaRN; Inkling 2 Mini: native 512K/1M windows, implicit default capped at 128K. Growing 16-, 8-, or 4-bit KV state (8-bit default) |
+| Generation | Temperature, Top-K, Top-P, repetition penalty, seed, stop strings, concise mode, and a thinking switch that is off/on |
 | Prompt reuse | Exact live and multi-prefix state reuse, with an optional private SSD cache |
-| API | Chat Completions and Responses APIs (plus Anthropic Messages), JSON/SSE streaming, function-tool calls, and enforced structured output: `response_format`, `text.format` and `output_config.format` compile to a byte-level grammar that masks the sampler on both engines |
+| API | Chat Completions and Responses APIs (plus Anthropic Messages), JSON/SSE streaming, function-tool calls, and enforced structured output: `response_format`, `text.format` and `output_config.format` compile to a byte-level grammar that masks the sampler |
 | Coding clients | Launch helpers for Codex, Claude Code, Qwen Code, OpenCode and Zed; a chat-only fast alias reduces agent-prompt prefill |
 | Residency | Optional lazy model loading, idle unload, and manual unload |
 
 ## Important limits
 
-- Text and function calls only; Ornith vision and audio input are not included.
+- Text and function calls only; vision and audio input are not included.
 - One loaded model and one generated choice per server.
 - The local server has no remote authentication or TLS.
 - Tool calls are returned to the client; TinyTitan never executes or authorizes
   tools itself.
-- Native one-layer MTP speculative decoding is optional for Qwen and Ornith,
-  target-verified, and experimental. It cannot be combined with YaRN. Current
-  M3 measurements found no Ornith speed benefit, so it remains off by default.
-- Thinking is a chat-template switch: **off or on** for Ornith, Qwen 3.6,
-  AgentWorld and KAT-Coder, and **off / low / medium / xhigh** for
-  Qwen3.8-Flash-Next, which carries real effort levels rather than a binary.
+- Native one-layer MTP speculative decoding is **out of the shipped paths**:
+  under SSD streaming a verify pass costs more than it saves (owner decision,
+  2026-11-27). The Inkling NVFP4 install keeps its bundled DSpark MTP as an
+  opt-in aside behind `TINYTITAN_INKLING_MTP=on`. It cannot be combined with
+  YaRN.
+- Thinking is a chat-template switch: **off or on** for every shipped model.
 
 Start with [Getting Started](Getting-Started), then use
 [Runtime Controls](Runtime-Controls) only when the defaults do not fit the

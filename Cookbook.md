@@ -5,7 +5,7 @@
 Copy-paste recipes for the things people actually do, each with what you should
 see. They assume you have followed [Getting Started](Getting-Started): the Mac is
 checked, the release build exists, and at least one model is installed. Every
-command here uses `models/qwen3.5_4B_4Bit`; substitute any directory
+command here uses `models/ornith-1.5_35B_A3B_4Bit`; substitute any directory
 `tools/install_models.sh` prints as `installed`.
 
 The recipes are independent, but three of them in order are one complete round
@@ -26,7 +26,7 @@ JSON](#ask-for-json), and stopping the server when you are done.
 
 ```bash
 .build/release/TinyTitanCLI \
-  --model models/qwen3.5_4B_4Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "The capital of France is" \
   --max-new 8 \
   --temperature 0
@@ -62,7 +62,7 @@ cat > /tmp/chat.json <<'JSON'
   {"role": "user", "content": "Which of those is a wavelength range?"}
 ]
 JSON
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --messages-file /tmp/chat.json --max-new 64 --temperature 0
 ```
 
@@ -74,7 +74,7 @@ trained on is preserved.
 Fix the seed as well as the sampler:
 
 ```bash
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
+.build/release/TinyTitanCLI --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "List four primes." --max-new 32 --temperature 0.7 --seed 1234
 ```
 
@@ -88,30 +88,25 @@ tools/install_models.sh
 ```
 
 ```text
-MODEL                WIDTH    STATE      SOURCE
-ornith15             4-bit    -          convert_qwen35moe
-qwen36               4-bit    installed  convert_qwen35moe
-qwen38flash          4-bit    installed  convert
-qwen35-4b            4-bit    installed  convert_qwen35
-qwen35-9b-8bit       8-bit    installed  convert_qwen35
+MODEL                       WIDTH    STATE      SOURCE
+ornith                      4-bit    installed  convert_qwen35moe
+inkling-q4-k-xl-unsloth     4-bit    installed  repack
+inkling2mini                4-bit    installed  repack
 ...
 ```
 
 `STATE` is `installed` or `-`, and depends on this Mac. The first column is what
-`tools/install_models.sh <key>` accepts. The **launcher** takes the base family
-keys — `ornith`, `ornith122`, `qwen36`, `agentworld`, `katcoder`, `qwen38`,
-`qwen35-2b`, `qwen35-4b`, `qwen35-9b` — with `--bits 4|8` choosing the width, so
-a key like `qwen38flash-8bit` installs but is not a launcher key.
+`tools/install_models.sh <key>` accepts and the **launcher** takes the same
+keys; every shipped row is 4-bit.
 
 ## Install a model
 
 ```bash
-tools/install_models.sh katcoder both      # both widths from ONE download
+tools/install_models.sh ornith15           # one shipped install
 tools/install_models.sh                    # re-run with no argument to confirm
 ```
 
-Two widths of the same checkpoint convert from a single fetch, so `both` is
-cheaper than installing each width separately. `tools/install_models.sh --help`
+`tools/install_models.sh --help`
 lists every key with its source and disk size; [Installation and
 Configuration](Installation-and-Configuration) covers staging, disk checks and
 the environment variables that move them.
@@ -120,15 +115,15 @@ An interrupted download continues where it stopped. The catalogue installer
 resumes automatically when you re-run it:
 
 ```bash
-tools/install_models.sh ornith15-8bit    # same command again
+tools/install_models.sh ornith15    # same command again
 ```
 
 `TinyTitanRepack`'s direct-download path takes the flag explicitly:
 
 ```bash
 swift run -c release TinyTitanRepack \
-  --model ornith15-8bit \
-  --output models/ornith-1.5_35B_A3B_8Bit \
+  --model ornith15 \
+  --output models/ornith-1.5_35B_A3B_4Bit \
   --resume
 ```
 
@@ -136,7 +131,7 @@ To fetch through a mirror, set the Hub's own variable (the converter also takes
 `--endpoint`):
 
 ```bash
-HF_ENDPOINT=https://hf-mirror.com tools/install_models.sh qwen38flash
+HF_ENDPOINT=https://hf-mirror.com tools/install_models.sh ornith15
 ```
 
 ## Start the API and call it
@@ -144,7 +139,7 @@ HF_ENDPOINT=https://hf-mirror.com tools/install_models.sh qwen38flash
 ```bash
 swift build -c release --product TinyTitanServer
 .build/release/TinyTitanServer \
-  --model models/qwen3.5_4B_4Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --port 8083
 ```
 
@@ -157,14 +152,14 @@ curl --silent http://127.0.0.1:8083/v1/models
 
 ```text
 {"status":"ok"}
-{"object":"list","data":[{"id":"qwen3.5-4b_4-Bit", ...}, {"id":"qwen3.5-4b_4-Bit-fast", ...}]}
+{"object":"list","data":[{"id":"ornith-1.5-35b-a3b_4-Bit", ...}, {"id":"ornith-1.5-35b-a3b_4-Bit-fast", ...}]}
 ```
 
 ```bash
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.5-4b_4-Bit",
+    "model": "ornith-1.5-35b-a3b_4-Bit",
     "messages": [{"role": "user", "content": "Reply with exactly READY."}],
     "temperature": 0,
     "max_completion_tokens": 16
@@ -182,10 +177,9 @@ curl --silent http://127.0.0.1:8083/v1/chat/completions \
 **Take the model id from `/v1/models` rather than typing it.** A server started
 with a single `--model <dir>` serves exactly one id and may report it under the
 directory's own name; a **catalogue** server (`--models-dir`, which
-`tools/server_launcher.sh` starts) lists every install, with `@cpu`/`@gpu`
-alternatives for the dense models. The server is loopback-only and has no
-authentication — never proxy or expose it. [Local Server and
-API](OpenAI-Compatible-Server) has the full endpoint reference.
+`tools/server_launcher.sh` starts) lists every install. The server is
+loopback-only and has no authentication — never proxy or expose it. [Local
+Server and API](OpenAI-Compatible-Server) has the full endpoint reference.
 
 **Stop it with `Ctrl-C`** in the terminal it runs in, or `pgrep -fl
 TinyTitanServer` to find it first — and then read [Ask for JSON](#ask-for-json)
@@ -199,7 +193,7 @@ Add `"stream": true`; the server sends Server-Sent Events and ends with
 ```bash
 curl --no-buffer --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-4b_4-Bit",
+  -d '{"model": "ornith-1.5-35b-a3b_4-Bit",
        "messages": [{"role": "user", "content": "Count from 1 to 5."}],
        "max_completion_tokens": 40,
        "stream": true}'
@@ -219,7 +213,7 @@ An object, with no schema beyond "must be an object":
 ```bash
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-4b_4-Bit",
+  -d '{"model": "ornith-1.5-35b-a3b_4-Bit",
        "messages": [{"role": "user", "content": "The colour red, as JSON."}],
        "response_format": {"type": "json_object"},
        "max_completion_tokens": 32}'
@@ -236,7 +230,7 @@ the reply cannot violate the schema:
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.5-4b_4-Bit",
+    "model": "ornith-1.5-35b-a3b_4-Bit",
     "messages": [{"role": "user", "content": "Name a colour and give its hex code."}],
     "max_completion_tokens": 64,
     "response_format": {
@@ -270,7 +264,7 @@ client that decides whether to run them:
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.5-4b_4-Bit",
+    "model": "ornith-1.5-35b-a3b_4-Bit",
     "messages": [{"role": "user", "content": "What is the weather in Berlin?"}],
     "max_completion_tokens": 128,
     "tools": [{
@@ -302,8 +296,8 @@ message to continue the loop.
 ## Start the API and a coding client together
 
 ```bash
-tools/server_launcher.sh --client codex --model qwen38 --bits 4
-tools/server_launcher.sh --client zed --model qwen38 4 --ram 12
+tools/server_launcher.sh --client codex --model ornith
+tools/server_launcher.sh --client zed --model inkling2mini --ram 12
 tools/server_launcher.sh                       # ask me everything
 tools/server_launcher.sh --client server --port 9123   # API only, your port
 ```
@@ -332,7 +326,7 @@ from openai import OpenAI
 
 client = OpenAI(base_url="http://127.0.0.1:8083/v1", api_key="not-needed")
 reply = client.chat.completions.create(
-    model="qwen3.5-4b_4-Bit",
+    model="ornith-1.5-35b-a3b_4-Bit",
     messages=[{"role": "user", "content": "Explain a mutex in two sentences."}],
     temperature=0,
     max_tokens=128,
@@ -352,7 +346,7 @@ the other:
 ```bash
 curl --silent http://127.0.0.1:8080/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-9b_8-Bit",
+  -d '{"model": "inkling-2-mini-gguf-4bit",
        "messages": [{"role": "user", "content": "hi"}],
        "reasoning_effort": "off"}'
 ```
@@ -361,34 +355,11 @@ Thinking and effort switch per request in both directions; a switch re-prefills,
 because the prompt renders differently. See
 [Runtime Controls](Runtime-Controls#switching-mid-session).
 
-## Run a dense model on the CPU
-
-The dense Qwen 3.5 installs run on either engine. Start the server through
-`tools/server_launcher.sh` (or any `--models-dir` server), which lists the
-`@cpu` id in `/v1/models`, then name it:
-
-```bash
-curl --silent http://127.0.0.1:8080/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model": "qwen3.5-4b_4-Bit@cpu",
-       "messages": [{"role": "user", "content": "hi"}]}'
-```
-
-The CLI reaches the same engine directly, without a server:
-
-```bash
-.build/release/TinyTitanCLI --model models/qwen3.5_4B_4Bit \
-  --prompt "The capital of France is" --temperature 0 --max-new 8 --engine cpu
-```
-
-`--engine gpu` (or no flag) selects the 7.0 GPU path. Only the dense models have
-this choice — the MoE families stream experts and are GPU-only.
-
 ## Give the model memory
 
 ```bash
 TINYTITAN_MEMORY=1 .build/release/TinyTitanServer \
-  --model models/qwen3.5_4B_4Bit --port 8083
+  --model models/ornith-1.5_35B_A3B_4Bit --port 8083
 ```
 
 Memory is scoped per workspace and outlives the conversation. The workspace
@@ -408,12 +379,12 @@ place:
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-ssdai models/qwen3.5_4B_4Bit
+  --input-ssdai models/ornith-1.5_35B_A3B_4Bit
 ```
 
 ```text
 Verified 7 files (2724545695 bytes)
-Receipt: …/models/qwen3.5_4B_4Bit/verified-install.json
+Receipt: …/models/ornith-1.5_35B_A3B_4Bit/verified-install.json
 ```
 
 It re-hashes the payload and rebinds it, with no download. Never hand-edit

@@ -51,7 +51,11 @@ The only remaining headroom is the GPU-occupancy / per-layer CPU barrier, which
 needs a deep restructure of the critical decode loop — scoped as future work, not
 a shipped change. No parameter change was accepted (all slower or neutral).
 
-## Dense Qwen 3.5 on both 7.0 engines (2026-11-20)
+## Dense Qwen 3.5 on both 7.0 engines (2026-11-20; family retired 2026-11-28)
+
+*Historical record: the dense Qwen 3.5 family and its GPU/CPU engines left the
+matrix with TT-142 (2026-11-28); the numbers below were measured on engines
+that no longer ship.*
 
 A same-session sample of the six dense installs on both 7.0 engines, prompt
 "Write a short paragraph about the sea." (20 tokens), greedy, `max_tokens=96`,

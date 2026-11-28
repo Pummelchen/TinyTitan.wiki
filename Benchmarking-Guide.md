@@ -48,7 +48,7 @@ overrides temperature with greedy generation to remove sampling variation:
 
 ```bash
 .build/release/TinyTitanCLI \
-  --model models/ornith-1.5_35B_A3B_8Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "Explain what a mutex is and when you would use one." \
   --max-new 96 \
   --max-context 262144 \
@@ -85,16 +85,13 @@ run through the loopback `benchmark/claude_openai_adapter.py`, which the harness
 starts itself when `claude` is among the clients. `benchmark/test_coder_clients.py`
 fails if either consumer drifts from the catalogue.
 
-The `coder` round's `--model` also takes the dense Qwen 3.5 installs
-(`qwen35-2b`, `qwen35-4b`, `qwen35-9b`): their prefills are seconds rather than
-minutes, which is what makes a *client* check cheap. They have no routed experts,
-so `--round features` refuses them by name.
+The `coder` round's `--model` takes any of the shipped installs — Ornith
+4-bit and the two Inkling 2 Mini builds.
 
-The plain invocation uses Ornith 8-bit, native 262K context, multi-prefix
+The plain invocation uses Ornith 4-bit, native 262K context, multi-prefix
 cache, 8-bit KV, MTP off, standard responses, Thinking off, and the base model
 alias. Pass `--quantizations 4` or select a feature round when intentionally changing
-that profile. The feature round includes native Ornith MTP off/on for the
-selected weight precision; pass `--quantizations 4 8` to test both. Its
+that profile. The feature round includes native Ornith MTP off/on; its
 ordinary feature cells use the production policy. The paired
 MTP cells override temperature to 0 because MTP currently requires pure-greedy
 generation; deterministic microbenchmarks do the same. Top-P, Top-K, and
@@ -102,9 +99,8 @@ presence penalty remain explicit in those request payloads. Review every saved
 answer; an exit code alone is not a quality result.
 
 Benchmarks select thinking explicitly and default it to off. To qualify the
-model's real binary reasoning branch, run the same command with
-`TINYTITAN_THINKING_MODE=on`. Ornith does not publish Low/Medium/High effort levels,
-so benchmark labels must remain `off` or `on`.
+model's real reasoning branch, run the same command with
+`TINYTITAN_THINKING_MODE=on`.
 
 To compare Concise Mode on real Python and Swift tool loops, plus a bounded
 self-scaffolding workflow, run:
@@ -113,7 +109,7 @@ self-scaffolding workflow, run:
 python3 benchmark/ornith_concise_tool_ab.py
 ```
 
-This A/B uses the same Ornith 8-bit production profile and changes only
+This A/B uses the same Ornith 4-bit production profile and changes only
 Concise Mode. Rendered reasoning is off, matching the coding-client benchmark,
 so it does not hide the variable behind a second prompt-mode change. Tool
 execution is restricted to an isolated directory below `.build`; generated
@@ -123,7 +119,9 @@ participate in a self-scaffolding data-generation loop—it does not train or
 update the model during inference.
 
 To compare 4-bit and 8-bit Ornith across Concise and Thinking modes with one
-chained four-program coding result, run:
+chained four-program coding result, run — note that it needs an Ornith 8-bit
+install, which the shipped matrix no longer carries, so it only runs where an
+operator has installed that width deliberately:
 
 ```bash
 python3 benchmark/ornith_four_program_matrix.py

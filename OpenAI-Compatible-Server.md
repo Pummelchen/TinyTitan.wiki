@@ -24,13 +24,13 @@ Anthropic Messages API (`/v1/messages`, `count_tokens`, streaming).
 
 ```bash
 swift build -c release --product TinyTitanServer
-.build/release/TinyTitanServer --model models/qwen3.5_4B_4Bit --port 8083
+.build/release/TinyTitanServer --model models/ornith-1.5_35B_A3B_4Bit --port 8083
 ```
 
 **Every installed model, one resident at a time** — the mode the launcher uses:
 
 ```bash
-.build/release/TinyTitanServer --models-dir models --model qwen35-4b --port 8080
+.build/release/TinyTitanServer --models-dir models --model ornith --port 8080
 .build/release/TinyTitanServer --models-dir models --catalog        # list without loading
 ```
 
@@ -39,30 +39,21 @@ mode a request naming another install waits for in-flight generations, unloads
 the resident model and loads the named one; a single-model server refuses any
 name but its own.
 
-The server runs the shipped 7.0 variant engines for Ornith 1.5 35B-A3B 4-bit
-and every dense Qwen 3.5 size/width on both CPU and GPU. Other supported installs
-retain their qualified 6.x path. Selection needs no engine-specific client code:
-the launcher takes `--engine cpu|gpu`, while catalogue requests name
-`<model-id>@cpu` or `<model-id>@gpu`.
-
-**On the CPU**, for a dense Qwen 3.5 install:
-
-```bash
-.build/release/TinyTitanServer --model models/qwen3.5_4B_4Bit --cpu --port 8083
-# Equivalent launcher selection:
-tools/server_launcher.sh --client server --model qwen35-4b --bits 4 --engine cpu
-```
+Every shipped install runs on its own TPP/1 engine plugin (Ornith 1.5 35B-A3B
+4-bit and the two Inkling 2 Mini builds, all GPU over Metal with SSD expert
+streaming); an install no plugin claims is refused by name — there is no
+CPU engine and no fallback.
 
 Server flags are listed with their defaults under [Runtime Controls](Runtime-
-Controls#server-runtime); the same page covers context, KV precision, RAM
-targets and the engines.
+Controls#server-runtime); the same page covers context, KV precision and RAM
+targets.
 
 ## Endpoints
 
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Process health; never loads a lazy model |
-| `GET /v1/models` | The served ids, with `@cpu` where a second engine is a real choice |
+| `GET /v1/models` | The served ids |
 | `POST /v1/chat/completions` | Chat Completions, JSON or SSE streaming |
 | `POST /v1/responses` | Responses API, JSON or SSE streaming |
 | `POST /v1/responses/compact` | Compaction: a conversation in, a compacted input window out |
@@ -81,7 +72,7 @@ Completions endpoint, batching, and log probabilities.
 curl --silent http://127.0.0.1:8083/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "qwen3.5-4b_4-Bit",
+    "model": "ornith-1.5-35b-a3b_4-Bit",
     "messages": [{"role": "user", "content": "Reply with exactly READY."}],
     "temperature": 0,
     "max_completion_tokens": 16
@@ -92,7 +83,7 @@ curl --silent http://127.0.0.1:8083/v1/chat/completions \
 {
   "id": "chatcmpl-…",
   "object": "chat.completion",
-  "model": "qwen3.5-4b_4-Bit",
+  "model": "ornith-1.5-35b-a3b_4-Bit",
   "choices": [{"index": 0,
                "message": {"role": "assistant", "content": "READY"},
                "finish_reason": "stop"}],
@@ -157,8 +148,8 @@ Controls](Runtime-Controls#thinking-and-reasoning).
 
 ## Model ids
 
-The id always ends in the routed-expert width (`_4-Bit`, `_8-Bit`), so take it
-from `GET /v1/models` rather than typing it:
+The id always ends in the routed-expert width (`_4-Bit` in the shipped
+matrix), so take it from `GET /v1/models` rather than typing it:
 
 ```bash
 curl --silent http://127.0.0.1:8083/v1/models
@@ -166,7 +157,6 @@ curl --silent http://127.0.0.1:8083/v1/models
 
 | Suffix | Meaning |
 | --- | --- |
-| `@cpu`, `@gpu` | Pick the engine, for the dense Qwen 3.5 installs that both engines serve. Catalogue mode only; a single-model server serves one id |
 | `-fast` | The chat-only alias: coding-CLI boilerplate and tool definitions are stripped before prefill, so a direct question is answered sooner. It cannot run an agent tool loop |
 
 ## Connect a client
@@ -174,9 +164,9 @@ curl --silent http://127.0.0.1:8083/v1/models
 The launcher starts the server and wires one client's provider config to it:
 
 ```bash
-tools/server_launcher.sh --client codex --model ornith --bits 8
-tools/server_launcher.sh --client zed --model qwen38 4 --context 524288 --yarn
-tools/server_launcher.sh --client server --model qwen35-2b --bits 4 --engine cpu
+tools/server_launcher.sh --client codex --model ornith
+tools/server_launcher.sh --client zed --model inkling2mini --context 524288
+tools/server_launcher.sh --client server --model inkling-q4-k-xl-unsloth
 ```
 
 | Client | Configured by |
@@ -207,7 +197,7 @@ parse is left untouched. `--client server` writes no client config at all.
 
 ```toml
 # Codex, hand-written
-model = "ornith-1.5-35b-a3b_8-Bit"
+model = "ornith-1.5-35b-a3b_4-Bit"
 model_provider = "tinytitan"
 
 [model_providers.tinytitan]
@@ -220,17 +210,16 @@ wire_api = "responses"
 
 The repository ships a ready provider file,
 [`plugins/opencode-tinytitan/opencode.json`](https://github.com/Pummelchen/TinyTitan/blob/main/plugins/opencode-tinytitan/opencode.json):
-provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **all twenty
-models the installer supports** — every family and width, keyed by their
-`/v1/models` ids, including both `.ssdai` Inkling 2 Mini builds
-(`inkling-2-mini-gguf-q4` and `inkling-2-mini-nvfp4`) — with Ornith 1.5
-35B-A3B 4-bit as the default, tools on, a 262,144-token (256K) context (128K default for Inkling Q4) and one
-variant per thinking level the model renders: `off`, `low`, `medium`, `xhigh` for
-Qwen3.8; `off`, `low`, `medium`, `high`, `xhigh` for Inkling 2 Mini; `off`, `on`
-for the on/off families. Each variant sends `reasoning_effort`. OpenCode shows the
-full list even where only one install is on disk; a model whose install is
-missing serves a 404 until it is installed. Copy it into `~/.config/opencode/`
-(or merge its `provider` block), then:
+provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **the three
+shipped installs** keyed by their `/v1/models` ids —
+`ornith-1.5-35b-a3b_4-Bit` (the default), `inkling-2-mini-gguf-q4` and
+`inkling-2-mini-nvfp4` — with tools on, a 262,144-token (256K) context (128K
+default for Inkling Q4) and one variant per thinking level the model renders:
+`off`, `low`, `medium`, `xhigh` for Ornith; `off`, `low`, `medium`, `high`,
+`xhigh` for Inkling 2 Mini. Each variant sends `reasoning_effort`. OpenCode
+shows the full list even where only one install is on disk; a model whose
+install is missing serves a 404 until it is installed. Copy it into
+`~/.config/opencode/` (or merge its `provider` block), then:
 
 ```bash
 .build/release/TinyTitanServer --models-dir models \

@@ -49,34 +49,14 @@ is the 7.x engine-factory target that the `TinyTitanLib` product carries beside
 the facade, alongside `TinyTitanPluginAPI` and `TinyTitanCore` (for out-of-tree
 TPP/1.1 plugins; see `examples/plugin`).
 `EngineFactories.routingFactory(directoryURL:)` resolves the install through
-`PluginRegistry` and returns the standalone plugin where one ships — Inkling 2
-Mini (Q4 and NVFP4), Ornith 1.5 35B-A3B 4-bit, and the dense Qwen 3.5 2B/4B/9B —
-and the retained 6.x adapter for everything else. The CLI and the server use the
-same registry for this GPU path.
-
-**The dense CPU engine is part of the product too.** `CPUEngine` in the
-`TinyTitanCPUEngine` target (also in the `TinyTitanLib` product) publishes the
-same `Session` over the `CPUModelBackend` the server serves. It runs only on
-the per-width dense variant engines: the install's hidden size picks the model
-and its width the quant twin, and a size or width no variant ships is refused
-by name rather than served by the 6.x engine (since `d15f336e`).
-`EngineFactories.routingCPUFactory(directoryURL:)` picks the per-width dense
-variant, and the CLI selects it with `--engine cpu`; `--engine gpu` (or no flag)
-keeps the GPU routing. The server keeps its own `--engine cpu` /
-`<model-id>@cpu` route. The facade targets still import no engine module from
-`TinyTitanLib`; the CPU engine is a sibling in the product, not a dependency of
-the facade.
-
-```swift
-import TinyTitanCPUEngine
-
-let cpu = try await CPUEngine(snapshotDirectory: installURL)
-let session = await cpu.session()
-```
+`PluginRegistry` and returns the standalone plugin where one ships —
+Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs. An install no
+shipped plugin claims is refused by name; there is no fallback engine (the
+6.x engine path and the dense CPU engine left the tree on 2026-11-28,
+TT-142). The CLI and the server use the same registry for this GPU path.
 
 The public surface is deliberately the same `ChatMessage`, `GenerationOptions`,
-`GenerationEvent` and `GenerationSummary`, so a program can pick the engine
-without learning a second API.
+`GenerationEvent` and `GenerationSummary`.
 
 That is the whole shape: an `Engine` holds one install and the resident weights,
 a `Session` holds one conversation, and `respond` streams tokens through a
@@ -195,6 +175,6 @@ possible.
 ## Versioning
 
 Both products ship from **one tag**, and the library's version is that tag —
-there is no second version to keep in step. **v7.0** is the released reference
-for the facade; `main` carries the next work, and the plan
+there is no second version to keep in step. `v7.4.1` is the current release
+and **v7.5 will be the final one**; the plan
 (`docs/plan-embedded-library.md`) is the record of what is settled.

@@ -65,32 +65,33 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 Last verified: 2026-11-28 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 0 (0 TT + 0 AUD; Open 0, In Progress 0, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
 
-## What can move, and what waits (2026-11-26)
+## What can move, and what waits (2026-11-26 record — all decided)
 
-- **Can start now, code only:** TT-134 groups (e) and (f) -- the 6.x MoE runtime into its own engine target, and the host's
-  last model knowledge and 6.x benches. Verified by build, lint, the full suite and the goldens of the installs on disk.
-- **Waits on an owner decision:** TT-086 (keep or drop K2), TT-055 (Nemotron's front end), TT-085 (keep or fold into
-  TT-083). Each decides whether its 6.x code is ported or deleted under TT-134.
-- **Waits on an install the owner must approve:** TT-048 (KAT), TT-053 (K2), TT-054 (Laguna), TT-056/058/059/060
-  (Qwen3.8 GGUF), TT-061 and TT-083 (Qwen3.8), TT-084 (Ornith 122B), TT-071 (a QSA-family install that fits RAM, plus
-  3 Macs), and TT-132's remaining plugins. `models/` holds only the two Inkling 2 Mini installs (GGUF Q4, NVFP4; checked 2026-11-27) — the Ornith 1.5 35B 4-bit and six dense Qwen 3.5 installs these notes were written against are no longer on disk.
-- **Waits on a publication:** TT-114 (Qwen 4.0 Flash weights).
+The 2026-11-26 advisory below is kept as the record of what the 2026-11-27
+owner decisions closed. Every wait it named is decided: the supported matrix is
+**Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs** (KAT, Laguna,
+Qwen3.8 including its GGUF route, Ornith 122B, dense Qwen 3.5, Qwen 4.0 and the
+Maya/QSA remainder all left), the K2/Nemotron front-end questions closed with
+their retirements, and TT-114 (Qwen 4.0 Flash) remains the one publication
+wait — run once it ships, no date promised. `models/` holds the three shipped
+installs (Ornith 4-bit, Inkling GGUF Q4, Inkling NVFP4; checked 2026-11-28).
 
-## Engine 7 status at a glance (2026-11-26)
+## Engine status at a glance (2026-11-28)
 
-The figures are measured from `main` at `7b0901d7` (release `v7.4.1`).
+The figures are measured from `main` after the 2026-11-28 audit/perf merge
+(`5c083ecf`), on top of release `v7.4.1`.
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Current release | `v7.4.1` | `v7.4` (Inkling 4/8/16-bit affine KV cache + TPP/1.1 mandatory parameter enforcement) and `v7.4.1` (issue #35 prompt-cache `ENOENT` eviction fix + chaos tests) |
+| Current release | `v7.4.1` — **v7.5 will be the final release** | `v7.4` (Inkling 4/8/16-bit affine KV cache + TPP/1.1 mandatory parameter enforcement) and `v7.4.1` (issue #35 prompt-cache `ENOENT` eviction fix + chaos tests) |
 | Plugin protocol (TPP/1.1) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133) |
-| Plugins compiled in | 6 | Template (golden base), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit, dense Qwen 3.5 (six widths), 6.x adapter |
-| Installs on disk served by their own plugin | 9 of 9 `.ssdai` | Inkling 2 Mini (`inkling2mini`) and Inkling 2 Mini UD-Q4_K_XL (Unsloth) (`inkling-q4-k-xl-unsloth`), Ornith 4-bit, dense 2B/4B/9B at 4 and 8 bits (all 9 discovered by `TinyTitanServer --catalog` and registered in `registry/registry.json`) |
-| api-feature-check | 10/10 | Inkling Q4, Inkling NVFP4, Ornith 4-bit, dense 4B GPU and CPU (`--cpu`); streaming cadence enforced |
-| Golden baselines | identical | `ornith-4`, 6 dense GPU baselines, 6 dense CPU baselines, `--server qwen35-4b-4`/`-8`, and `inkling2-gguf-q4`/`inkling2-nvfp4` (byte-identical on default 8-bit affine KV) |
+| Plugins compiled in | 4 | Template (golden base), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit — no 6.x adapter, no dense plugins (TT-142) |
+| Installs on disk served by their own plugin | 3 of 3 `.ssdai` | Ornith 4-bit (`ornith`), Inkling 2 Mini UD-Q4_K_XL (Unsloth) (`inkling-q4-k-xl-unsloth`), Inkling 2 Mini Original (`inkling2mini`) — all three registered in `registry/registry.json`; an install no plugin claims is refused by name |
+| api-feature-check | 10/10 | Ornith 4-bit, Inkling Q4, Inkling NVFP4 (GPU routes; streaming cadence enforced) |
+| Golden baselines | identical | `ornith-4`, `inkling2-gguf-q4`, `inkling2-nvfp4` re-verified byte-identical on 2026-11-28 after the merge |
 | Inkling KV cache & concurrency | Done | `--kv-bits 4\|8\|16` affine Metal kernels (default 8-bit; up to 2.23–2.94× faster at 256K) and `--max-concurrent-sequences` per-slot KV/conv state |
-| 6.x runtime still in the tree | 23 external importers; 60,289 lines in 304 files | down from 78 (`TinyTitanBench` 9, `TinyTitanLegacyEngine` 8, `TinyTitanCLI` 4, `TinyTitanServerCore` 2); TT-134 lists what unblocks each |
-| Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) |
+| 6.x runtime | left the serving paths (TT-142, 2026-11-28) | `sources/TinyTitan` retains only an empty `Infrastructure/` shell; zero external `import TinyTitan` files remain |
+| Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) — re-run 2026-11-28 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
 | Active work | Open 0, In Progress 0, Blocked 0 | the table above |
 

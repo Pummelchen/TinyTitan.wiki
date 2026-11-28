@@ -2,35 +2,26 @@
 
 # Getting Started
 
-*Last verified: 2026-11-14 on macOS 27.2 / Swift 6.4 / arm64 (Apple M3, 24 GB) —
-a fresh `git clone` built with `swift build -c release` (940 targets, ~141 s) and
-`.build/release/TinyTitanCLI --help` exited 0 in that clone; `swift run -c release
-TinyTitanRepack --verify-install --input-ssdai models/qwen3.8-flash-next_125B_A6B_4Bit`
-printed "Verified 57 files (175775421554 bytes)" with the receipt intact;
-`tools/install_models.sh --help` printed the key list;
-`tools/server_launcher.sh --dry-run --model qwen38 --bits 4` printed the server
-command and started nothing. The model downloads were not run in this pass: they
-fetch 19.5–164 GB each and are an operator decision. Earlier verification:
-2026-10-01 — the renamed flag re-run (`--verify-install` on the then-present
-Qwen 3.5 4-bit install, "Verified 7 files") and, 2026-09-28, the three-command
-loop on [Home](Home), `tools/install_tinytitan.sh --help`,
-`tools/server_launcher.sh --client server --model qwen35-4b --bits 4 --port 8084`,
-`TinyTitanServer --help`, `memory_pressure -Q`,
-the `pgrep` process check, and the server workflow in [Cookbook](Cookbook).*
+*Last verified: 2026-11-28 on macOS 27.2 / Swift 6.4 / arm64 (Apple M3, 24 GB)
+— `main` after the audit/perf merge built with `swift build -c release` (exit
+0), the full serial test suite passed, all 20 lint gates passed, and all three
+shipped installs' golden baselines were byte-identical. The model downloads are
+not run in a verification pass: they fetch tens of GB each and are an operator
+decision. Earlier verification records are in the git history and the
+[Changelog](Changelog).*
 
-*Current as of 2026-11-26 (`v7.4.1`): the one-command installer (`install_tinytitan.sh`) was verified end-to-end against `v7.4` with Inkling 2 Mini Q4; interactive context (`16K`–`2M`) and KV-precision (`8`/`4`/`16`) launcher prompts are active.*
-
-Use Ornith 1.5 8-bit first. It completed every 8-bit coding/tooling
-qualification cell in the current matrix, and the fastest correct
-configuration used standard responses with Thinking off. Choose 4-bit when
-its lower storage use and higher raw decode speed matter more than that result.
+Use **Ornith 1.5 35B-A3B 4-bit** first: it is the default installer, launcher,
+benchmark and golden baseline, and the only Ornith width shipped. Choose an
+Inkling 2 Mini install when a smaller footprint matters.
 
 > [!NOTE]
-> **7.x (`v7.4.1`) ships standalone TPP/1.1 engine plugins** for **Inkling 2
-> Mini** (`inkling-q4-k-xl-unsloth` and `inkling2mini` as `.ssdai` with
-> `--kv-bits 4|8|16`), **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`),
-> and all six **dense Qwen 3.5 2B/4B/9B** pairs (`DenseQwen35Plugin`, GPU or
-> `--engine cpu`). Other families keep their retained 6.x path. See the
+> **7.x (`v7.4.1`) ships standalone TPP/1.1 engine plugins** for the three
+> shipped installs: **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), the
+> **Inkling 2 Mini Unsloth GGUF build** (`inkling-q4-k-xl-unsloth`, `.ssdai`,
+> `--kv-bits 4|8|16`), and the **Inkling 2 Mini Original NVFP4 build**
+> (`inkling2mini`, `.ssdai`, `--kv-bits 4|8|16`). An install no shipped plugin
+> claims is refused by name — the 6.x engine path and the other families left
+> the tree (TT-142, 2026-11-28). See [Model Support](Model-Support) and the
 > [Changelog](Changelog).
 
 > [!TIP]
@@ -64,18 +55,15 @@ its lower storage use and higher raw decode speed matter more than that result.
 >
 > **Where it writes.** The finished model goes to `~/.tinytitan/models/<name>`
 > with its install receipt beside it, and the download plus its conversion are
-> staged under `~/.tinytitan/src/.build/` — the converted snapshot is what a
-> second width reuses, so it is kept until that width is installed. Put the
-> staging on another volume with `TINYTITAN_WORK_DIR=/Volumes/scratch/tt`
-> (one fetch, so a resumed conversion continues where it stopped). Everything
-> the install creates is under `~/.tinytitan` and `~/.local/bin`.
+> staged under `~/.tinytitan/src/.build/`. Put the staging on another volume
+> with `TINYTITAN_WORK_DIR=/Volumes/scratch/tt`. Everything the install creates
+> is under `~/.tinytitan` and `~/.local/bin`.
 >
 > **It checks disk space first.** A download is refused before it starts when
 > the staging volume or the models volume cannot hold it, naming both numbers
 > and both ways out (free space, or `TINYTITAN_WORK_DIR` on another volume);
-> `TINYTITAN_SKIP_DISK_CHECK=1` overrides. Staging is then cleaned
-> automatically as widths complete, and anything left — a snapshot waiting for
-> a width you have not installed yet — is reported by `tools/install_models.sh`
+> `TINYTITAN_SKIP_DISK_CHECK=1` overrides. Staging is cleaned automatically,
+> and anything left is reported by `tools/install_models.sh`
 > and reclaimable with `tools/install_models.sh clean`.
 
 ## 1. Check the Mac
@@ -87,42 +75,13 @@ the only supported toolchain.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
-| Ornith 1.5 8-bit | about 36.9 GB | Default, text-only |
-| Ornith 1.5 4-bit | about 19.5 GB | Supported, smaller and faster decode; the 7.0 shipped variant |
-| Qwen 3.6 4-bit | about 19.5 GB | Supported |
-| Qwen 3.6 8-bit | about 37.8 GB | Supported, slower |
-| Qwen-AgentWorld 4-bit | about 20 GB | Supported: tuned for agentic tool use |
-| Qwen-AgentWorld 8-bit | about 41 GB | Supported, slower |
-| KAT-Coder-V2.5-Dev 4-bit | about 20 GB | Supported: Kwaipilot's Qwen 3.6 fine-tune for agentic coding; measured on a real install |
-| KAT-Coder-V2.5-Dev 8-bit | about 38 GB | Supported; same answers, slower |
-| Qwen 3.5 2B / 4B / 9B | about 2.2–11.0 GB | 4-bit and 8-bit; GPU by default, CPU on request |
-| Qwen3.8-Flash-Next 4-bit | about 164 GB | Supported: the largest model, and the most disk |
-| Qwen3.8-Flash-Next 8-bit | about 220 GB | Supported, slower |
-| Inkling 2 Mini UD-Q4_K_XL (Unsloth) | about 17.6 GB | Supported (`.ssdai` plugin, `--kv-bits 4\|8\|16`, default 8-bit KV / 128K context) |
-| Inkling 2 Mini Original (NVFP4/MXFP8) | about 19.5 GB | Supported (`.ssdai` plugin, `--kv-bits 4\|8\|16`, opt-in MTP) |
+| Ornith 1.5 35B-A3B 4-bit | about 19.5 GB | Default, text-only; the golden baseline |
+| Inkling 2 Mini UD-Q4_K_XL (Unsloth) | about 17.6 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`, default 8-bit KV / 128K context) |
+| Inkling 2 Mini Original (NVFP4/MXFP8) | about 19.5 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`) |
 
-> [!NOTE]
-> **The `katcoder` install command was broken in 5.4–5.16** (issue #19). A
-> converter guard keyed its duplicate-tensor check on the tensor name instead of
-> name + width, so a fresh conversion stopped at the first routed expert with
-> `duplicate source tensor model.language_model.layers.N.mlp.experts.0.down_proj.weight`.
-> It was fixed in `025dacb` and first shipped in **v5.17**, and the
-> conversion now builds both widths from the real checkpoint; a full `both`
-> install is being re-verified (tracker **TT-048**). Installs already under
-> `models/` are unaffected — the bug was in conversion, not in the runtime.
-> **On a 5.4–5.16 build there is no installer workaround**; convert one width at
-> a time instead, then repack:
-> `python3 tools/prepare_agentworld.py --model katcoder --bits 4 --output .build/katcoder-affine --work .build/katcoder-shards`
-> followed by
-> `TinyTitanRepack --input-snapshot .build/katcoder-affine --model-id kat-coder-v2.5 --output models/kat-coder-v2.5_35B_A3B_4Bit`.
-
-> [!NOTE]
-> The dense Qwen 3.5 **2B** is a light worker, not a small agent: it is the right
-> size for chat, summaries and recall, and it can lose track of a two-part
-> instruction. Use a 4B or 9B, or a 35B, when the output has to be right.
-
-Sizes are approximate. `tools/install_models.sh --help` prints each model's
-source and exact disk size, and [Installation and
+**Qwen 4 Flash** is the one planned addition, run once it ships — no date is
+promised. Sizes are approximate. `tools/install_models.sh --help` prints each
+model's source and exact disk size, and [Installation and
 Configuration](Installation-and-Configuration) covers staging, disk checks and
 how to move a download to another volume.
 
@@ -153,27 +112,18 @@ swift build -c release
 ## 3. Install a model
 
 The installer streams verified ranges directly into the final `.ssdai`
-directory; it does not stage a second full checkpoint.
+directory; it does not stage a second full checkpoint. Every shipped row is
+4-bit; the retired families' keys were removed with their converters.
 
 ```bash
-# Recommended default 8-bit model; --model ornith15-8bit is optional
-swift run -c release TinyTitanRepack \
-  --output models/ornith-1.5_35B_A3B_8Bit
-
-# Smaller Ornith 1.5 text model, 4-bit
+# Recommended default model
 swift run -c release TinyTitanRepack \
   --model ornith15 \
   --output models/ornith-1.5_35B_A3B_4Bit
 
-# Optional Qwen 3.6 model, 4-bit
-swift run -c release TinyTitanRepack \
-  --model qwen36 \
-  --output models/qwen3.6_35B_A3B_4Bit
-
-# Optional Qwen 3.6 model, 8-bit
-swift run -c release TinyTitanRepack \
-  --model qwen36-8bit \
-  --output models/qwen3.6_35B_A3B_8Bit
+# Smaller Inkling 2 Mini installs (published quantizations, repacked)
+tools/install_models.sh inkling-q4-k-xl-unsloth
+tools/install_models.sh inkling2mini
 ```
 
 If the download is interrupted, repeat the same command with `--resume`.
@@ -181,26 +131,13 @@ Use `HF_TOKEN` only when Hugging Face explicitly requests authentication.
 
 ### The catalog installer
 
-`tools/install_models.sh` wraps these installs and knows the whole catalogue,
-including the models that are converted from a checkpoint rather than streamed.
-Running it with no argument shows what is installed and what is missing, and
-`--help` lists the sources:
+`tools/install_models.sh` wraps these installs; running it with no argument
+shows what is installed and what is missing, and `--help` lists the sources:
 
 ```bash
-tools/install_models.sh                     # what is installed
-tools/install_models.sh katcoder            # KAT-Coder-V2.5-Dev 4-bit
-tools/install_models.sh katcoder-8bit       # KAT-Coder-V2.5-Dev 8-bit
-tools/install_models.sh katcoder both       # both widths, ONE download
+tools/install_models.sh                  # what is installed
+tools/install_models.sh ornith15         # Ornith 1.5 35B-A3B 4-bit
 ```
-
-**Use `both` when you want two widths of the same model.** The Qwen3.5-MoE
-checkpoints -- Ornith 1.5, Qwen 3.6, Qwen-AgentWorld and KAT-Coder -- convert
-their 4-bit and 8-bit builds in a single pass from one ~70 GB fetch, so asking
-for one width at a time fetches that checkpoint twice. Installing a single
-width still converts both and keeps the other snapshot, so adding the second
-width later reuses it instead of downloading again. (The Ornith 1.5 122B is
-the exception: its two widths are separate fetches by design — no 24 GB Mac
-can hold both snapshots staged at once.)
 
 **An interrupted install resumes when you re-run it.** There is no flag to add:
 the installer adopts the output shards a previous run finished and keeps the
@@ -217,10 +154,10 @@ installing  12.3/38.1 GB  32%  eta 4m10s
 ```
 
 **The launcher fetches a model you ask for, or that you pick.** Run it with no
-arguments and the menu lists the models you have, then the supported ones you do
+arguments and the menu lists the models you have, then the shipped ones you do
 not, marked `not installed` — picking one of those downloads and converts it and
 then starts normally, so nothing about the choice differs from an installed
-model. `tools/server_launcher.sh --model katcoder --bits 4` does the same for a
+model. `tools/server_launcher.sh --model inkling2mini` does the same for a
 model named outright; `--install` answers the download question ahead of time. A
 piped or `--dry-run` invocation never downloads: it prints the
 `tools/install_models.sh <key>` command instead.
@@ -230,14 +167,16 @@ To discard an incomplete installation:
 ```bash
 swift run -c release TinyTitanRepack \
   --discard-partial \
-  --output models/ornith-1.5_35B_A3B_8Bit
+  --output models/ornith-1.5_35B_A3B_4Bit
 ```
 
 ### Optional Ornith MTP sidecar
 
-MTP is experimental and disabled by default. The official MLX text releases
-omit the draft layer, so prepare it from Ornith's pinned original shard. This
-downloads about 4.1 GiB and creates a roughly 454 MiB 4-bit sidecar:
+MTP measured no decode benefit on the M3 and is **out of the shipped paths**;
+the preparation tool stays for a measured experiment. The official MLX text
+releases omit the draft layer, so prepare it from Ornith's pinned original
+shard. This downloads about 4.1 GiB and creates a roughly 454 MiB 4-bit
+sidecar:
 
 ```bash
 python3 -m venv .build/ornith-mtp-venv
@@ -269,7 +208,7 @@ Enable it only for a measured experiment:
 
 ```bash
 .build/release/TinyTitanServer \
-  --model models/ornith-1.5_35B_A3B_8Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --mtp-model models/ornith-1.5_35B_A3B_MTP_4Bit \
   --prompt-cache-mode off \
   --port 8081
@@ -285,23 +224,23 @@ Verify without loading the model:
 ```bash
 swift run -c release TinyTitanRepack \
   --verify-install \
-  --input-ssdai models/ornith-1.5_35B_A3B_8Bit
+  --input-ssdai models/ornith-1.5_35B_A3B_4Bit
 ```
 
 Run a deterministic smoke test:
 
 ```bash
 .build/release/TinyTitanCLI \
-  --model models/ornith-1.5_35B_A3B_8Bit \
+  --model models/ornith-1.5_35B_A3B_4Bit \
   --prompt "The capital of France is" \
   --max-new 32 \
   --temperature 0
 ```
 
 Text is written to standard output; timing and token counts are written to
-standard error. The live KV cache defaults to 8-bit regardless of whether the
-installed weights are 4-bit or 8-bit. See [Runtime Controls](Runtime-Controls)
-for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
+standard error. The live KV cache defaults to 8-bit regardless of the
+installed weights' precision. See [Runtime Controls](Runtime-Controls)
+for 16-/8-/4-bit KV selection and Ornith's optional YaRN context.
 
 ## 5. Choose an interface
 
@@ -312,9 +251,9 @@ for 16-/8-/4-bit KV selection and optional 512K/1M YaRN context.
 
 ```bash
 tools/server_launcher.sh                                   # asks everything
-tools/server_launcher.sh --client server --model ornith 4   # API only
-tools/server_launcher.sh --client codex  --model ornith 4   # API + client
-tools/server_launcher.sh --model katcoder 4 --install       # fetch it, then start
+tools/server_launcher.sh --client server --model ornith     # API only
+tools/server_launcher.sh --client codex  --model ornith     # API + client
+tools/server_launcher.sh --model inkling2mini --install     # fetch it, then start
 ```
 
 DeepSeek Harness support was retired on 2026-11-26; the bundled harness setup
@@ -322,12 +261,11 @@ and its `--web` prompt box were removed. Use any OpenAI- or Anthropic-compatible
 client (Codex, Claude Code, Qwen Code, OpenCode, Zed) against the local server
 instead.
 
-Pick the model with `--model` and `--bits`: the keys are `ornith`, `qwen36`,
-`agentworld`, `katcoder`, `qwen38`, and `qwen35-2b`/`qwen35-4b`/`qwen35-9b`;
-`--bits 4|8` selects the width, and a served id from `/v1/models` names its own.
-The launcher serves OpenAI-compatible on `http://127.0.0.1:8080/v1` and Anthropic
-Messages at `http://127.0.0.1:8080`, and accepts any API key because it never
-authenticates.
+Pick the model with `--model`: the keys are `ornith` (also `ornith15`),
+`inkling-q4-k-xl-unsloth` and `inkling2mini`, and a served id from `/v1/models`
+names its own width. The launcher serves OpenAI-compatible on
+`http://127.0.0.1:8080/v1` and Anthropic Messages at `http://127.0.0.1:8080`,
+and accepts any API key because it never authenticates.
 
 ## If the model directory moves
 

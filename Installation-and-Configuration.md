@@ -82,9 +82,7 @@ difference outside the noise. The engineering note is
 ```bash
 tools/install_models.sh                     # what is installed, what staging is kept
 tools/install_models.sh --choose            # the install menu
-tools/install_models.sh qwen35-4b           # one width
-tools/install_models.sh katcoder both       # 4-bit and 8-bit from ONE download
-tools/install_models.sh --all-4bit          # every 4-bit model
+tools/install_models.sh ornith15            # one shipped install
 tools/install_models.sh clean               # drop staging that cannot be reused
 tools/install_models.sh --help              # every key, its source, disk size and environment variables
 ```
@@ -92,34 +90,26 @@ tools/install_models.sh --help              # every key, its source, disk size a
 Downloads and conversions report a percentage while they run (one rewritten
 line on a terminal, one line per 10% in a log; `TINYTITAN_NO_PROGRESS=1` turns
 it off). The launcher can also do this for you: `tools/server_launcher.sh
---model katcoder --bits 4` asks before fetching a model that is not on disk,
+--model ornith` asks before fetching a model that is not on disk,
 and `--install` answers yes ahead of time. A piped or `--dry-run` launcher never
 downloads.
 
 | Model | Keys | Notes |
 | --- | --- | --- |
-| Ornith 1.5 35B-A3B | `ornith15`, `ornith15-8bit` | The default install is `ornith15-8bit` |
-| Ornith 1.5 122B | `ornith122`, `ornith122-8bit` | One fetch per width (the solo converter drops its snapshot once the install exists) — 66.0 GB at 4-bit, 123.0 GB at 8-bit |
-| Qwen 3.6 35B-A3B | `qwen36`, `qwen36-8bit` | |
-| Qwen3.8-Flash-Next 125B-A6B | `qwen38flash`, `qwen38flash-8bit` | One ~360 GB fetch per width. The 4-bit build routes its experts at 4-bit and keeps every resident tensor (attention, shared expert, embedding, head) at 8-bit, the n-gram table fp16 — a quality-forward recipe; 8-bit is uniform. The MTP draft head is no longer an install type |
-| Qwen-AgentWorld 35B-A3B | `agentworld`, `agentworld-8bit` | Tuned for agentic tool use |
-| KAT-Coder-V2.5-Dev 35B-A3B | `katcoder`, `katcoder-8bit` | Kwaipilot's Qwen 3.6 fine-tune for coding |
-| Qwen 3.5 2B / 4B / 9B | `qwen35-2b`, `qwen35-4b`, `qwen35-9b` (+ `-8bit`) | Dense; the only models the CPU engine runs, and the models with dedicated 7.0 variant paths |
+| Ornith 1.5 35B-A3B | `ornith` (also `ornith15`) | The default install and the golden baseline; about 19.5 GB. Quantized here from the model's own bf16 release |
+| Inkling 2 Mini 26B-A5B, Unsloth | `inkling-q4-k-xl-unsloth` | Repacks the published `UD-Q4_K_XL` GGUF checkpoint into `.ssdai` at install |
+| Inkling 2 Mini 26B-A5B, Original | `inkling2mini` | Repacks the published NVFP4/MXFP8 checkpoint into `.ssdai` at install |
 
-**Use `both` when you want two widths of the same model.** The Qwen3.5-MoE
-checkpoints convert their 4-bit and 8-bit builds in a single pass from one
-~70 GB fetch, so asking for one width at a time fetches the checkpoint twice.
-Installing a single width still converts both and keeps the other snapshot, so
-adding the second width later reuses it.
+Every shipped row is **4-bit**; there is no second width to choose, and the
+retired families' install keys were removed with their converters (TT-142,
+2026-11-28 — see [Model Support](Model-Support) for the full list).
 
 > [!NOTE]
-> **The registry ships Ornith and the dense family.** `Ornith35B4Bit` is
-> parity-verified against 6.x; the dense Qwen 3.5 trio (2B/4B/9B at 4- and
-> 8-bit) is qualified on both engines — the GPU `DenseGPU` and a per-width
-> `CPUEngine` — with records dated 2026-11-20, carried by 7.2. The catalogue
-> above is unchanged; the remaining families stay on their 6.x path, and
-> `tinytitan catalog --check` validates the single registry behind the variant
-> targets. See [Features](Features) and the [Changelog](Changelog).
+> **The registry ships these three installs.** `registry/registry.json` is the
+> single inventory behind the TPP/1 plugins, and `tinytitan catalog --check`
+> validates it — a row with no target, an orphan target, or a
+> shipped-but-unqualified install is refused. See [Features](Features) and the
+> [Changelog](Changelog).
 
 **Where it goes.** Models install to `$TINYTITAN_MODELS_DIR` — the installer
 sets `~/.tinytitan/models`, a checkout uses `<repo>/models` — one directory per
@@ -142,16 +132,18 @@ direct-download path takes an explicit flag:
 
 ```bash
 swift run -c release TinyTitanRepack \
-  --model ornith15-8bit --output models/ornith-1.5_35B_A3B_8Bit --resume
+  --model ornith15 --output models/ornith-1.5_35B_A3B_4Bit --resume
 ```
 
 To fetch through a Hugging Face mirror, set the Hub's own variable (the
 converter also takes `--endpoint`): `HF_ENDPOINT=https://hf-mirror.com
-tools/install_models.sh qwen38flash`. Set `HF_TOKEN` only if Hugging Face
+tools/install_models.sh ornith15`. Set `HF_TOKEN` only if Hugging Face
 requests authentication.
 
-Every install is built from the model's own bf16 release and quantized here
-(group-64 affine); third-party quantizations are deliberately not used.
+Ornith is built from the model's own bf16 release and quantized here
+(group-64 affine); the two Inkling installs repack their published
+quantizations (Unsloth `UD-Q4_K_XL`, Original NVFP4/MXFP8) into `.ssdai`
+instead of re-quantizing.
 
 **An install's files belong to its owner.** Payload, partial and temporary files
 are created mode `0600`, and a path that is a symlink where a file is about to be
@@ -176,22 +168,21 @@ client to it. Interactive by default; every question has a default.
 
 ```bash
 tools/server_launcher.sh                                       # ask me everything
-tools/server_launcher.sh --client server --model qwen35-4b --bits 4
-tools/server_launcher.sh --client codex --model ornith --bits 8 --ram 8
-tools/server_launcher.sh --dry-run --model qwen38 --bits 4     # print, start nothing
+tools/server_launcher.sh --client server --model ornith
+tools/server_launcher.sh --client codex --model inkling2mini --ram 8
+tools/server_launcher.sh --dry-run --model inkling-q4-k-xl-unsloth  # print, start nothing
 ```
 
 | Flag | Values | Default | Meaning |
 | --- | --- | --- | --- |
 | `--client` | `server`, `codex`, `claude`, `qwen`, `opencode`, `zed` | `server` | Start the API alone, or the API plus that client's config |
 | `--model` | install key or catalogue id | asked | Which model to serve |
-| `--bits` | `4`, `8` | asked | Width for a model key |
-| `--engine` | `cpu`, `gpu` | the install's own | Which engine serves it; dense Qwen 3.5 is the only real choice |
+| `--bits` | `4`, `8` | asked | Width for a model key; every shipped row is 4-bit |
 | `--mode` | `fast`, `full` | `full` | `fast` strips coding-CLI boilerplate from the prompt |
 | `--answers` | `default`, `concise` | `default` | Concise adds the shorter-answer system prompt |
 | `--thinking` | `off`, `on`, or a level the model lists | `off` | Reasoning mode |
-| `--ram` | whole GB ≥ 4 | half of physical memory (the question's default) | Target for the whole server process (GPU models). The interactive question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or that half; an unattended run passes nothing and the install profile applies |
-| `--context` | number, `native`, `max` | `native` (262144) | Prompt plus response capacity; `--yarn` enables 524288/1048576/2097152/4194304/8388608/16777216 |
+| `--ram` | whole GB ≥ 4 | half of physical memory (the question's default) | Target for the whole server process. The interactive question offers 4, 6, 8, 10, 12, 14 or 16 GB, a custom whole number, or that half; an unattended run passes nothing and the install profile applies |
+| `--context` | number, `native`, `max` | `native` (the install's own window — 262144 for Ornith, 512K/1M native for Inkling) | Prompt plus response capacity; `--yarn` enables Ornith's 524288/1048576/2097152/4194304/8388608/16777216 |
 | `--kv` | `4`, `8`, `16` | `8` | KV-cache storage precision |
 | `--yarn` | flag | off | Enable YaRN context scaling |
 | `--port` | 1–65535 | `8080` | Server port (`TINYTITAN_PORT` overrides) |
