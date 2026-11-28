@@ -5,16 +5,16 @@
 > **Audit IDs.** `AUD-####` rows are the 2026-11-26 repository audit, moved here from the retired `AUDIT/ledger.json`; their evidence is in the audit branch history at `2260f1d9`. Closed audit work is in git history only; this tracker lists open work.
 
 Open work only: a concrete problem with a reproduction, or an unresolved
-decision. Status vocabulary is exactly **Open | In Progress | Blocked | Done |
-Won't Do**; IDs are stable and never reused. Closed rows leave the active table
-and are archived on the [Tracker Archive](Tracker-Archive) page.
+decision. Status vocabulary is exactly **Open | Blocked | Parked** per
+[`docs/task-table-standard.md`](https://github.com/Pummelchen/TinyTitan/blob/main/docs/task-table-standard.md)
+in the repository; IDs are stable and never reused. Closed rows leave the
+active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
-> **Performance work (owner instruction, 2026-11-27).** Target: the two Inkling
-> installs and Ornith 35B 4-bit as fast as this M3 allows — ANE prefill and GPU
-> decode timed with a stopwatch, waits removed. **Measurements are deferred**
-> while another workload (FXAI) shares the machine: only builds and technical
-> tests run now, and every change must land numerics-neutral (golden identity)
-> and carry a paired measurement before it is called a win.
+> **Performance work (owner instruction, 2026-11-27; measurement runs directed
+> by the owner, 2026-11-28).** Target: the two Inkling installs and Ornith
+> 35B 4-bit as fast as this M3 allows — ANE prefill and GPU decode timed with
+> a stopwatch, waits removed. Every change must land numerics-neutral (golden
+> identity) and carry a paired measurement before it is called a win.
 >
 > **Verification host (owner decision, 2026-11-27).** Phase E — an independent
 > fresh-clone Mac — is not run and is not required: **this Mac plus CI is the
@@ -58,12 +58,13 @@ and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 ## Tasks
 
-| ID | Title | Problem | Impact | Status | Priority | Owner | Created | Updated | Links |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ID | Task | Type | Area | Size | Status | Owner | Next step |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TT-144 | Ornith: the first valid scheduling-control sweep — land a winner or record the completed knob map | Improvement | Ornith decode | M | Open | here | The round-robin sweep (barrier / gpu-residency / event / immediate / per-layer × 3 rounds) is running; round 1 measured gpu-residency at 18.70 tok/s against the default's 14.05 with an identical output hash and the mode engaged (`gpu_classified_hits=77072`). When it completes: verify hash identity and counters across all rounds, run a confirmation study on any winner, flip the default only with the golden, full serial suite and lint green, and commit the pending perf-doc records (NVFP4 8-bit-KV premise refuted, Q4 96-slot default confirmed) with it. Evidence: `docs/perf-baseline-2026-11-28.md`, the handoff fix `f1465af5` that made these controls real. |
+| TT-145 | Ornith: re-measure the two structural gaps under the post-sweep default and bound the all-hit fast path | Investigation | Ornith decode | L | Open | here | After TT-144 lands: re-run the layer trace (`TINYTITAN_LAYER_TRACE`) under the new default; if the per-layer router-readback wait is gone, re-measure the `moe_phase1_hit -> miss_fixup` and `shared_expert -> routed` gaps. Whatever remains is the final boundary, or the prototype target — the `..._u16load_byid` kernel (device address table) is the recorded enabler for a GPU-decided all-resident path. |
+| TT-146 | Inkling 2 Mini: decide whether an Inkling-grade decode stall map is owed | Investigation | Inkling decode | M | Parked | here | The measured map is complete: the NVFP4 8-bit-KV premise is refuted on clean runs, the 96-slot default is confirmed optimal at the default context, and NVFP4's deficit against Q4 is attributed to its BF16 resident weights (TT-135). An Ornith-style per-layer stall map for the Inkling graph is new scope — revive it only if the owner wants Ornith-level exhaustion for the Inklings too. |
 
-
-
-Last verified: 2026-11-28 by `grep -cE '^\| (TT|AUD)-' Project-Tracker.md` = 0 (0 TT + 0 AUD; Open 0, In Progress 0, Blocked 0). Closed audit rows and the previous 60 Done/Won't Do are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-28 by `grep -cE '^\| TT-' Project-Tracker.md` = 3 (Open 2, Parked 1, Blocked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 
@@ -93,7 +94,7 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 | 6.x runtime | left the serving paths (TT-142, 2026-11-28) | `sources/TinyTitan` retains only an empty `Infrastructure/` shell; zero external `import TinyTitan` files remain |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) — re-run 2026-11-28 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 0, In Progress 0, Blocked 0 | the table above |
+| Active work | Open 2, Parked 1, Blocked 0 | the table above — TT-144 in flight (sweep), TT-145 waits on its outcome, TT-146 is an owner decision |
 
 ## Archive
 
