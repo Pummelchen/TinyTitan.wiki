@@ -79,8 +79,10 @@ the only supported toolchain.
 | Inkling 2 Mini UD-Q4_K_XL (Unsloth) | about 17.6 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`, default 8-bit KV / 128K context) |
 | Inkling 2 Mini Original (NVFP4/MXFP8) | about 19.5 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`) |
 
-**Qwen 4 Flash** is the one planned addition, run once it ships — no date is
-promised. Sizes are approximate. `tools/install_models.sh --help` prints each
+No additional models are planned. New models are accepted only through a fully
+working pull request using the
+[LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
+Sizes are approximate. `tools/install_models.sh --help` prints each
 model's source and exact disk size, and [Installation and
 Configuration](Installation-and-Configuration) covers staging, disk checks and
 how to move a download to another volume.

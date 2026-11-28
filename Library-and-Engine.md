@@ -176,5 +176,5 @@ possible.
 
 Both products ship from **one tag**, and the library's version is that tag —
 there is no second version to keep in step. `v7.4.1` is the current release
-and **v7.5 will be the final one**; the plan
+and **v7.5 will be the long-term support (LTS) release**; the plan
 (`docs/plan-embedded-library.md`) is the record of what is settled.

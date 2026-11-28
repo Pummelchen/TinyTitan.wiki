@@ -25,7 +25,8 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > **Release 7.5 narrows the matrix to three installs: Ornith 1.5 35B-A3B
 > 4-bit and the two Inkling 2 Mini installs** (UD-Q4_K_XL, and the original
 > NVFP4/MXFP8 checkpoint). A family outside that set is not a supported route;
-> one returns only when someone asks for it. Vision input is not supported —
+> one returns only through a fully working pull request using the LLM plugin
+> specification. Vision input is not supported —
 > every other API surface is. 8-bit Ornith is not shipped. The
 > [Model Support](Model-Support) page tracks the release line, and the current
 > speeds are the benchmark table in the
@@ -40,9 +41,13 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > The Inklings serve `--kv-bits 4|8|16` affine KV caches and multi-slot
 > concurrency, and the launcher (`tools/server_launcher.sh`) also offers Context
 > (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision selection.
-> The one planned addition outside the set is **Qwen 4 Flash**, run once it
-> ships — no date is promised. Beyond that, future resources go into
-> **TinyTitan Datacenter** and the main project **XAIOS**. See the
+> **Release 7.5 is the long-term support (LTS) line.** No new features or LLM
+> models are planned. New models are accepted only through a fully working pull
+> request using the
+> [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
+> Beyond that, future resources go into
+> **[TinyTitan Datacenter](https://github.com/Pummelchen/TinyTitan-Datacenter)**
+> and the main project **[XAIOS](https://github.com/Pummelchen/XAIOS)**. See the
 > [Changelog](Changelog).
 
 ## Start here

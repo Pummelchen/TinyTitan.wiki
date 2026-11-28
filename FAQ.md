@@ -8,7 +8,7 @@ set is Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs, and the
 6.x engine path and the dense CPU engine left the tree. The standing recipes
 below (the moved-model receipt, the model-process check) are unchanged. See
 [Model Support](Model-Support) for the matrix and
-[Home](Home) for the end-of-development note.*
+[Home](Home) for the long-term support (LTS) note.*
 
 ## Which model should I install?
 
@@ -16,8 +16,9 @@ Ornith 1.5 35B-A3B 4-bit is the default installer, launcher, benchmark, and
 real-inference baseline, and the only Ornith width shipped. Choose one of the
 two Inkling 2 Mini installs when a smaller footprint matters — the Unsloth
 GGUF build (`inkling-q4-k-xl-unsloth`) and the Original NVFP4 build
-(`inkling2mini`). **Qwen 4 Flash** is the one planned addition, run once it
-ships — no date is promised.
+(`inkling2mini`). No additional models are planned. New models are accepted
+only through a fully working pull request using the
+[LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
 
 ## Can I choose the CPU or the GPU?
 

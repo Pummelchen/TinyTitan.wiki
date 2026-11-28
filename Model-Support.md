@@ -19,10 +19,11 @@ statement, on `main` after the 2026-11-28 merge.*
 | Inkling 2 Mini 26B-A5B, Unsloth | UD-Q4_K_XL (`.ssdai`) | `Inkling2GGUFQ4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling-q4-k-xl-unsloth` | 7.3 |
 | Inkling 2 Mini 26B-A5B, Original | NVFP4/MXFP8 (`.ssdai`) | `Inkling2NVFP4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling2mini` | 7.3 |
 
-**Qwen 4 Flash** is the one planned addition outside this set, run once it
-ships — no date is promised. **Release 7.5 narrows the matrix to these three
-installs and marks the end of the project** (see the README and
-[Home](Home)).
+No additional models are planned. New models are accepted only through a fully
+working pull request using the
+[LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
+**Release 7.5 narrows the matrix to these three installs and starts the
+long-term support (LTS) line** (see the README and [Home](Home)).
 
 ## Left the matrix (owner decision, 2026-11-27)
 
@@ -36,8 +37,8 @@ The retired families' engines and converters left the tree with TT-142
 - Ornith 1.5 122B and Ornith 1.5 35B-A3B 8-bit (8-bit is not shipped)
 - K2-Horizon-MoVA 36B-A4B, NVIDIA Nemotron 3.5 Bolt, Laguna-S-2.1
 
-The shared rule: **a retired model returns only if a user asks for it on
-GitHub**, never from a plan.
+The shared rule: **a retired model returns only through a fully working pull
+request using the LLM plugin specification**, never from a plan.
 
 ## Reading the notes
 

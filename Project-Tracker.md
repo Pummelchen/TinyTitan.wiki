@@ -72,8 +72,8 @@ owner decisions closed. Every wait it named is decided: the supported matrix is
 **Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs** (KAT, Laguna,
 Qwen3.8 including its GGUF route, Ornith 122B, dense Qwen 3.5, Qwen 4.0 and the
 Maya/QSA remainder all left), the K2/Nemotron front-end questions closed with
-their retirements, and TT-114 (Qwen 4.0 Flash) remains the one publication
-wait — run once it ships, no date promised. `models/` holds the three shipped
+their retirements, and any new model now requires a fully working pull request
+using the LLM plugin specification. `models/` holds the three shipped
 installs (Ornith 4-bit, Inkling GGUF Q4, Inkling NVFP4; checked 2026-11-28).
 
 ## Engine status at a glance (2026-11-28)
@@ -83,7 +83,7 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Current release | `v7.4.1` — **v7.5 will be the final release** | `v7.4` (Inkling 4/8/16-bit affine KV cache + TPP/1.1 mandatory parameter enforcement) and `v7.4.1` (issue #35 prompt-cache `ENOENT` eviction fix + chaos tests) |
+| Current release | `v7.4.1` — **v7.5 will be the long-term support (LTS) release** | `v7.4` (Inkling 4/8/16-bit affine KV cache + TPP/1.1 mandatory parameter enforcement) and `v7.4.1` (issue #35 prompt-cache `ENOENT` eviction fix + chaos tests) |
 | Plugin protocol (TPP/1.1) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133) |
 | Plugins compiled in | 4 | Template (golden base), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit — no 6.x adapter, no dense plugins (TT-142) |
 | Installs on disk served by their own plugin | 3 of 3 `.ssdai` | Ornith 4-bit (`ornith`), Inkling 2 Mini UD-Q4_K_XL (Unsloth) (`inkling-q4-k-xl-unsloth`), Inkling 2 Mini Original (`inkling2mini`) — all three registered in `registry/registry.json`; an install no plugin claims is refused by name |

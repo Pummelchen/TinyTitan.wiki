@@ -4,14 +4,14 @@
 
 TinyTitan is a native Swift 6 and Metal runtime for MoE models far larger than
 the machine's RAM on Apple Silicon. **Release 7.5 narrows the shipped matrix to
-Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs and marks the end
-of the project** (see the README and [Model Support](Model-Support)).
+Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs and starts the
+long-term support (LTS) line** (see the README and [Model Support](Model-Support)).
 
 ## Core capabilities
 
 | Area | What TinyTitan provides |
 | --- | --- |
-| Models | The shipped matrix at 4-bit — Ornith 1.5 35B-A3B and the two Inkling 2 Mini installs — each verified against a golden baseline before it is called supported; **Qwen 4 Flash** joins once it ships. See [Model Support](Model-Support) |
+| Models | The shipped matrix at 4-bit — Ornith 1.5 35B-A3B and the two Inkling 2 Mini installs — each verified against a golden baseline before it is called supported. New models are accepted only through a fully working pull request using the [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md). See [Model Support](Model-Support) |
 | Architecture (7.x / TPP/1.1) | Standalone engine plugins under `sources/Engines/` (plus `sources/Plugins/TemplatePlugin`, the golden base) over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by `tinytitan catalog --check` and `TinyTitanCLI plugin-check` (enforcing `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`). An install no shipped plugin claims is refused by name |
 | Format | Its own high-speed model format and a converter that builds it straight from the original weights — no MLX and no GGUF dependency at runtime (the shipped Unsloth GGUF checkpoint is repacked into `.ssdai` at install) |
 | Memory | Bounded SSD streaming for routed experts, with hit/fixup overlap between cache-hit execution and miss reads; the resident expert cache is sized per install from the model's own expert stride and clamped to **a third of physical memory**, so a smaller Mac is not handed a budget tuned on a larger one |
