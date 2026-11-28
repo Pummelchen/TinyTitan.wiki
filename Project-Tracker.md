@@ -60,11 +60,10 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-144 | Ornith: the first valid scheduling-control sweep — land a winner or record the completed knob map | Improvement | Ornith decode | M | Open | here | The round-robin sweep (barrier / gpu-residency / event / immediate / per-layer × 3 rounds) is running; round 1 measured gpu-residency at 18.70 tok/s against the default's 14.05 with an identical output hash and the mode engaged (`gpu_classified_hits=77072`). When it completes: verify hash identity and counters across all rounds, run a confirmation study on any winner, flip the default only with the golden, full serial suite and lint green, and commit the pending perf-doc records (NVFP4 8-bit-KV premise refuted, Q4 96-slot default confirmed) with it. Evidence: `docs/perf-baseline-2026-11-28.md`, the handoff fix `f1465af5` that made these controls real. |
-| TT-145 | Ornith: re-measure the two structural gaps under the post-sweep default and bound the all-hit fast path | Investigation | Ornith decode | L | Open | here | After TT-144 lands: re-run the layer trace (`TINYTITAN_LAYER_TRACE`) under the new default; if the per-layer router-readback wait is gone, re-measure the `moe_phase1_hit -> miss_fixup` and `shared_expert -> routed` gaps. Whatever remains is the final boundary, or the prototype target — the `..._u16load_byid` kernel (device address table) is the recorded enabler for a GPU-decided all-resident path. |
+| TT-145 | Ornith: re-measure the two structural gaps under the shipped default and bound the all-hit fast path | Investigation | Ornith decode | L | Open | here | TT-144's sweep left the default unchanged (gpu-residency's classification is free and buys nothing), so the layer trace (`TINYTITAN_LAYER_TRACE`) runs under the shipped default: re-measure the `moe_phase1_hit -> miss_fixup` and `shared_expert -> routed` gaps on current `main`, then bound the all-hit fast path — the `..._u16load_byid` kernel (device address table) is the recorded enabler for a GPU-decided all-resident path. |
 | TT-146 | Inkling 2 Mini: decide whether an Inkling-grade decode stall map is owed | Investigation | Inkling decode | M | Parked | here | The measured map is complete: the NVFP4 8-bit-KV premise is refuted on clean runs, the 96-slot default is confirmed optimal at the default context, and NVFP4's deficit against Q4 is attributed to its BF16 resident weights (TT-135). An Ornith-style per-layer stall map for the Inkling graph is new scope — revive it only if the owner wants Ornith-level exhaustion for the Inklings too. |
 
-Last verified: 2026-11-28 by `grep -cE '^\| TT-' Project-Tracker.md` = 3 (Open 2, Parked 1, Blocked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-11-28 by `grep -cE '^\| TT-' Project-Tracker.md` = 2 (Open 1, Parked 1, Blocked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 
@@ -94,7 +93,7 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 | 6.x runtime | left the serving paths (TT-142, 2026-11-28) | `sources/TinyTitan` retains only an empty `Infrastructure/` shell; zero external `import TinyTitan` files remain |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) — re-run 2026-11-28 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 2, Parked 1, Blocked 0 | the table above — TT-144 in flight (sweep), TT-145 waits on its outcome, TT-146 is an owner decision |
+| Active work | Open 1, Parked 1, Blocked 0 | the table above — TT-145 (structural gaps under the shipped default; the all-hit fast path), TT-146 (owner decision) |
 
 ## Archive
 
