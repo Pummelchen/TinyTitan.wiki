@@ -60,9 +60,9 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| — | *No open tasks — all Ornith 1.5 35B-A3B 4-bit and Inkling 2 Mini tasks closed (`TT-145`, `TT-146`, `TT-147` archived 2026-11-28).* | — | — | — | — | — | Ready for `v7.5` LTS. |
+| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Identify which of Ornith 4-bit, Inkling Q4, and Inkling NVFP4 have a vision encoder, then add image input and tests for each capable model. |
 
-Last verified: 2026-11-28 by `grep -cE '^\| TT-' Project-Tracker.md` = 0 (Open 0, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-12-02 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 
@@ -92,7 +92,7 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 | 6.x runtime | left the serving paths (TT-142, 2026-11-28) | `sources/TinyTitan` retains only an empty `Infrastructure/` shell; zero external `import TinyTitan` files remain |
 | Lint gates | 20/20 passing | `tools/lint.sh` (0 files > 500 lines, 0 `TODO`/`FIXME`/`HACK` in `sources/`) — re-run 2026-11-28 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 0, Blocked 0, Parked 0 | All Ornith and Inkling tasks closed (`TT-145`, `TT-146`, `TT-147` archived 2026-11-28) |
+| Active work | Open 1, Blocked 0, Parked 0 | TT-148: vision support for shipped models that expose a vision encoder |
 
 ## Archive
 
