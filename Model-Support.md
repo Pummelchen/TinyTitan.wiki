@@ -19,6 +19,11 @@ statement, on `main` after the 2026-11-28 merge.*
 | Inkling 2 Mini 26B-A5B, Unsloth | UD-Q4_K_XL (`.ssdai`) | `Inkling2GGUFQ4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling-q4-k-xl-unsloth` | 7.3 |
 | Inkling 2 Mini 26B-A5B, Original | NVFP4/MXFP8 (`.ssdai`) | `Inkling2NVFP4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling2mini` | 7.3 |
 
+Ornith also serves image input: its 333-tensor vision sidecar is copied into
+the install and `api-feature-check --media` is **11/11** (a red PNG answers
+"Red"). Inkling's class-token tower and image marker are verified; its installs
+are downloading.
+
 No additional models beyond the Qwen 4 qualification are planned for 7.5. New
 models are accepted only through a fully working pull request using the
 [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
