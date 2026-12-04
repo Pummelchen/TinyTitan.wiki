@@ -5,6 +5,24 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-149 closed Done (2026-12-04): Qwen 4 35B-A3B TPP/1 route
+
+**Qualified on the M3.** The text route is `qwen4flash` (routed experts 4-bit,
+rest 8-bit, fp16 n-gram table), served by `Qwen4Flash35BPlugin`; the install is
+61.2 GB / 49 hashed files and `--verify-install` passes. `api-feature-check`
+is **10/10** (plain, stream, tools, streamed tools, follow-up, stop, JSON
+schema, thinking, Anthropic tools, Responses tools). The greedy 96-token golden
+is `benchmark/golden/qwen4-35b-a3b-4e8r.txt` (SHA-256 `ff176195…`) and re-checks
+byte-identical. 12G/256K measures **8.39 tok/s** (64 slots, cache 4.22G, KV
+3.44G, resident 3.30G, estimate 10.96G); native 1M loads at 4-bit KV with a
+measured **12.59G floor** and 7.4 tok/s, so the 12G target is 0.59G below the
+floor and says so. Reasoning is low/high/xhigh (default high), both card
+sampling rows are live, and `reasoning_content` round-trips. The ANE sidecar
+exported and verified (folded QSA); the split-tail bridge was fixed and it ran
+1.28x faster prefill at 6K and 1.15x at 13.8K, but its greedy output is not
+identical (2 tokens “None” vs 8 different tokens), so it is rejected on quality
+and kept as `ane_prefill-rejected`. Vision/video remains TT-148.
+
 ## TT-147 closed Won't Do (2026-11-28): Both Inkling 2 Mini engines are nondeterministic on greedy decode
 
 **Refuted (not a bug).** The reported reproduction (`TinyTitanCLI --model models/inkling-2-mini_GGUF-Q4 --prompt "The capital of France is" --max-new 8`) omitted `--temperature 0`, so `TinyTitanCLI` ran with its default house sampling (`temperature = 0.6`, unseeded) rather than greedy decode. Verified with `--temperature 0`: 3/3 runs on `inkling-2-mini_GGUF-Q4` are byte-identical (0 diff across every per-visit activation dump) and 3/3 runs on `inkling-2-mini_NVFP4` are byte-identical. Temporary `TINYTITAN_VISIT_DUMP` instrumentation removed.

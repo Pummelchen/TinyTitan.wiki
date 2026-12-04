@@ -28,7 +28,7 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > one returns only through a fully working pull request using the LLM plugin
 > specification. Vision input is not supported —
 > every other API surface is. Qwen 4 35B-A3B was added after 7.5 as TT-149 and
-> is in qualification; it is text-only until TT-148. 8-bit Ornith is not
+> is qualified (8.4 tok/s at 12G/256K); it is text-only until TT-148. 8-bit Ornith is not
 > shipped. The [Model Support](Model-Support) page tracks the release line, and
 > the current speeds are the benchmark table in the
 > [README](https://github.com/Pummelchen/TinyTitan#benchmarks).

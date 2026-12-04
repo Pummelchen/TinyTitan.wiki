@@ -25,17 +25,19 @@ models are accepted only through a fully working pull request using the
 **Release 7.5 narrows the matrix to these three installs and starts the
 long-term support (LTS) line** (see the README and [Home](Home)).
 
-### In qualification (post-7.5 owner goal, TT-149)
+### Qwen 4 35B-A3B (post-7.5, TT-149 — qualified)
 
 | Model | Bits | Engine plugin | Install key | State |
 | --- | --- | --- | --- | --- |
-| Qwen 4 35B-A3B | routed experts 4, rest 8, fp16 n-gram table | `Qwen4Flash35BPlugin` | `qwen4-35b` | Install converting; golden/api/perf pending |
+| Qwen 4 35B-A3B | routed experts 4, rest 8, fp16 n-gram table | `Qwen4Flash35BPlugin` | `qwen4-35b` | Qualified 2026-12-04: golden, API 10/10, 8.4 tok/s at 12G/256K |
 
 The Qwen 4 route is text-only: the checkpoint has a 27-layer vision tower, but
 the converter excludes it and the server does not implement image/video input
 (TT-148). Its native window is 1,048,576 tokens; reasoning is
 `low|high|xhigh` with `high` the default, and the two sampling rows follow the
-published card. See `docs/qwen4-35b-a3b.md` in the repository.
+published card. Native 1M loads at a measured 12.59G floor with 4-bit KV; the
+ANE prefill is 1.28x faster at 6K but its greedy output is not identical, so it
+is rejected on quality and kept as `ane_prefill-rejected`. See `docs/qwen4-35b-a3b.md` in the repository.
 
 ## Left the matrix (owner decision, 2026-11-27)
 
