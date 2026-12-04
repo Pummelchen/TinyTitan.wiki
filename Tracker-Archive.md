@@ -5,6 +5,20 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-150 closed Done (2026-12-04): Qwen 4 35B-A3B re-quantified to 4E-16R
+
+**Qualified on the M3.** The shipped recipe is routed experts 4-bit, every other
+weight at the checkpoint's bf16 (351 promoted tensors), fp16 n-gram table. The
+install is 64.77 GB / 49 hashed files and `--verify-install` passes; the plugin
+`ai.tinytitan.qwen4-35b-a3b-4e16r` resolves. The greedy 96-token golden is
+`benchmark/golden/qwen4-35b-a3b-4e16r.txt` (SHA-256 `d245d782…`) and re-checks
+identical. `api-feature-check --media` is **11/11**, including a live red-PNG
+image answering "Red". 12G/256K measures **6.21 tok/s** (40 slots, cache 2.64G,
+KV 3.44G, resident 5.76G, estimate 11.84G); native 1M loads at a **15.06G**
+floor with 4-bit KV, so 12G/1M is not reachable on this recipe. The 4E-8R
+predecessor's 8.39 tok/s and 12.59G floor are superseded; the ANE sidecar
+belonged to that build and was removed with it.
+
 ## TT-149 closed Done (2026-12-04): Qwen 4 35B-A3B TPP/1 route
 
 **Qualified on the M3.** The text route is `qwen4flash` (routed experts 4-bit,
@@ -22,6 +36,11 @@ exported and verified (folded QSA); the split-tail bridge was fixed and it ran
 1.28x faster prefill at 6K and 1.15x at 13.8K, but its greedy output is not
 identical (2 tokens “None” vs 8 different tokens), so it is rejected on quality
 and kept as `ane_prefill-rejected`. Vision/video remains TT-148.
+
+**Superseded 2026-12-04 (TT-150):** the owner moved the shipped recipe to
+routed experts 4-bit / bf16 rest / fp16 n-gram table. The 4E-8R install, golden
+and measurements above are the predecessor record; the 4E-16R rebuild and its
+re-qualification are tracked as TT-150.
 
 ## TT-147 closed Won't Do (2026-11-28): Both Inkling 2 Mini engines are nondeterministic on greedy decode
 

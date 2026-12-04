@@ -60,7 +60,7 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Qwen 4 35B-A3B has a 27-layer ViT (333 `model.visual.*` tensors) that the converter drops; Ornith/Inkling need the same inventory. The phased program is `docs/plan-qwen4-vision.md`: retain the tower, implement the ViT/preprocessing/token expansion/embedding injection, then the media API and video. The text route is qualified; the server returns 501 for media. |
+| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Qwen 4 image input is **live** (`api-feature-check --media` 11/11, red PNG → "Red"). Ornith shares that tower and its plugin is wired; its 19.5 GB install is downloading. Inkling's class-token tower is reference-exact (max 3.5e-6) and its encoder is wired, but its chat protocol uses `<\|content_image\|><\|unused_200054\|><\|end_message\|>` and needs its own marker path. Video and a Metal/ANE tower remain. `docs/plan-qwen4-vision.md`. |
 
 Last verified: 2026-12-04 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
@@ -84,17 +84,17 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Current release | `v7.5` (LTS) | Four qualified routes: Ornith, the two Inklings, and Qwen 4 (TT-149) |
+| Current release | `v7.5` (LTS) | Four routes: Ornith, the two Inklings, and Qwen 4 (TT-149; 4E-16R qualified 2026-12-04) |
 | Plugin protocol (TPP/1.1) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133) |
-| Plugins compiled in | 6 | Template (golden base), Qwen 4 35B-A3B (qualified 2026-12-04), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit, reference-only Qwen 3.8 — no 6.x adapter, no dense plugins (TT-142, TT-149) |
+| Plugins compiled in | 6 | Template (golden base), Qwen 4 35B-A3B (4E-16R qualified 2026-12-04), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit, reference-only Qwen 3.8 — no 6.x adapter, no dense plugins (TT-142, TT-149) |
 | Installs on disk served by their own plugin | 4 of 4 `.ssdai` | Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 35B-A3B are installed and registered |
 | api-feature-check | 10/10 | Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 (GPU routes; streaming cadence enforced) |
-| Golden baselines | identical | `ornith-4`, `inkling2-gguf-q4`, `inkling2-nvfp4` re-verified 2026-11-28; `qwen4` captured and re-checked byte-identical on 2026-12-04 |
+| Golden baselines | identical | `ornith-4`, `inkling2-gguf-q4`, `inkling2-nvfp4` re-verified 2026-11-28; `qwen4` 4E-16R captured and re-checked identical 2026-12-04 (SHA-256 `d245d782…`) |
 | Inkling KV cache & concurrency | Done | `--kv-bits 4\|8\|16` affine Metal kernels (default 8-bit; up to 2.23–2.94× faster at 256K) and `--max-concurrent-sequences` per-slot KV/conv state |
 | 6.x runtime | gone (TT-142) | zero external `import TinyTitan` files and no `sources/TinyTitan` target remain |
 | Lint gates | 19/19 passing | `tools/lint.sh` re-run 2026-12-04 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 1, Blocked 0, Parked 0 | TT-148 (vision/video); TT-149 closed |
+| Active work | Open 1, Blocked 0, Parked 0 | TT-148 (vision/video); TT-149 and TT-150 closed |
 
 ## Archive
 

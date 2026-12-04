@@ -25,19 +25,26 @@ models are accepted only through a fully working pull request using the
 **Release 7.5 narrows the matrix to these three installs and starts the
 long-term support (LTS) line** (see the README and [Home](Home)).
 
-### Qwen 4 35B-A3B (post-7.5, TT-149 — qualified)
+### Qwen 4 35B-A3B (post-7.5, TT-149; re-quantified in TT-150)
 
 | Model | Bits | Engine plugin | Install key | State |
 | --- | --- | --- | --- | --- |
-| Qwen 4 35B-A3B | routed experts 4, rest 8, fp16 n-gram table | `Qwen4Flash35BPlugin` | `qwen4-35b` | Qualified 2026-12-04: golden, API 10/10, 8.4 tok/s at 12G/256K |
+| Qwen 4 35B-A3B | routed experts 4, rest bf16, fp16 n-gram table | `Qwen4Flash35BPlugin` | `qwen4-35b` | Qualified 2026-12-04: golden, API 11/11 (incl. image), 6.21 tok/s at 12G/256K, 15.06G 1M floor |
 
-The Qwen 4 route is text-only: the checkpoint has a 27-layer vision tower, but
-the converter excludes it and the server does not implement image/video input
-(TT-148). Its native window is 1,048,576 tokens; reasoning is
+The owner changed the recipe on 2026-12-04 from 8-bit rest to the checkpoint's
+own bf16 for every non-expert weight; the n-gram table stays fp16. The 4E-16R
+qualification is golden-identical, API 11/11 (including image input), 6.21 tok/s
+at 12G/256K and a 15.06G 1M floor; the 8-bit-rest build's 8.4 tok/s and 12.59G
+floor are the superseded predecessor measurement.
+Image input is live: the native tower, PIL-exact resize, `<|image_pad|>`
+expansion, per-chunk embedding injection and OpenAI/Anthropic/Responses image
+parts pass a live red-PNG check. Ornith shares the tower; Inkling's class-token
+tower is reference-exact but its prompt marker path is still open. Video is not
+implemented (TT-148). Its native window is 1,048,576 tokens; reasoning is
 `low|high|xhigh` with `high` the default, and the two sampling rows follow the
-published card. Native 1M loads at a measured 12.59G floor with 4-bit KV; the
-ANE prefill is 1.28x faster at 6K but its greedy output is not identical, so it
-is rejected on quality and kept as `ane_prefill-rejected`. See `docs/qwen4-35b-a3b.md` in the repository.
+published card. The ANE prefill is 1.28x faster at 6K but its greedy output is
+not identical, so it is rejected on quality and kept as `ane_prefill-rejected`.
+See `docs/qwen4-35b-a3b.md` and `docs/plan-qwen4-vision.md` in the repository.
 
 ## Left the matrix (owner decision, 2026-11-27)
 
