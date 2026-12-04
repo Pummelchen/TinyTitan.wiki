@@ -60,7 +60,7 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Identify which of Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 35B-A3B have a vision encoder, then add image/video input and tests for each capable model. Qwen 4's 27-layer ViT is currently excluded by the converter and the server is text-only. |
+| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Qwen 4 35B-A3B has a 27-layer ViT (333 `model.visual.*` tensors) that the converter drops; Ornith/Inkling need the same inventory. The phased program is `docs/plan-qwen4-vision.md`: retain the tower, implement the ViT/preprocessing/token expansion/embedding injection, then the media API and video. The text route is qualified; the server returns 501 for media. |
 
 Last verified: 2026-12-04 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
