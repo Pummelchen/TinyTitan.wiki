@@ -27,9 +27,10 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > NVFP4/MXFP8 checkpoint). A family outside that set is not a supported route;
 > one returns only through a fully working pull request using the LLM plugin
 > specification. Vision input is not supported —
-> every other API surface is. 8-bit Ornith is not shipped. The
-> [Model Support](Model-Support) page tracks the release line, and the current
-> speeds are the benchmark table in the
+> every other API surface is. Qwen 4 35B-A3B was added after 7.5 as TT-149 and
+> is in qualification; it is text-only until TT-148. 8-bit Ornith is not
+> shipped. The [Model Support](Model-Support) page tracks the release line, and
+> the current speeds are the benchmark table in the
 > [README](https://github.com/Pummelchen/TinyTitan#benchmarks).
 
 > [!NOTE]

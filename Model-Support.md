@@ -19,11 +19,23 @@ statement, on `main` after the 2026-11-28 merge.*
 | Inkling 2 Mini 26B-A5B, Unsloth | UD-Q4_K_XL (`.ssdai`) | `Inkling2GGUFQ4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling-q4-k-xl-unsloth` | 7.3 |
 | Inkling 2 Mini 26B-A5B, Original | NVFP4/MXFP8 (`.ssdai`) | `Inkling2NVFP4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling2mini` | 7.3 |
 
-No additional models are planned. New models are accepted only through a fully
-working pull request using the
+No additional models beyond the Qwen 4 qualification are planned for 7.5. New
+models are accepted only through a fully working pull request using the
 [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
 **Release 7.5 narrows the matrix to these three installs and starts the
 long-term support (LTS) line** (see the README and [Home](Home)).
+
+### In qualification (post-7.5 owner goal, TT-149)
+
+| Model | Bits | Engine plugin | Install key | State |
+| --- | --- | --- | --- | --- |
+| Qwen 4 35B-A3B | routed experts 4, rest 8, fp16 n-gram table | `Qwen4Flash35BPlugin` | `qwen4-35b` | Install converting; golden/api/perf pending |
+
+The Qwen 4 route is text-only: the checkpoint has a 27-layer vision tower, but
+the converter excludes it and the server does not implement image/video input
+(TT-148). Its native window is 1,048,576 tokens; reasoning is
+`low|high|xhigh` with `high` the default, and the two sampling rows follow the
+published card. See `docs/qwen4-35b-a3b.md` in the repository.
 
 ## Left the matrix (owner decision, 2026-11-27)
 
