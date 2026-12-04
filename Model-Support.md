@@ -51,6 +51,22 @@ published card. The ANE prefill is 1.28x faster at 6K but its greedy output is
 not identical, so it is rejected on quality and kept as `ane_prefill-rejected`.
 See `docs/qwen4-35b-a3b.md` and `docs/plan-qwen4-vision.md` in the repository.
 
+
+## Media support (2026-12-04)
+
+| Install | Image | Video | PDF |
+| --- | --- | --- | --- |
+| Qwen 4 35B-A3B 4E-16R | **live**, `api-feature-check --media` 11/11 | code wired; live gate pending | 4K page rendering, unit-tested; live gate pending |
+| Ornith 1.5 35B-A3B 4-bit | **live**, 11/11 | code wired; live gate pending | generic image path; live gate pending |
+| Inkling 2 Mini UD-Q4_K_XL | tower and marker verified; install interrupted | not supported (no protocol) | renders to images; unverified |
+| Inkling 2 Mini NVFP4 | same, not installed | not supported | same |
+
+PDF is not a native tensor input: `PDFPageRenderer` renders each page at up to
+4K and the page image goes through the vision tower. Video samples frames with
+AVFoundation (2 fps, 4–768 frames), packs temporal pairs, and attends per frame
+with timestamped group markers. The full remaining list and the resume prompt
+are in `docs/handover-vision-media.md`.
+
 ## Left the matrix (owner decision, 2026-11-27)
 
 The retired families' engines and converters left the tree with TT-142

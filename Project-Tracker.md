@@ -60,7 +60,7 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | Qwen 4 and Ornith image input are **live** (both `api-feature-check --media` 11/11, red PNG → "Red"). Inkling's class-token tower, its `<\|content_image\|>` marker and the pad expansion are verified; the Q4/NVFP4 installs are downloading. Video preprocessing and per-frame attention are reference-exact; the video wire path and a Metal/ANE tower remain. `docs/plan-qwen4-vision.md`. |
+| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | **Qwen 4 4E-16R and Ornith image input are live** (both 11/11, red PNG → "Red"). Video and PDF are implemented; their live API gates have not run. Inkling Q4 install was interrupted at 1.7 GB (`--resume` state present) and NVFP4 is not installed; its tower/marker are verified. Resume from `docs/handover-vision-media.md`; 12G/1M remains a 15.06G floor and ANE is rejected on quality. |
 
 Last verified: 2026-12-04 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 

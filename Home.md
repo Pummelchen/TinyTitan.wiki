@@ -30,7 +30,9 @@ the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 > every other API surface is. Qwen 4 35B-A3B was added after 7.5 as TT-149 and
 > moved to 4-bit experts / bf16 rest in TT-150 and is qualified: 6.21 tok/s at
 > 12G/256K, a 15.06G 1M floor, and image input live (API 11/11). Video is still
-> open in TT-148, and Ornith/Inkling image wiring is in progress. 8-bit Ornith is not
+> open in TT-148. Qwen 4 and Ornith serve images now; **v7.5.1, shipping in a
+> few hours, adds Qwen 4 35B-A3B plus image, video and PDF input** (video and
+> PDF live gates are the last step; see `docs/handover-vision-media.md`). 8-bit Ornith is not
 > shipped. The [Model Support](Model-Support) page tracks the release line, and
 > the current speeds are the benchmark table in the
 > [README](https://github.com/Pummelchen/TinyTitan#benchmarks).
