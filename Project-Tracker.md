@@ -60,7 +60,7 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Open | here | **Qwen 4 4E-16R and Ornith image input are live** (both 11/11, red PNG → "Red"). Video and PDF are implemented; their live API gates have not run. Inkling Q4 install was interrupted at 1.7 GB (`--resume` state present) and NVFP4 is not installed; its tower/marker are verified. Resume from `docs/handover-vision-media.md`; 12G/1M remains a 15.06G floor and ANE is rejected on quality. |
+| TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Done | here | **All 3 LLMs / 4 installs live-verified** (`2226eeb`, `86323cd`): TPP/1.2 plugin media contract (`imageInput`/`videoInput`/`pdfInput`), Qwen 4 4E-16R (11/11 + video `'Red'` + PDF `'Red'`), Ornith 1.5 35B-A3B 4-bit (11/11 + video `'Red.'` + PDF `'Red.'`), Inkling 2 Mini UD-Q4_K_XL (12/12: 10/10 + image `'red'` + PDF `'Red'`), Inkling 2 Mini NVFP4 (12/12: 10/10 + image `'The image is red.'` + PDF `'Red'`). 12G/1M remains a 15.06G floor on bf16 rest; ANE remains rejected on quality. |
 
 Last verified: 2026-12-04 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
@@ -94,7 +94,7 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 | 6.x runtime | gone (TT-142) | zero external `import TinyTitan` files and no `sources/TinyTitan` target remain |
 | Lint gates | 19/19 passing | `tools/lint.sh` re-run 2026-12-04 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 1, Blocked 0, Parked 0 | TT-148 (vision/video); TT-149 and TT-150 closed |
+| Active work | Open 0, Blocked 0, Parked 0 | TT-148, TT-149, and TT-150 closed |
 
 ## Archive
 
