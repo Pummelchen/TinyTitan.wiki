@@ -84,8 +84,8 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Current release | `v7.5` (LTS) | Four routes: Ornith, the two Inklings, and Qwen 4 (TT-149; 4E-16R qualified 2026-12-04) |
-| Plugin protocol (TPP/1.1) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16` and `--max-concurrent-sequences`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133) |
+| Current release | `v7.6` (LTS) | Four live-verified multimodal routes: Ornith 4-bit, Qwen 4 4E-16R, Inkling Q4, Inkling NVFP4 (published 2026-12-05) |
+| Plugin protocol (TPP/1.2) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16`, `--max-concurrent-sequences`, and `imageInput`/`videoInput`/`pdfInput` `media-contract`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133, TT-148) |
 | Plugins compiled in | 6 | Template (golden base), Qwen 4 35B-A3B (4E-16R qualified 2026-12-04), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit, reference-only Qwen 3.8 — no 6.x adapter, no dense plugins (TT-142, TT-149) |
 | Installs on disk served by their own plugin | 4 of 4 `.ssdai` | Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 35B-A3B are installed and registered |
 | api-feature-check | 10/10 | Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 (GPU routes; streaming cadence enforced) |

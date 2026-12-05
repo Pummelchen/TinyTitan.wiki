@@ -9,11 +9,20 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
-## 7.5 (LTS) — Standalone TPP/1.1 plugins, native 1M Inkling context, and audit closeout
+## 7.6 (LTS) — Multimodal (Image, Video, PDF), TPP/1.2 plugin contract, and Qwen 4 35B-A3B
+
+[Release v7.6 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6)
+
+- **Long-Term Support (LTS) release.** Full 4-install shipped matrix live-verified across text, tools, thinking, Anthropic, Responses, and multimodal inputs: **Ornith 1.5 35B-A3B 4-bit** (image, video, PDF), **Qwen 4 35B-A3B 4E-16R** (image, video, PDF), **Inkling 2 Mini UD-Q4_K_XL** (image, PDF), and **Inkling 2 Mini NVFP4** (image, PDF).
+- **TinyTitan Plugin Protocol v1.2 (`TPP/1.2`).** Added explicit `imageInput`, `videoInput`, and `pdfInput` capability declarations to `ParameterSupport` and enforced `media-contract` conformance in `PluginConformance`.
+- **Inkling 2 Mini multimodal & 1M-context fixes.** Added bare `<|unused_200054|>` image marker expansion and `MediaEmbeddings` injection to both Inkling plugins, and fixed `no free expert slot in layer N` at `expert_slots=8` (14G/1M) by waiting for in-flight prefetches to land before retrying eviction.
+- **Tooling & OpenCode.** Added `--video` and `--pdf` rows to `tools/api-feature-check.py`, tuned `PDFPageRenderer.defaultMaxEdge` to `512` px, fixed `tools/install_models.sh` sourcing, and updated `plugins/opencode-tinytitan/opencode.json` for all 4 installs.
+
+## 7.5 — Standalone TPP/1.1 plugins, native 1M Inkling context, and audit closeout
 
 [Release v7.5](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.5)
 
-- **Long-Term Support (LTS) release.** Narrowed the shipped matrix to the three verified `.ssdai` plugins: **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), **Inkling 2 Mini UD-Q4_K_XL (Unsloth)** (`Inkling2GGUFQ4Plugin`), and **Inkling 2 Mini Original (NVFP4/MXFP8)** (`Inkling2NVFP4Plugin`). Retired the 6.x serving paths, dense Qwen 3.5 engines, K2-Horizon, Nemotron 3.5 Bolt, and DSH bundle (`TT-142`; `0` external `import TinyTitan` files remain).
+- Narrowed the shipped matrix to the three verified `.ssdai` plugins: **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), **Inkling 2 Mini UD-Q4_K_XL (Unsloth)** (`Inkling2GGUFQ4Plugin`), and **Inkling 2 Mini Original (NVFP4/MXFP8)** (`Inkling2NVFP4Plugin`). Retired the 6.x serving paths, dense Qwen 3.5 engines, K2-Horizon, Nemotron 3.5 Bolt, and DSH bundle (`TT-142`; `0` external `import TinyTitan` files remain).
 - **Native 1M context for Inkling 2 Mini.** `TinyTitanServer`, `TinyTitanCLI`, and `tools/server_launcher.sh` honour Inkling 2 Mini's native `1048576` context window with `--rope-scaling none` instead of forcing YaRN.
 - **Interactive launcher context & KV controls + canonical OpenCode IDs.** `tools/server_launcher.sh` prompts for Context window (`16K`–`2M`, Custom, or Model default) and KV-cache precision (`8`/`4`/`16`), and OpenCode uses canonical API IDs (`inkling-2-mini-gguf-q4`, `inkling-2-mini-nvfp4`).
 - **2026-11-26 repository audit closed (`AUD-0001`–`AUD-0119`).** All 119 findings resolved with regression tests.

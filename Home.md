@@ -22,33 +22,11 @@ on one machine, not a ceiling — [Benchmarks](Benchmarks) has the protocol, and
 the [Benchmarking Guide](Benchmarking-Guide) measures your own.
 
 > [!IMPORTANT]
-> **Release 7.5 narrows the matrix to three installs: Ornith 1.5 35B-A3B
-> 4-bit and the two Inkling 2 Mini installs** (UD-Q4_K_XL, and the original
-> NVFP4/MXFP8 checkpoint). A family outside that set is not a supported route;
-> one returns only through a fully working pull request using the LLM plugin
-> specification. Vision input is not supported —
-> every other API surface is. Qwen 4 35B-A3B was added after 7.5 as TT-149 and
-> moved to 4-bit experts / bf16 rest in TT-150 and is qualified: 6.21 tok/s at
-> 12G/256K, a 15.06G 1M floor, and image input live (API 11/11). Video is still
-> open in TT-148. Qwen 4 and Ornith serve images now; **v7.5.1, shipping in a
-> few hours, adds Qwen 4 35B-A3B plus image, video and PDF input** (video and
-> PDF live gates are the last step; see `docs/handover-vision-media.md`). 8-bit Ornith is not
-> shipped. The [Model Support](Model-Support) page tracks the release line, and
-> the current speeds are the benchmark table in the
-> [README](https://github.com/Pummelchen/TinyTitan#benchmarks).
+> **Release v7.6 LTS ships four live-verified multimodal installs:** **Ornith 1.5 35B-A3B 4-bit** (image, video, PDF), **Qwen 4 35B-A3B 4E-16R** (image, video, PDF), **Inkling 2 Mini UD-Q4_K_XL** (image, PDF), and **Inkling 2 Mini NVFP4** (image, PDF). A family outside that set is not a supported route; one returns only through a fully working pull request using the [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md) (**TPP/1.2**). 8-bit Ornith is not shipped. The [Model Support](Model-Support) page tracks the release line, and the current speeds are the benchmark table in the [README](https://github.com/Pummelchen/TinyTitan#benchmarks).
 
 > [!NOTE]
-> **Planned for 7.5 — one engine plugin per model, and nothing else in the
-> shipped tree.** Each of the three installs is a standalone TPP/1.1 plugin
-> target under `sources/Plugins/` over `TinyTitanPluginAPI` and a generic
-> `TinyTitanCore`, checked by `tinytitan catalog --check` and
-> `TinyTitanCLI plugin-check`; an install no plugin claims is refused by name.
-> The Inklings serve `--kv-bits 4|8|16` affine KV caches and multi-slot
-> concurrency, and the launcher (`tools/server_launcher.sh`) also offers Context
-> (`16K`–`2M`, auto-enabling YaRN above 256K) and KV-precision selection.
-> **Release 7.5 is the long-term support (LTS) line.** No new features or LLM
-> models are planned. New models are accepted only through a fully working pull
-> request using the
+> **One engine plugin per model (TPP/1.2), and nothing else in the shipped tree.** Each of the four installs is a standalone TPP/1.2 plugin target under `sources/Engines/` over `TinyTitanPluginAPI` and a generic `TinyTitanCore`, checked by `tinytitan catalog --check` and `TinyTitanCLI plugin-check` (including `media-contract` checks for `imageInput`/`videoInput`/`pdfInput`); an install no plugin claims is refused by name.
+> **Release v7.6 is the long-term support (LTS) line.** No new features or LLM models are planned. New models are accepted only through a fully working pull request using the
 > [LLM plugin specification](https://github.com/Pummelchen/TinyTitan/blob/main/docs/plugin-api-v1.md).
 > Beyond that, future resources go into
 > **[TinyTitan Datacenter](https://github.com/Pummelchen/TinyTitan_Datacenter)**

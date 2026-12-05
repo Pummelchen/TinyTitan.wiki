@@ -47,7 +47,7 @@ print(summary.stopReason, summary.completionTokens)
 **The factory and plugin surface is part of the product.** `TinyTitanVariants`
 is the 7.x engine-factory target that the `TinyTitanLib` product carries beside
 the facade, alongside `TinyTitanPluginAPI` and `TinyTitanCore` (for out-of-tree
-TPP/1.1 plugins; see `examples/plugin`).
+TPP/1.2 plugins; see `examples/plugin`).
 `EngineFactories.routingFactory(directoryURL:)` resolves the install through
 `PluginRegistry` and returns the standalone plugin where one ships —
 Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs. An install no
@@ -176,5 +176,5 @@ possible.
 
 Both products ship from **one tag**, and the library's version is that tag —
 there is no second version to keep in step. `v7.4.1` is the current release
-and **v7.5 will be the long-term support (LTS) release**; the plan
+and **v7.6 is the long-term support (LTS) release**; the plan
 (`docs/plan-embedded-library.md`) is the record of what is settled.
