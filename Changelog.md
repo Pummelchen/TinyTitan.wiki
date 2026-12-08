@@ -9,6 +9,13 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.6.3 (LTS) — Inkling installs extract their vision sidecar (#38)
+
+[Release v7.6.3 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.3)
+
+- **Both Inkling 2 Mini installs now extract their vision sidecar.** Their direct `repack` path leaves the installer's Python variable unset, so the sidecar step printed the "installed without the vision sidecar" warning instead of extracting. The helper now resolves the interpreter itself (and names the retry command when no usable Python exists). Qwen 4 and Ornith were already correct in 7.6.2.
+- No other change: 7.6.2 carries the capability listing, `--max-request-mib`, the Metal vision tower and bounded media decoding.
+
 ## 7.6.2 (LTS) — Every fresh install includes its vision tower (#38)
 
 [Release v7.6.2 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.2)
