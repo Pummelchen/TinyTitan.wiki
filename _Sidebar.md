@@ -13,6 +13,7 @@
 
 - [Local Server and API](OpenAI-Compatible-Server)
 - [Runtime Controls](Runtime-Controls)
+- [Multimodal Input](Multimodal-Input)
 - [Library and Engine](Library-and-Engine)
 - [FAQ](FAQ)
 

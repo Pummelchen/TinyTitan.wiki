@@ -61,8 +61,9 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Done | here | **All 3 LLMs / 4 installs live-verified** (`2226eeb`, `86323cd`): TPP/1.2 plugin media contract (`imageInput`/`videoInput`/`pdfInput`), Qwen 4 4E-16R (11/11 + video `'Red'` + PDF `'Red'`), Ornith 1.5 35B-A3B 4-bit (11/11 + video `'Red.'` + PDF `'Red.'`), Inkling 2 Mini UD-Q4_K_XL (12/12: 10/10 + image `'red'` + PDF `'Red'`), Inkling 2 Mini NVFP4 (12/12: 10/10 + image `'The image is red.'` + PDF `'Red'`). 12G/1M remains a 15.06G floor on bf16 rest; ANE remains rejected on quality. |
+| TT-151 | Fix multimodal client discovery (#37), verify the media corpus and make vision fast | Improvement | Multimodal | L | Done | here | `ee4fb98`: `GET /v1/models` reports context, modalities and capabilities per install; `--max-request-mib` replaces the 1 MiB body cap; the vision tower runs on Metal (MPS) at 135.5 s -> 24.6 s end-to-end (vision ~118 -> ~7.3 s) with max \|diff\| 9.9e-06; image/video decode is bounded and a refused container falls back to one ffmpeg transcode; media without a template placeholder is appended (Cline); 75-file corpus decoded (62/75 exact or synonym), Pi image pass; wiki Multimodal Input page. |
 
-Last verified: 2026-12-04 by `grep -cE '^\| TT-' Project-Tracker.md` = 1 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-12-08 by `grep -cE '^\| TT-' Project-Tracker.md` = 2 (Open 0, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 

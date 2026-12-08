@@ -54,9 +54,9 @@ each common task — serving the API, connecting a client, JSON output, memory,
 long context, repairing a moved model — and says what you should
 see.
 
-*Last verified: 2026-11-28 (`v7.4.1` on macOS 27 / Swift 6.4 / arm64). The 7.5
-matrix and routing above are the next release; the current published release is
-`v7.4.1`.*
+*Last verified: 2026-12-08 (`v7.6` on macOS 27 / Swift 6.4 / arm64). The four
+installs above are the published v7.6 LTS matrix; media support is on
+[Multimodal Input](Multimodal-Input).*
 
 Then, in this order:
 
@@ -74,6 +74,7 @@ Then, in this order:
 | Install TinyTitan, or build it from source | [Getting Started](Getting-Started) |
 | Configure it: model installs, environment variables, launcher and tool flags | [Installation and Configuration](Installation-and-Configuration) |
 | Do a specific task, with copy-pasteable commands | [Cookbook](Cookbook) |
+| Send an image, PDF or video, and configure a client for it | [Multimodal Input](Multimodal-Input) |
 | Start the API, or connect a coding client or SDK | [Local Server and API](OpenAI-Compatible-Server) |
 | Choose context, sampling, memory, thinking and engine settings | [Runtime Controls](Runtime-Controls) |
 | See supported capabilities and their limits | [Features](Features) |
