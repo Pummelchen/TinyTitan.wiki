@@ -9,6 +9,13 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.6.2 (LTS) — Every fresh install includes its vision tower (#38)
+
+[Release v7.6.2 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.2)
+
+- **Fresh installs include the vision sidecar for every shipped family.** `tools/install_models.sh` now runs `tools/extract_qwen4_vision.py` with each family's pinned repository and revision as the final step: Qwen 4 (333 tensors), Ornith 1.5 (333) and both Inkling 2 Mini installs (422). That is a 0.6-1 GB range fetch; the model download is not repeated. Without it a fresh install was correctly but silently advertised as text-only.
+- **A missing sidecar is no longer silent.** The server logs the install path and the extract command; `GET /v1/models` keeps reporting the truth (`vision: false`).
+
 ## 7.6.1 (LTS) — Multimodal discovery, a Metal vision tower, and media of any size
 
 [Release v7.6.1 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.1)

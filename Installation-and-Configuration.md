@@ -140,6 +140,15 @@ converter also takes `--endpoint`): `HF_ENDPOINT=https://hf-mirror.com
 tools/install_models.sh ornith15`. Set `HF_TOKEN` only if Hugging Face
 requests authentication.
 
+**The vision sidecar is part of the install.** The text converters drop
+`model.visual.*`, so `tools/install_models.sh` finishes each of the three
+shipped families with `tools/extract_qwen4_vision.py` against its pinned
+repository and revision: **Qwen 4** (333 tensors), **Ornith 1.5** (333) and both
+**Inkling 2 Mini** installs (422). That is a 0.6–1 GB range fetch and does not
+repeat the model download. If it cannot complete, the install stays usable and
+text-only, prints the retry command, and the server logs the missing path;
+`GET /v1/models` reports `vision: false` until the sidecar exists.
+
 Ornith is built from the model's own bf16 release and quantized here
 (group-64 affine); the two Inkling installs repack their published
 quantizations (Unsloth `UD-Q4_K_XL`, Original NVFP4/MXFP8) into `.ssdai`

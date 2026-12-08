@@ -91,12 +91,17 @@ Status is measured on this Mac (M3 24 GB) on 2026-12-07; see the Project Tracker
    fix.
 4. An image smaller than ~64 px can be rejected by a client's resize step; use a
    normal screenshot or photo.
-5. **Qwen 4 reports `vision: false` on a fresh install?** The vision tower is a
-   separate 333-tensor sidecar (`<install>/vision/`) because the text converter
-   drops `model.visual.*`. `tools/install_models.sh` now extracts it as the last
-   install step; if it was skipped, the server logs the missing path and the
-   command to add it:
-   `python3 tools/extract_qwen4_vision.py --output models/<install>/vision`.
+5. **A shipped install reports `vision: false` on a fresh install?** Every
+   family's tower is a separate sidecar (`<install>/vision/`) because the text
+   converter drops `model.visual.*`. `tools/install_models.sh` now extracts it
+   as the last install step; if it was skipped, the server logs the missing path
+   and this is the command per family:
+   - Qwen 4: `--repo Qwen/Qwen4-35B-A3B --revision c06f0c19d9411aba77f8d5948f69ae825c7161cb`
+   - Ornith: `--repo ornith-ai/Ornith-1.5-35B-A3B --revision 10fbf86fed7ecee4a061f8b499a618f46001cac1`
+   - Inkling: `--repo thinkingmachines/Inkling-2-Mini --revision ed40e7da625f594fc9c4990f5f66be24873c22d7`
+
+   `python3 tools/extract_qwen4_vision.py <those flags> --output models/<install>/vision`,
+   then restart the server.
 
 ## Per-client recipes
 
