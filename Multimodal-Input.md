@@ -91,6 +91,12 @@ Status is measured on this Mac (M3 24 GB) on 2026-12-07; see the Project Tracker
    fix.
 4. An image smaller than ~64 px can be rejected by a client's resize step; use a
    normal screenshot or photo.
+5. **Qwen 4 reports `vision: false` on a fresh install?** The vision tower is a
+   separate 333-tensor sidecar (`<install>/vision/`) because the text converter
+   drops `model.visual.*`. `tools/install_models.sh` now extracts it as the last
+   install step; if it was skipped, the server logs the missing path and the
+   command to add it:
+   `python3 tools/extract_qwen4_vision.py --output models/<install>/vision`.
 
 ## Per-client recipes
 
