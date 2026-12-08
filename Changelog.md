@@ -9,6 +9,17 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.6.1 (LTS) — Multimodal discovery, a Metal vision tower, and media of any size
+
+[Release v7.6.1 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.1)
+
+- **Clients can discover media (#37).** `GET /v1/models` reports context, input modalities and `capabilities.vision/video/pdf` per install, derived from the plugin and its sidecar; `--max-request-mib` (default 16, use 64 for video) replaces the 1 MiB body ceiling that refused a real image turn with 413.
+- **The vision tower runs on Metal.** GEMMs, softmax and per-head attention through MetalPerformanceShaders, CPU kept as the oracle: 135.5 s → 24.6 s end-to-end for one photo, vision encode ~118 s → ~7.3 s, max |diff| 9.9e-06 and identical answers.
+- **Arbitrary media sizes.** Images decode at most 2× the processor's target edge, video frames within their per-frame budget, PDFs at 512 px / 32 pages; a container AVFoundation refuses falls back to one ffmpeg transcode; media a template leaves unmarked is appended (fixes Cline).
+- **Twelve client recipes** in `plugins/tinytitan-clients/`, a client × media harness, and the wiki [Multimodal Input](Multimodal-Input) page.
+- **ANE for media investigated, not enabled** (no sidecar; quality gate; shape eligibility) — `docs/ane-media-prefill-verdict.md`.
+- Verified: lint 19/19, `api-feature-check --media --video --pdf` 13/13, the 75-file corpus, and the capability + Metal-parity tests.
+
 ## 7.6 (LTS) — Multimodal (Image, Video, PDF), TPP/1.2 plugin contract, and Qwen 4 35B-A3B
 
 [Release v7.6 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6)
