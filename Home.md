@@ -5,12 +5,12 @@
 
 # TinyTitan Wiki
 
-TinyTitan runs **Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs**
-locally on Apple Silicon, using native Swift, Metal, and SSD-streamed
-mixture-of-experts weights. The 35B model runs on a 24 GB Mac because its experts
-are streamed rather than resident; the Inklings run at a fast local engine's
-pace. It is built for every M-series Mac and provides a CLI, an
-installer/repacker, and a loopback OpenAI-compatible server.
+TinyTitan runs **Ornith 1.5 35B-A3B 4-bit, Qwen 4 35B-A3B 4E-16R and the two
+Inkling 2 Mini installs** locally on Apple Silicon, using native Swift, Metal,
+and SSD-streamed mixture-of-experts weights. The 35B models run on a 24 GB Mac
+because their experts are streamed rather than resident; the Inklings run at a
+fast local engine's pace. It is built for every M-series Mac and provides a CLI,
+an installer/repacker, and a loopback OpenAI-compatible server.
 
 Head to head with llama.cpp's Metal build on the same files, the Inkling 2 Mini
 path measured **26–40% faster** in the final paired rounds — decode 1.27–1.39×,
@@ -54,9 +54,9 @@ each common task — serving the API, connecting a client, JSON output, memory,
 long context, repairing a moved model — and says what you should
 see.
 
-*Last verified: 2026-12-08 (`v7.6` on macOS 27 / Swift 6.4 / arm64). The four
-installs above are the published v7.6 LTS matrix; media support is on
-[Multimodal Input](Multimodal-Input).*
+*Last verified: 2026-12-11 (`main` at 7.6.4 on macOS 27.2 / Swift 6.4 / arm64;
+the newest published release is `v7.6.3`). The four installs above are the
+shipped matrix; media support is on [Multimodal Input](Multimodal-Input).*
 
 Then, in this order:
 

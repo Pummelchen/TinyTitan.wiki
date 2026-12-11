@@ -49,35 +49,45 @@ Vision work needs no extra flag: the plugin's sidecar decides availability.
 
 ## Attach a file
 
-The API accepts three shapes, and the client picks one:
+The API accepts three protocols, and the client picks one:
 
-- OpenAI chat: `image_url` with a `data:` URL, `file` with `file_data` for a PDF,
-  `video_url` with a `data:` URL.
+- OpenAI chat: `image_url` with a `data:` URL (an image, or a PDF — the shape
+  litellm sends), `file` with `file_data` for a PDF, `video_url` with a `data:`
+  URL. The `file` part is read in both spellings: the Responses shape
+  (`{"type":"file","file_data":...}`) and OpenAI's Chat shape
+  (`{"type":"file","file":{"file_data":...}}`), routed by the data URL's MIME.
 - OpenAI Responses: `input_image` / `input_file`.
 - Anthropic: `image` or `document` blocks with base64 sources.
+
+Images are PNG, JPEG, WebP or GIF. A media type the server does not decode is
+refused by name rather than misread.
 
 Remote URLs are refused on purpose: the server does not fetch the network, and a
 URL the client can reach is not a URL the model may read.
 
 ## Client recipes
 
-Status is measured on this Mac (M3 24 GB) on 2026-12-07; see the Project Tracker
-(TT-151) for the full client × media matrix.
+Measured on this Mac (M3 24 GB): the client × media matrix is driven by
+`benchmark/media_client_matrix.py` (TT-151), which attaches one fixture at a time
+through each client. All twelve are driven. Its rows are written to
+`.build/media-matrix`, which is not committed, so this page states no per-client
+pass/fail; a client with no video attachment path is recorded `unsupported`
+rather than as a failed model run.
 
-| Client | Configure | Image | PDF | Video |
-| --- | --- | --- | --- | --- |
-| OpenCode | `plugins/opencode-tinytitan/opencode.json` | pending | pending | pending |
-| Claude Code | `ANTHROPIC_BASE_URL=http://127.0.0.1:8080` | see tracker | see tracker | — |
-| Codex CLI | `~/.codex/config.toml` | see tracker | — | — |
-| Pi | `~/.pi/agent/models.json` | **pass** (`Apples`) | pending | — |
-| Qwen Code | `--openai-base-url` | see tracker | see tracker | — |
-| Cline | `cline auth -p openai -b ...` | see tracker | see tracker | — |
-| Continue CLI | `~/.continue/config.yaml` | see tracker | see tracker | — |
-| Crush | `~/.config/crush/crush.json` | see tracker | see tracker | — |
-| Goose | `~/.config/goose/config.yaml` | see tracker | — | — |
-| Aider | `--openai-api-base` | see tracker | — | — |
-| Codewhale | `--base-url` | see tracker | — | — |
-| OpenHands | `LLM_BASE_URL` | see tracker | — | — |
+| Client | Configure |
+| --- | --- |
+| OpenCode | `plugins/opencode-tinytitan/opencode.json` |
+| Claude Code | `ANTHROPIC_BASE_URL=http://127.0.0.1:8080` |
+| Codex CLI | `~/.codex/config.toml` |
+| Pi | `~/.pi/agent/models.json` |
+| Qwen Code | `--openai-base-url` |
+| Cline | `cline auth -p openai -b ...` |
+| Continue CLI | `~/.continue/config.yaml` |
+| Crush | `~/.config/crush/crush.json` |
+| Goose | `~/.config/goose/config.yaml` |
+| Aider | `--openai-api-base` |
+| Codewhale | `--base-url` |
+| OpenHands | `LLM_BASE_URL` |
 
 ## "Model doesn't support image input"
 
@@ -112,7 +122,7 @@ files are in the repository under `plugins/tinytitan-clients/`.
 `tinytitan` provider with `image`, `video` and `pdf` modalities. Run:
 
 ```bash
-opencode run --model tinytitan/qwen4-35b-a3b_4E16R -f photo.jpg "What is this?"
+opencode run --model tinytitan/qwen4-35b-a3b_4E16R --file photo.jpg "What is this?"
 ```
 
 **Claude Code** — it speaks Anthropic `/v1/messages`. Point it at the server and
@@ -137,8 +147,11 @@ env_key = "TINYTITAN_API_KEY"
 ```
 
 ```bash
-TINYTITAN_API_KEY=tinytitan codex exec "What is this?" -i photo.jpg
+TINYTITAN_API_KEY=tinytitan codex exec --disable apps "What is this?" -i photo.jpg
 ```
+
+Without `--disable apps` it sends 1.2 MB of connector schemas on every turn,
+which pads the prompt past the context before the image is read.
 
 **Pi** — `~/.pi/agent/models.json` declares the provider and the model's
 `input: ["text", "image"]`:
@@ -147,35 +160,44 @@ TINYTITAN_API_KEY=tinytitan codex exec "What is this?" -i photo.jpg
 pi -p --model tinytitan/qwen4-35b-a3b_4E16R @photo.jpg "What is this?"
 ```
 
-**Qwen Code** — OpenAI-compatible flags:
+**Qwen Code** — OpenAI-compatible flags; `--bare` and `--approval-mode yolo`
+are what let its read tool run:
 
 ```bash
-qwen -p "@photo.jpg What is this?" --auth-type openai   --openai-base-url http://127.0.0.1:8080/v1 --openai-api-key tinytitan   -m qwen4-35b-a3b_4E16R
+qwen -p --bare --approval-mode yolo "@photo.jpg What is this?" --auth-type openai   --openai-base-url http://127.0.0.1:8080/v1 --openai-api-key tinytitan   -m qwen4-35b-a3b_4E16R
 ```
 
 **Cline** — `cline auth -p openai -k tinytitan -b http://127.0.0.1:8080/v1 -m
-qwen4-35b-a3b_4E16R`, then `cline "…" -P openai-compatible -m …`.
+qwen4-35b-a3b_4E16R`, then `cline "…" -P openai-compatible -m … --thinking none
+--compaction off`.
 
 **Continue CLI** — `~/.continue/config.yaml` with an `openai` model whose
-`apiBase` is the server; `cn -p --prompt "@photo.jpg What is this?"`.
+`apiBase` is the server. This build rejects `-p` without a positional prompt,
+and `--prompt` alone does not satisfy it, so pass both: `cn -p --auto --config
+~/.continue/config.yaml --prompt /abs/photo.jpg "What is this?"`.
 
 **Crush** — `~/.config/crush/crush.json` with a provider of type `openai`;
-`crush run "@photo.jpg What is this?"`.
+`crush run -m tinytitan/qwen4-35b-a3b_4E16R -y "@photo.jpg What is this?"`.
 
 **Goose** — `~/.config/goose/config.yaml` sets `GOOSE_PROVIDER: openai`,
 `OPENAI_HOST`, `OPENAI_BASE_PATH: v1/chat/completions`;
 `goose run -t "What is this? The file is /abs/photo.jpg"`.
 
 **Aider** — `aider --openai-api-base http://127.0.0.1:8080/v1 --model
-openai/qwen4-35b-a3b_4E16R photo.jpg --message "What is this?"`.
+openai/qwen4-35b-a3b_4E16R photo.jpg --message "What is this?" --no-auto-commits
+--yes-always`. It sends a PDF as an `image_url` data URL, which the server
+renders.
 
 **Codewhale** — `codewhale --provider openai --model qwen4-35b-a3b_4E16R
---base-url http://127.0.0.1:8080/v1 --api-key tinytitan exec --auto "@photo.jpg
-What is this?"`.
+--base-url http://127.0.0.1:8080/v1 --api-key tinytitan exec --auto "Read the
+file /abs/photo.jpg and answer: What is this?"`. Name the absolute path: an
+`@mention` is rebased into its workspace and the read fails there.
 
 **OpenHands** — set `LLM_MODEL=openai/qwen4-35b-a3b_4E16R`,
 `LLM_BASE_URL=http://127.0.0.1:8080/v1`, `LLM_API_KEY=tinytitan`, then
-`openhands --headless -t "What is this? The file is /abs/photo.jpg"`.
+`openhands --headless --override-with-envs -t "What is this? The file is
+/abs/photo.jpg"`. Without `--override-with-envs` it refuses to start headless:
+it wants settings configured, and the env block is the settings here.
 
 ## Throughput and payload size
 
@@ -203,7 +225,11 @@ and measurements, is in `docs/ane-media-prefill-verdict.md` in the repository.
 
 - No client in the matrix sends video today; video is an API surface
   (`video_url`), so test it with `tools/api-feature-check.py --video`.
-- PDF pages are rendered to images at 512 px on the long edge; a dense
-  full-page scan may lose small print. Send a page crop for fine detail.
-- Vision prefill is CPU/GPU work on a 24 GB Mac: a PDF page takes roughly a
-  minute at 12G/256K, an image a few seconds.
+- PDF pages are rendered to images at 1024 px on the long edge, 32 pages
+  maximum. `TINYTITAN_PDF_PAGE_EDGE` (512…2048) is the speed/quality choice: at
+  512 a page is roughly a thumbnail and 6-point text is unreadable — measured on
+  a page whose only answer was 6-point "WALRUS-7", the model invented `88472913`
+  — while 1024 read it correctly. The cost is 206 → 766 prompt tokens and
+  411 s → 1321 s on that page. Set 512 for speed, 1536 for dense small print.
+- Vision prefill is CPU/GPU work on a 24 GB Mac: an image is a few seconds, and
+  that one 6-point PDF page measured 411 s at 512 px and 1321 s at 1024 px.

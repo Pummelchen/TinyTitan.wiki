@@ -7,9 +7,10 @@ Which model runs on which engine. Since 7.4, **every model is an engine plugin
 `PluginRegistry`. An install no shipped plugin claims is refused by name —
 there is no fallback engine.
 
-*Last verified: 2026-12-08 against `registry/registry.json`,
+*Last verified: 2026-12-11 against `registry/registry.json`,
 `tools/install_models.sh`, `tools/server_launcher.sh`, the README matrix and the
-TT-151 media corpus (`media_test/`, 25 subjects x image/PDF/video).*
+TT-151 media corpus (`media_test/`, 75 fixtures: 25 subjects x image/PDF/video,
+named by CRC32 with `media_test/manifest.json` as the grading authority).*
 
 ## The shipped matrix
 
@@ -18,6 +19,9 @@ TT-151 media corpus (`media_test/`, 25 subjects x image/PDF/video).*
 | Ornith 1.5 35B-A3B | 4 | `Ornith35B4BitPlugin` | `ornith` (also `ornith15`) | 4.0 |
 | Inkling 2 Mini 26B-A5B, Unsloth | UD-Q4_K_XL (`.ssdai`) | `Inkling2GGUFQ4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling-q4-k-xl-unsloth` | 7.3 |
 | Inkling 2 Mini 26B-A5B, Original | NVFP4/MXFP8 (`.ssdai`) | `Inkling2NVFP4Plugin` (`--kv-bits 4\|8\|16`, multi-slot) | `inkling2mini` | 7.3 |
+
+Qwen 4 35B-A3B is the fourth shipped route; it has its own section below because
+its qualification is separate (TT-149, TT-150).
 
 All four installs serve media through their own vision sidecar: **Ornith**
 (image, video, PDF), the two **Inkling 2 Mini** installs (image, PDF) and
@@ -42,7 +46,9 @@ at 12G/256K and a 15.06G 1M floor; the 8-bit-rest build's 8.4 tok/s and 12.59G
 floor are the superseded predecessor measurement.
 Image, video and PDF input are live: the native tower, PIL-exact resize,
 `<|image_pad|>` expansion, per-chunk embedding injection and the
-OpenAI/Anthropic/Responses media parts pass the 25-subject corpus (TT-151).
+OpenAI/Anthropic/Responses media parts were qualified against the TT-151 corpus.
+Its 75 fixtures are now named by CRC32 with `media_test/manifest.json` as the
+grading authority, so a pass can no longer come from the file name.
 The native window is 1,048,576 tokens; reasoning is
 `low|high|xhigh` with `high` the default, and the two sampling rows follow the
 published card. The ANE prefill is 1.28x faster at 6K but its greedy output is
@@ -59,9 +65,10 @@ See `docs/qwen4-35b-a3b.md` and `docs/plan-qwen4-vision.md` in the repository.
 | Inkling 2 Mini UD-Q4_K_XL | **live**, 12/12 | not supported (no protocol) | **live**, 12/12 |
 | Inkling 2 Mini NVFP4 | **live**, 12/12 | not supported | **live**, 12/12 |
 
-PDF is not a native tensor input: `PDFPageRenderer` renders each page at 512 px
+PDF is not a native tensor input: `PDFPageRenderer` renders each page at 1024 px
 on the long edge (32 pages maximum) and the page image goes through the vision
-tower. Video samples frames with AVFoundation (2 fps, 4–768 frames), packs
+tower. `TINYTITAN_PDF_PAGE_EDGE` (512…2048) is the speed/quality choice: at 512
+a page is roughly a thumbnail and 6-point text is unreadable. Video samples frames with AVFoundation (2 fps, 4–768 frames), packs
 temporal pairs, and attends per frame with timestamped group markers; a
 container AVFoundation refuses is transcoded once with ffmpeg when it is on
 `PATH`. The tower runs on Metal; the reasoning and measurements are on

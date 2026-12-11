@@ -9,6 +9,16 @@
 Compact user-facing release history. Follow the linked GitHub releases for
 complete source changes and assets.
 
+## 7.6.4 (LTS) — the media shapes the clients actually send
+
+Tagged `v7.6.4` on 2026-12-10; **no GitHub Release is published for it yet** — the newest published release is [v7.6.3 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.3).
+
+- **PDF pages render at 1024 px on the long edge by default** (was 512). At 512 the model invented `88472913` for a page whose only answer was 6-point "WALRUS-7"; at 1024 it read the code. `TINYTITAN_PDF_PAGE_EDGE` (512…2048) keeps the cheap raster reachable; the cost on that page was 206 → 766 prompt tokens and 411 s → 1321 s.
+- **A PDF sent as an `image_url` part is rendered** — the shape Aider and every litellm-backed client send. It was refused as a bad image, so those PDF rows could only pass by reading the filename.
+- **The nested `file` part is accepted** — OpenAI's Chat shape `{"type":"file","file":{"file_data":...}}`, which OpenCode sends. Only the top-level Responses shape was read, so every OpenCode document failed with "file content part has no file_data". The part now routes by the data URL's MIME: PDF pages, image or video, and a mislabelled payload is refused rather than misread.
+- **GIF images are accepted** (the whitelist was PNG, JPEG and WebP), and **an unknown tool name no longer aborts the turn** — the call is returned and the client decides, instead of a 500 `unknown_tool`.
+- **The corpus is named by CRC32** and `media_test/manifest.json` is the only place the subject lives: a name like `apple.jpg` answered the question by itself, measured against the API with no attachment at all. The client matrix drives all twelve clients, and a client with no video attachment path is recorded `unsupported` rather than as a failed model run.
+
 ## 7.6.3 (LTS) — Inkling installs extract their vision sidecar (#38)
 
 [Release v7.6.3 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.3)

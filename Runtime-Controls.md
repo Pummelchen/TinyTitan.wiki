@@ -316,6 +316,7 @@ or both, was byte-identical to the default.
 | `--model-id <id>` | from the manifest | The id clients ask for |
 | `--models-dir <dir>` | — | Serve every install under `dir`, one resident at a time; `/v1/models` lists them |
 | `--catalog` | — | With `--models-dir`, print the catalogue as JSON and exit |
+| `--max-request-mib <1...256>` | `16` | Request-body ceiling. A media turn carries a base64 image, PDF or clip beside the prompt and tool definitions; the old 1 MiB default refused a real Codex image turn with `413` before the model saw it (TT-151) |
 | `--queue-limit <n>` | `4` | Requests that may wait behind the concurrent width; beyond this the server answers 429 |
 | `--max-concurrent-sequences <n>` | `1` | Generations served at once, a power of two up to 256. Above 1 each keeps its own KV cache: memory rises, one GPU is shared, so it buys fairness rather than throughput, and the prompt cache is off |
 | `--prompt-cache-mode <mode>` | `multi-prefix` | `off`, `single-prefix` or `multi-prefix` prompt-state reuse |
@@ -328,6 +329,12 @@ or both, was byte-identical to the default.
 | `--mtp-model <dir>` | off | Attach a native speculative draft head (greedy decoding and native RoPE only) |
 | `--mtp-memory-mib <256...512>` | `384` | That draft head's budget |
 | `--reasoning <level>` | off | Server-wide default reasoning level |
+
+Media decoding reads one environment variable: `TINYTITAN_PDF_PAGE_EDGE`
+(512…2048, default 1024) is the long edge a PDF page is rendered at. At 512 a
+page is roughly a thumbnail and 6-point text is unreadable; 1536 serves dense
+small print. See [Installation and
+Configuration](Installation-and-Configuration#media).
 
 On a Mac you share with other work, `--lazy-load --idle-unload-seconds N` plus
 `--prompt-cache-disk` gives a server that is only resident while it is being

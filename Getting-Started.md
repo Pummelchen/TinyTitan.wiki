@@ -2,11 +2,11 @@
 
 # Getting Started
 
-*Last verified: 2026-11-28 on macOS 27.2 / Swift 6.4 / arm64 (Apple M3, 24 GB)
-— `main` after the audit/perf merge built with `swift build -c release` (exit
-0), the full serial test suite passed, all 20 lint gates passed, and all three
-shipped installs' golden baselines were byte-identical. The model downloads are
-not run in a verification pass: they fetch tens of GB each and are an operator
+*Last verified: 2026-12-11 on macOS 27.2 / Swift 6.4 / arm64 (Apple M3, 24 GB)
+— `main` at 7.6.4: `tools/lint.sh` 19/19, `PDFMediaTests` 14/14 and
+`benchmark/test_media_client_matrix.py` 10/10. The full serial suite and the
+golden baselines were not re-run for this pass, and the model downloads are not
+run in a verification pass: they fetch tens of GB each and are an operator
 decision. Earlier verification records are in the git history and the
 [Changelog](Changelog).*
 
@@ -15,14 +15,14 @@ benchmark and golden baseline, and the only Ornith width shipped. Choose an
 Inkling 2 Mini install when a smaller footprint matters.
 
 > [!NOTE]
-> **7.x (`v7.4.1`) ships standalone TPP/1.1 engine plugins** for the three
-> shipped installs: **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), the
-> **Inkling 2 Mini Unsloth GGUF build** (`inkling-q4-k-xl-unsloth`, `.ssdai`,
-> `--kv-bits 4|8|16`), and the **Inkling 2 Mini Original NVFP4 build**
-> (`inkling2mini`, `.ssdai`, `--kv-bits 4|8|16`). An install no shipped plugin
-> claims is refused by name — the 6.x engine path and the other families left
-> the tree (TT-142, 2026-11-28). See [Model Support](Model-Support) and the
-> [Changelog](Changelog).
+> **7.x ships standalone TPP/1.2 engine plugins** for the four shipped installs:
+> **Ornith 1.5 35B-A3B 4-bit** (`Ornith35B4BitPlugin`), **Qwen 4 35B-A3B
+> 4E-16R** (`Qwen4Flash35BPlugin`), the **Inkling 2 Mini Unsloth GGUF build**
+> (`inkling-q4-k-xl-unsloth`, `.ssdai`, `--kv-bits 4|8|16`), and the **Inkling 2
+> Mini Original NVFP4 build** (`inkling2mini`, `.ssdai`, `--kv-bits 4|8|16`). An
+> install no shipped plugin claims is refused by name — the 6.x engine path and
+> the other families left the tree (TT-142, 2026-11-28). See [Model
+> Support](Model-Support) and the [Changelog](Changelog).
 
 > [!TIP]
 > **Prefer one command?** `tools/install_tinytitan.sh` does steps 1–3 for you: it
@@ -75,7 +75,8 @@ the only supported toolchain.
 
 | Model | Installed size | Status |
 | --- | ---: | --- |
-| Ornith 1.5 35B-A3B 4-bit | about 19.5 GB | Default, text-only; the golden baseline |
+| Ornith 1.5 35B-A3B 4-bit | about 19.5 GB | Default; the golden baseline. Image, video and PDF with the vision sidecar |
+| Qwen 4 35B-A3B 4E-16R | about 65 GB | Shipped (`Qwen4Flash35BPlugin`, 1M native window, image, video and PDF with the vision sidecar) |
 | Inkling 2 Mini UD-Q4_K_XL (Unsloth) | about 17.6 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`, default 8-bit KV / 128K context) |
 | Inkling 2 Mini Original (NVFP4/MXFP8) | about 19.5 GB | Shipped (`.ssdai` plugin, `--kv-bits 4\|8\|16`) |
 

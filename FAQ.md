@@ -2,13 +2,13 @@
 
 # FAQ
 
-*Current as of 2026-11-28 (`main` after the merge, `v7.4.1` release): the
-matrix answers reflect the 2026-11-27 owner decision and TT-142 — the shipped
-set is Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs, and the
-6.x engine path and the dense CPU engine left the tree. The standing recipes
-below (the moved-model receipt, the model-process check) are unchanged. See
-[Model Support](Model-Support) for the matrix and
-[Home](Home) for the long-term support (LTS) note.*
+*Current as of 2026-12-11 (`main` at 7.6.4; the newest published release is
+`v7.6.3`): the matrix answers reflect the 2026-11-27 owner decision, TT-142 and
+TT-149 — the shipped set is Ornith 1.5 35B-A3B 4-bit, Qwen 4 35B-A3B 4E-16R and
+the two Inkling 2 Mini installs, and the 6.x engine path and the dense CPU
+engine left the tree. The standing recipes below (the moved-model receipt, the
+model-process check) are unchanged. See [Model Support](Model-Support) for the
+matrix and [Home](Home) for the long-term support (LTS) note.*
 
 ## Which model should I install?
 
@@ -156,8 +156,9 @@ Do not proxy or tunnel it.
 
 Yes, for text generation and function calls in 4-bit. Ornith runs on its own
 TPP/1 plugin — its own tokenizer and chat template are installed with the
-model. Vision is not supported. Ornith's native MTP layer was measured on the
-M3 and did not improve decode, so MTP is disabled by default, and its ANE
+model. Image, video and PDF input are live through its vision sidecar (TT-148);
+audio is not supported on any route. Ornith's native MTP layer was measured on
+the M3 and did not improve decode, so MTP is disabled by default, and its ANE
 prefill arm was rejected on the quality gate (TT-099): the GPU serves
 byte-identical text.
 

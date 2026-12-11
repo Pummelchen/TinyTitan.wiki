@@ -22,7 +22,7 @@ loading, prompt rendering and sampling.
 library:
 
 ```swift
-.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.4.1")
+.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.6.3")
 ```
 
 ```swift
@@ -50,10 +50,11 @@ the facade, alongside `TinyTitanPluginAPI` and `TinyTitanCore` (for out-of-tree
 TPP/1.2 plugins; see `examples/plugin`).
 `EngineFactories.routingFactory(directoryURL:)` resolves the install through
 `PluginRegistry` and returns the standalone plugin where one ships —
-Ornith 1.5 35B-A3B 4-bit and the two Inkling 2 Mini installs. An install no
-shipped plugin claims is refused by name; there is no fallback engine (the
-6.x engine path and the dense CPU engine left the tree on 2026-11-28,
-TT-142). The CLI and the server use the same registry for this GPU path.
+Ornith 1.5 35B-A3B 4-bit, Qwen 4 35B-A3B 4E-16R and the two Inkling 2 Mini
+installs. An install no shipped plugin claims is refused by name; there is no
+fallback engine (the 6.x engine path and the dense CPU engine left the tree on
+2026-11-28, TT-142). The CLI and the server use the same registry for this GPU
+path.
 
 The public surface is deliberately the same `ChatMessage`, `GenerationOptions`,
 `GenerationEvent` and `GenerationSummary`.
@@ -175,6 +176,7 @@ possible.
 ## Versioning
 
 Both products ship from **one tag**, and the library's version is that tag —
-there is no second version to keep in step. `v7.4.1` is the current release
-and **v7.6 is the long-term support (LTS) release**; the plan
+there is no second version to keep in step. `v7.6.3` is the newest published
+release and **v7.6 is the long-term support (LTS) line**; the tree is at 7.6.4,
+which is tagged but not published. The plan
 (`docs/plan-embedded-library.md`) is the record of what is settled.

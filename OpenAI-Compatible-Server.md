@@ -40,13 +40,13 @@ the resident model and loads the named one; a single-model server refuses any
 name but its own.
 
 Every shipped install runs on its own TPP/1 engine plugin (Ornith 1.5 35B-A3B
-4-bit and the two Inkling 2 Mini builds, all GPU over Metal with SSD expert
-streaming); an install no plugin claims is refused by name — there is no
-CPU engine and no fallback.
+4-bit, Qwen 4 35B-A3B 4E-16R and the two Inkling 2 Mini builds, all GPU over
+Metal with SSD expert streaming); an install no plugin claims is refused by name
+— there is no CPU engine and no fallback.
 
-Server flags are listed with their defaults under [Runtime Controls](Runtime-
-Controls#server-runtime); the same page covers context, KV precision and RAM
-targets.
+Server flags are listed with their defaults under
+[Runtime Controls](Runtime-Controls#server-runtime); the same page covers
+context, KV precision and RAM targets.
 
 ## Endpoints
 
@@ -62,9 +62,11 @@ targets.
 | `POST /v1/models/unload` | Release a dynamically managed model |
 
 Supported: system, developer, user, assistant and tool messages; sampling
-controls; stop strings; seeds; usage reporting; function tools; and enforced
-structured output. **Not** provided: embeddings, multimodal input, the legacy
-Completions endpoint, batching, and log probabilities.
+controls; stop strings; seeds; usage reporting; function tools; enforced
+structured output; and image, video and PDF input on a route whose vision
+sidecar is present (see [Multimodal Input](Multimodal-Input)). **Not** provided:
+embeddings, audio input, the legacy Completions endpoint, batching, and log
+probabilities.
 
 ### Chat Completions
 
@@ -127,6 +129,31 @@ the model produces, so the server cannot promise them one at a time whichever
 way the field is set. The Responses endpoint echoes what it was given; Chat
 Completions has no field to echo into, so a request that asks for `true` logs
 the deviation instead.
+
+A tool name the request did not list is not a server error: that list constrains
+the guided grammar, not the client's policy, so the call is returned and the
+client decides whether to run or refuse it.
+
+### Media parts
+
+Image, video and PDF content parts are accepted on a route whose plugin declares
+them and whose vision sidecar is present; `GET /v1/models` reports
+`capabilities.vision` / `.video` / `.pdf` per install, and an install without
+the sidecar refuses image content by name.
+
+| Surface | Part |
+| --- | --- |
+| Chat Completions | `image_url` with a `data:` URL (an image, or a PDF), `file` with `file_data`, `video_url` with a `data:` URL |
+| Chat Completions, OpenAI's Chat spelling | `{"type":"file","file":{"file_data":...}}`, routed by the data URL's MIME |
+| Responses | `input_image`, `input_file` |
+| Messages | `image` and `document` blocks with base64 sources |
+
+Images are PNG, JPEG, WebP or GIF. Audio is refused (`input_audio`,
+`unsupported_content`), as is an unknown media type and a remote URL — the
+server does not fetch the network, and a part is never silently dropped. A PDF
+page is rendered at 1024 px on the long edge, 32 pages maximum;
+`TINYTITAN_PDF_PAGE_EDGE` (512…2048) trades speed for readability. One request
+body is capped at 16 MiB by default (`--max-request-mib <1...256>`).
 
 ### Thinking and reasoning per request
 
@@ -210,15 +237,16 @@ wire_api = "responses"
 
 The repository ships a ready provider file,
 [`plugins/opencode-tinytitan/opencode.json`](https://github.com/Pummelchen/TinyTitan/blob/main/plugins/opencode-tinytitan/opencode.json):
-provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **the three
+provider `tinytitan` ("TinyTitan") on `http://127.0.0.1:8080/v1`, **the four
 shipped installs** keyed by their `/v1/models` ids —
-`ornith-1.5-35b-a3b_4-Bit` (the default), `inkling-2-mini-gguf-q4` and
-`inkling-2-mini-nvfp4` — with tools on, a 262,144-token (256K) context (128K
-default for Inkling Q4) and one variant per thinking level the model renders:
-`off`, `low`, `medium`, `xhigh` for Ornith; `off`, `low`, `medium`, `high`,
-`xhigh` for Inkling 2 Mini. Each variant sends `reasoning_effort`. OpenCode
-shows the full list even where only one install is on disk; a model whose
-install is missing serves a 404 until it is installed. Copy it into
+`ornith-1.5-35b-a3b_4-Bit` (the default), `qwen4-35b-a3b_4E16R`,
+`inkling-2-mini-gguf-q4` and `inkling-2-mini-nvfp4` — with tools on, a
+262,144-token (256K) context (128K default for Inkling Q4) and one variant per
+thinking level the model renders: `off`, `on`, `low`, `medium`, `high` for
+Ornith; `off`, `low`, `high`, `xhigh` for Qwen 4; `off`, `low`, `medium`,
+`high`, `xhigh` for Inkling 2 Mini. Each variant sends `reasoning_effort`.
+OpenCode shows the full list even where only one install is on disk; a model
+whose install is missing serves a 404 until it is installed. Copy it into
 `~/.config/opencode/` (or merge its `provider` block), then:
 
 ```bash

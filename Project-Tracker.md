@@ -60,11 +60,12 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 
 | ID | Task | Type | Area | Size | Status | Owner | Next step |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| TT-153 | Publish the v7.6.4 tag, or re-tag the tree as 7.6.5 | Chore | Release | M | Open | owner | `docs/release-notes-v7.6.4.md` is written and publish-ready (six checksum placeholders). The tag's CI run was cancelled in `test`, `library-demo` and `supply-chain` (`thread-sanitizer` passed), so `tools/release.sh v7.6.4 --publish` needs a green run on `04000244` or `TINYTITAN_RELEASE_ALLOW_RED_CI` with a reason. The tree has moved past the tag — the matrix harness now refuses a run with no fixture, and `PDFMediaTests` pins `TINYTITAN_PDF_PAGE_EDGE` through the validator — so the alternative is a 7.6.5 tag carrying both. |
 | TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Done | here | **All 3 LLMs / 4 installs live-verified** (`2226eeb`, `86323cd`): TPP/1.2 plugin media contract (`imageInput`/`videoInput`/`pdfInput`), Qwen 4 4E-16R (11/11 + video `'Red'` + PDF `'Red'`), Ornith 1.5 35B-A3B 4-bit (11/11 + video `'Red.'` + PDF `'Red.'`), Inkling 2 Mini UD-Q4_K_XL (12/12: 10/10 + image `'red'` + PDF `'Red'`), Inkling 2 Mini NVFP4 (12/12: 10/10 + image `'The image is red.'` + PDF `'Red'`). 12G/1M remains a 15.06G floor on bf16 rest; ANE remains rejected on quality. |
-| TT-151 | Fix multimodal client discovery (#37), verify the media corpus and make vision fast | Improvement | Multimodal | L | Done | here | `ee4fb98`: `GET /v1/models` reports context, modalities and capabilities per install; `--max-request-mib` replaces the 1 MiB body cap; the vision tower runs on Metal (MPS) at 135.5 s -> 24.6 s end-to-end (vision ~118 -> ~7.3 s) with max \|diff\| 9.9e-06; image/video decode is bounded and a refused container falls back to one ffmpeg transcode; media without a template placeholder is appended (Cline); 75-file corpus decoded (62/75 exact or synonym), Pi image pass; wiki Multimodal Input page. |
+| TT-151 | Fix multimodal client discovery (#37), verify the media corpus and make vision fast | Improvement | Multimodal | L | Done | here | `ee4fb98`: `GET /v1/models` reports context, modalities and capabilities per install; `--max-request-mib` replaces the 1 MiB body cap; the vision tower runs on Metal (MPS) at 135.5 s -> 24.6 s end-to-end (vision ~118 -> ~7.3 s) with max \|diff\| 9.9e-06; image/video decode is bounded and a refused container falls back to one ffmpeg transcode; media without a template placeholder is appended (Cline); 75-file corpus decoded (62/75 exact or synonym), Pi image pass; wiki Multimodal Input page. The 62/75 figure predates the CRC32 rename (`554f78b3`), when a file name could answer the question on its own. |
 | TT-152 | Fresh installs advertise text-only (issue #38) | Bug | Multimodal | M | Done | here | `7f9708c`: `tools/install_models.sh` extracts each family's vision sidecar from its pinned revision (Qwen 4 333, Ornith 333, Inkling 422 tensors, all byte-identical to the qualified sidecars); `b4c8204`: the load path warns with the path and the retry command. Released in v7.6.2 (Qwen 4 and Ornith) and v7.6.3 (the Inkling repack path). |
 
-Last verified: 2026-12-08 by `grep -cE '^\| TT-' Project-Tracker.md` = 3 (Open 0, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-12-11 by `grep -cE '^\| TT-' Project-Tracker.md` = 4 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 
@@ -79,14 +80,15 @@ their retirements, and any new model now requires a fully working pull request
 using the LLM plugin specification. `models/` holds the three shipped
 installs (Ornith 4-bit, Inkling GGUF Q4, Inkling NVFP4; checked 2026-11-28).
 
-## Engine status at a glance (2026-11-28)
+## Engine status at a glance (2026-11-28, rows refreshed since)
 
 The figures are measured from `main` after the 2026-11-28 audit/perf merge
-(`5c083ecf`), on top of release `v7.4.1`.
+(`5c083ecf`); a row refreshed since then carries its own date in its evidence
+cell.
 
 | Area | State | Evidence |
 | --- | --- | --- |
-| Current release | `v7.6` (LTS) | Four live-verified multimodal routes: Ornith 4-bit, Qwen 4 4E-16R, Inkling Q4, Inkling NVFP4 (published 2026-12-05) |
+| Current release | `v7.6.3` (LTS), published 2026-12-08; the tree is at 7.6.4, tagged and unpublished | Four live-verified multimodal routes: Ornith 4-bit, Qwen 4 4E-16R, Inkling Q4, Inkling NVFP4 |
 | Plugin protocol (TPP/1.2) | Done | `TinyTitanPluginAPI`, `PluginRegistry`, `PluginConformance` (enforces `--kv-bits 4\|8\|16`, `--max-concurrent-sequences`, and `imageInput`/`videoInput`/`pdfInput` `media-contract`), `TinyTitanCLI plugin-check`, `PluginRegistryConformanceTests`, out-of-tree `examples/plugin` (TT-130, TT-131, TT-133, TT-148) |
 | Plugins compiled in | 6 | Template (golden base), Qwen 4 35B-A3B (4E-16R qualified 2026-12-04), Inkling 2 Q4, Inkling 2 NVFP4, Ornith 1.5 35B 4-bit, reference-only Qwen 3.8 — no 6.x adapter, no dense plugins (TT-142, TT-149) |
 | Installs on disk served by their own plugin | 4 of 4 `.ssdai` | Ornith 4-bit, Inkling Q4, Inkling NVFP4 and Qwen 4 35B-A3B are installed and registered |
@@ -94,9 +96,9 @@ The figures are measured from `main` after the 2026-11-28 audit/perf merge
 | Golden baselines | identical | `ornith-4`, `inkling2-gguf-q4`, `inkling2-nvfp4` re-verified 2026-11-28; `qwen4` 4E-16R captured and re-checked identical 2026-12-04 (SHA-256 `d245d782…`) |
 | Inkling KV cache & concurrency | Done | `--kv-bits 4\|8\|16` affine Metal kernels (default 8-bit; up to 2.23–2.94× faster at 256K) and `--max-concurrent-sequences` per-slot KV/conv state |
 | 6.x runtime | gone (TT-142) | zero external `import TinyTitan` files and no `sources/TinyTitan` target remain |
-| Lint gates | 19/19 passing | `tools/lint.sh` re-run 2026-12-04 |
+| Lint gates | 19/19 passing | `tools/lint.sh` re-run 2026-12-11 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 0, Blocked 0, Parked 0 | TT-148, TT-149, and TT-150 closed |
+| Active work | Open 1, Blocked 0, Parked 0 | TT-153: publish the v7.6.4 tag or re-tag the tree as 7.6.5 |
 
 ## Archive
 

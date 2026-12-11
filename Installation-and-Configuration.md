@@ -227,6 +227,13 @@ so older command lines keep working.
 | `TINYTITAN_WARM`, `TINYTITAN_WARM_TIMEOUT`, `TINYTITAN_WARM_TOKENS` | Warm-up after launch: on/off, its `curl` timeout (s), its prompt size | `1`, `900`, `4000` |
 | `TINYTITAN_ROOT` | Install root for the one-command installer | `~/.tinytitan` |
 
+### Media
+
+| Variable | Effect | Default |
+| --- | --- | --- |
+| `TINYTITAN_PDF_PAGE_EDGE` | Long edge a PDF page is rendered at, `512...2048`; anything outside the range, or not a number, falls back to the default. 512 is roughly a thumbnail and 6-point text is unreadable; 1536 serves dense small print | `1024` |
+| `TINYTITAN_VISION_SCALAR` | `1` pins the vision tower's scalar attention instead of the Metal path, for an A/B against the oracle | off |
+
 ### Agent memory
 
 | Variable | Effect | Default |
@@ -263,6 +270,7 @@ first thing to reach for when something is slow or wrong.
 | `TINYTITAN_ANE_MEMORY_TRACE` | `1` traces the ANE runtime's arena footprint |
 | `TINYTITAN_LOGIT_TRACE` | `1` prints the top-2 logits per decode step |
 | `TINYTITAN_WATCHDOGS` | `1` enables the server's stall watchdogs |
+| `TINYTITAN_MEDIA_TRACE` | `1` prints the media-expansion line: encode seconds, images, videos |
 
 The two trace variables name a file the engine creates, so that file follows the
 same rule as an install's: mode `0600`, and a symlink standing exactly at the path
