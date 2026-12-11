@@ -68,8 +68,9 @@ See `docs/qwen4-35b-a3b.md` and `docs/plan-qwen4-vision.md` in the repository.
 PDF is not a native tensor input: `PDFPageRenderer` renders each page at 1024 px
 on the long edge (32 pages maximum) and the page image goes through the vision
 tower. `TINYTITAN_PDF_PAGE_EDGE` (512…2048) is the speed/quality choice: at 512
-a page is roughly a thumbnail and 6-point text is unreadable. Video samples frames with AVFoundation (2 fps, 4–768 frames), packs
-temporal pairs, and attends per frame with timestamped group markers; a
+a page is roughly a thumbnail and 6-point text is unreadable. Video samples
+frames with AVFoundation (2 fps, 4–768 frames), packs temporal pairs, and
+attends per frame with timestamped group markers; a
 container AVFoundation refuses is transcoded once with ffmpeg when it is on
 `PATH`. The tower runs on Metal; the reasoning and measurements are on
 [Multimodal Input](Multimodal-Input).
