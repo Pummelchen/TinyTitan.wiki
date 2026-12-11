@@ -55,7 +55,7 @@ long context, repairing a moved model — and says what you should
 see.
 
 *Last verified: 2026-12-11 (`main` at 7.6.4 on macOS 27.2 / Swift 6.4 / arm64;
-the newest published release is `v7.6.3`). The four installs above are the
+the newest published release is `v7.6.4`). The four installs above are the
 shipped matrix; media support is on [Multimodal Input](Multimodal-Input).*
 
 Then, in this order:

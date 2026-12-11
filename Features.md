@@ -6,8 +6,7 @@ TinyTitan is a native Swift 6 and Metal runtime for MoE models far larger than
 the machine's RAM on Apple Silicon. **Release 7.6 is the long-term support (LTS)
 line and carries four shipped routes: Ornith 1.5 35B-A3B 4-bit, Qwen 4 35B-A3B
 4E-16R and the two Inkling 2 Mini installs** (see the README and [Model
-Support](Model-Support)). The tree is at 7.6.4; the newest published release is
-7.6.3.
+Support](Model-Support)). 7.6.4 is the newest published release.
 
 ## Core capabilities
 

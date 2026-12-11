@@ -11,7 +11,7 @@ complete source changes and assets.
 
 ## 7.6.4 (LTS) — the media shapes the clients actually send
 
-Tagged `v7.6.4` on 2026-12-10; **no GitHub Release is published for it yet** — the newest published release is [v7.6.3 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.3).
+[Release v7.6.4 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.4)
 
 - **PDF pages render at 1024 px on the long edge by default** (was 512). At 512 the model invented `88472913` for a page whose only answer was 6-point "WALRUS-7"; at 1024 it read the code. `TINYTITAN_PDF_PAGE_EDGE` (512…2048) keeps the cheap raster reachable; the cost on that page was 206 → 766 prompt tokens and 411 s → 1321 s.
 - **A PDF sent as an `image_url` part is rendered** — the shape Aider and every litellm-backed client send. It was refused as a bad image, so those PDF rows could only pass by reading the filename.

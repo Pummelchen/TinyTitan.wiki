@@ -5,6 +5,17 @@
 Closed tracker items, kept as the record the active [Project Tracker](Project-Tracker)
 no longer carries. IDs are stable and never reused.
 
+## TT-153 closed Done (2026-12-11): v7.6.4 published
+
+The first `v7.6.4` tag (`04000244`) predated three commits of fixes and its CI
+had been cancelled with the installer gate failing on that same code, so the tag
+was moved onto `main` (`bb142be6`) and published over a green CI run:
+[Release v7.6.4 LTS](https://github.com/Pummelchen/TinyTitan/releases/tag/v7.6.4),
+cut by `tools/release.sh v7.6.4 --publish --notes docs/release-notes-v7.6.4.md`.
+The notes record what was measured on that commit — lint 19/19, the serial suite
+passing, the Qwen 4 golden identical — and report `ornith-4`,
+`inkling2-gguf-q4` and `inkling2-nvfp4` as not checked.
+
 ## TT-150 closed Done (2026-12-04): Qwen 4 35B-A3B re-quantified to 4E-16R
 
 **Qualified on the M3.** The shipped recipe is routed experts 4-bit, every other

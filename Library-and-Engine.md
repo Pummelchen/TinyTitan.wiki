@@ -22,7 +22,7 @@ loading, prompt rendering and sampling.
 library:
 
 ```swift
-.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.6.3")
+.package(url: "https://github.com/Pummelchen/TinyTitan", from: "7.6.4")
 ```
 
 ```swift
@@ -176,7 +176,6 @@ possible.
 ## Versioning
 
 Both products ship from **one tag**, and the library's version is that tag —
-there is no second version to keep in step. `v7.6.3` is the newest published
-release and **v7.6 is the long-term support (LTS) line**; the tree is at 7.6.4,
-which is tagged but not published. The plan
+there is no second version to keep in step. `v7.6.4` is the newest published
+release and **v7.6 is the long-term support (LTS) line**. The plan
 (`docs/plan-embedded-library.md`) is the record of what is settled.

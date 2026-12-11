@@ -2,8 +2,8 @@
 
 # FAQ
 
-*Current as of 2026-12-11 (`main` at 7.6.4; the newest published release is
-`v7.6.3`): the matrix answers reflect the 2026-11-27 owner decision, TT-142 and
+*Current as of 2026-12-11 (`main` at 7.6.4, which is the newest published
+release): the matrix answers reflect the 2026-11-27 owner decision, TT-142 and
 TT-149 — the shipped set is Ornith 1.5 35B-A3B 4-bit, Qwen 4 35B-A3B 4E-16R and
 the two Inkling 2 Mini installs, and the 6.x engine path and the dense CPU
 engine left the tree. The standing recipes below (the moved-model receipt, the
