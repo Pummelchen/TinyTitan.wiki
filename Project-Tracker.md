@@ -64,8 +64,9 @@ active table and are archived on the [Tracker Archive](Tracker-Archive) page.
 | TT-148 | Add vision support to every shipped model that supports it | Improvement | Multimodal | L | Done | here | **All 3 LLMs / 4 installs live-verified** (`2226eeb`, `86323cd`): TPP/1.2 plugin media contract (`imageInput`/`videoInput`/`pdfInput`), Qwen 4 4E-16R (11/11 + video `'Red'` + PDF `'Red'`), Ornith 1.5 35B-A3B 4-bit (11/11 + video `'Red.'` + PDF `'Red.'`), Inkling 2 Mini UD-Q4_K_XL (12/12: 10/10 + image `'red'` + PDF `'Red'`), Inkling 2 Mini NVFP4 (12/12: 10/10 + image `'The image is red.'` + PDF `'Red'`). 12G/1M remains a 15.06G floor on bf16 rest; ANE remains rejected on quality. |
 | TT-151 | Fix multimodal client discovery (#37), verify the media corpus and make vision fast | Improvement | Multimodal | L | Done | here | `ee4fb98`: `GET /v1/models` reports context, modalities and capabilities per install; `--max-request-mib` replaces the 1 MiB body cap; the vision tower runs on Metal (MPS) at 135.5 s -> 24.6 s end-to-end (vision ~118 -> ~7.3 s) with max \|diff\| 9.9e-06; image/video decode is bounded and a refused container falls back to one ffmpeg transcode; media without a template placeholder is appended (Cline); 75-file corpus decoded (62/75 exact or synonym), Pi image pass; wiki Multimodal Input page. The 62/75 figure predates the CRC32 rename (`554f78b3`), when a file name could answer the question on its own. |
 | TT-152 | Fresh installs advertise text-only (issue #38) | Bug | Multimodal | M | Done | here | `7f9708c`: `tools/install_models.sh` extracts each family's vision sidecar from its pinned revision (Qwen 4 333, Ornith 333, Inkling 422 tensors, all byte-identical to the qualified sidecars); `b4c8204`: the load path warns with the path and the retry command. Released in v7.6.2 (Qwen 4 and Ornith) and v7.6.3 (the Inkling repack path). |
+| TT-154 | Re-validate the Ornith and Inkling installs against their golden baselines | Chore | Release | M | Parked | owner | Not installed on this machine and not fetched to satisfy a gate or a release (owner decision, 2026-12-11). Revive when a user asks for a validation on GitHub; `docs/release-notes-v7.6.4.md` reports `ornith-4`, `inkling2-gguf-q4` and `inkling2-nvfp4` as not checked. |
 
-Last verified: 2026-12-11 by `grep -cE '^\| TT-' Project-Tracker.md` = 4 (Open 1, Blocked 0, Parked 0). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
+Last verified: 2026-12-11 by `grep -cE '^\| TT-' Project-Tracker.md` = 5 (Open 1, Blocked 0, Parked 1). Closed audit rows and the previous closed rows are in the [Tracker Archive](Tracker-Archive).
 
 ## What can move, and what waits (2026-11-26 record — all decided)
 
@@ -98,7 +99,7 @@ cell.
 | 6.x runtime | gone (TT-142) | zero external `import TinyTitan` files and no `sources/TinyTitan` target remain |
 | Lint gates | 19/19 passing | `tools/lint.sh` re-run 2026-12-11 |
 | Out-of-tree plugin check | passing | `tools/plugin-dependency-check.sh` in CI (TT-133) |
-| Active work | Open 1, Blocked 0, Parked 0 | TT-153: publish the v7.6.4 tag or re-tag the tree as 7.6.5 |
+| Active work | Open 1, Blocked 0, Parked 1 | TT-153: publish the v7.6.4 tag or re-tag the tree as 7.6.5; TT-154 waits for a user to ask for an Ornith/Inkling validation |
 
 ## Archive
 
